@@ -6,6 +6,7 @@ ingestion/trip_history/manifest.py). Needs the Iceberg Spark runtime jar:
 BATCH_TEST_JARS=<comma-separated jar paths>, otherwise it is fetched with
 spark.jars.packages. See tests/README.md for the command.
 """
+import contextlib
 import csv
 import io
 import json
@@ -331,12 +332,81 @@ class BronzeTest(SparkCase):
                 .otherwise(F.col("ride_id")))
             real_replace(exploding, full_table, ym, manifest)
 
-        with mock.patch.object(job, "replace_month", side_effect=failing_replace):
+        out = io.StringIO()
+        with mock.patch.object(job, "replace_month", side_effect=failing_replace), contextlib.redirect_stdout(out):
             failures = self.run_bronze("2026-01")
         self.assertIn("INJECTED_WRITE_FAILURE", failures["2026-01"])
+        self.assertTrue(failures["2026-01"].startswith(job.WRITE_NOT_COMMITTED), failures)
+        self.assertIn("current snapshot unchanged, previous Bronze rows unchanged", out.getvalue())
         self.assert_month_kept("2026-01", rows, snaps, failures)
         self.assertEqual(self.run_bronze("2026-01"), {})  # retry after the failure
         self.assertEqual([r["ride_id"] for r in self.rows("2026-01")], ["BOOM", "NEW1", "NEW3"])
+
+    def test_error_after_the_commit_returned_is_reported_as_committed(self):
+        """R2: a post-commit check failure must not claim the previous rows were kept."""
+        self._committed_january()
+        n = len(self.snapshots())
+        self.stage("2026-01", [("new.csv", csv_bytes([trip("COMMITTED")]))])
+        real_replace, committed = job.replace_month, []
+        spark = self.spark
+
+        class Session:  # the post-commit count query fails once the overwrite has returned
+            def __getattr__(self, name):
+                return getattr(spark, name)
+
+            def table(self, *args):
+                if committed:
+                    raise RuntimeError("INJECTED_POST_COMMIT_COUNT_UNAVAILABLE")
+                return spark.table(*args)
+
+        def replace_then_flag(*args):
+            real_replace(*args)
+            committed.append(True)
+
+        out = io.StringIO()
+        with mock.patch.object(job, "replace_month", side_effect=replace_then_flag), contextlib.redirect_stdout(out):
+            failures = job.run_bronze(Session(), ["2026-01"], self.raw_root, "lakehouse", "bronze.citibike_trips")
+        self.assertTrue(failures["2026-01"].startswith(job.AFTER_COMMIT), failures)
+        self.assertIn("INJECTED_POST_COMMIT_COUNT_UNAVAILABLE", failures["2026-01"])
+        self.assertIn("overwrite COMMITTED", out.getvalue())
+        self.assertNotIn("previous Bronze rows unchanged", out.getvalue())
+        self.assertNotIn("kept", out.getvalue())
+        self.assertEqual([r["ride_id"] for r in self.rows("2026-01")], ["COMMITTED"])
+        self.assertEqual(len(self.snapshots()), n + 1)
+        self.assertEqual(self.snapshots()[-1][1], "overwrite")
+
+    def test_error_raised_after_a_commit_inside_the_write_is_reported_unknown(self):
+        """R2: the overwrite raised but a new snapshot exists: commit status is not claimed."""
+        self._committed_january()
+        self.stage("2026-01", [("new.csv", csv_bytes([trip("NEWER")]))])
+        real_replace = job.replace_month
+
+        def commit_then_raise(*args):
+            real_replace(*args)
+            raise RuntimeError("INJECTED_ERROR_AFTER_COMMIT_INSIDE_WRITE")
+
+        out = io.StringIO()
+        with mock.patch.object(job, "replace_month", side_effect=commit_then_raise), contextlib.redirect_stdout(out):
+            failures = self.run_bronze("2026-01")
+        self.assertTrue(failures["2026-01"].startswith(job.WRITE_COMMIT_UNKNOWN), failures)
+        self.assertIn("commit status UNKNOWN", out.getvalue())
+        self.assertNotIn("previous Bronze rows unchanged", out.getvalue())
+        self.assertEqual([r["ride_id"] for r in self.rows("2026-01")], ["NEWER"])
+
+    def test_month_withdrawn_by_the_downloader_is_refused_and_kept(self):
+        """R1: while the downloader replaces the raw ZIP the manifest is 'staging'; Bronze refuses it."""
+        rows, snaps = self._committed_january()
+        data = json.loads(self.manifest_path("2026-01").read_text())
+        ready = man.TripManifest.from_json(json.dumps(data))
+        withdrawn = ready.withdrawn("replacing raw archive sha256=aaa... with bbb...")  # what the downloader writes
+        self.write_manifest("2026-01", json.loads(withdrawn.to_json()))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            failures = self.run_bronze("2026-01")
+        self.assertTrue(failures["2026-01"].startswith(job.BEFORE_WRITE), failures)
+        self.assertIn("status is 'staging'", failures["2026-01"])
+        self.assertIn("previous Bronze rows unchanged", out.getvalue())
+        self.assert_month_kept("2026-01", rows, snaps, failures)
 
     def test_wrong_partition_spec_is_refused(self):
         self.spark.sql(f"CREATE TABLE {TABLE} ({', '.join(c + ' STRING' for c in job.BRONZE_COLUMNS)}) "

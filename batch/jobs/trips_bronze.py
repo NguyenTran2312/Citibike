@@ -9,7 +9,10 @@ For each requested month the job:
   4. requires the per-file record counts to equal the manifest before writing;
   5. replaces the month with one Iceberg overwrite commit filtered on the
      identity partition source_month, after checking the table's partition spec.
-A failure in any step leaves the month's previous Bronze rows untouched; other
+A failure in steps 1-4 leaves the month's previous Bronze rows untouched. If the
+overwrite itself raises, the job compares the table's current snapshot with the
+one before the write and reports whether it is unchanged or the commit status is
+unknown; a failure after the overwrite returned is reported as committed. Other
 months are never rewritten. Exit status is 1 if any month failed.
 
 Runs on the Python of apache/spark:3.5.6 (3.8): no 3.9+ syntax.
@@ -78,6 +81,31 @@ CSV_READ_OPTIONS = {
 
 class BronzeInputError(Exception):
     """The month's staged input is missing, not ready or does not match its manifest."""
+
+
+# Where a month failed, relative to its Iceberg commit.
+BEFORE_WRITE = "before-write"  # nothing was written
+WRITE_NOT_COMMITTED = "write-not-committed"  # overwrite raised; current snapshot unchanged
+WRITE_COMMIT_UNKNOWN = "write-commit-unknown"  # overwrite raised; snapshot changed or unreadable
+AFTER_COMMIT = "after-commit"  # overwrite returned (committed); a later check failed
+
+FAILURE_MESSAGES = {
+    BEFORE_WRITE: "FAILED before writing; previous Bronze rows unchanged",
+    WRITE_NOT_COMMITTED: "FAILED during the overwrite; current snapshot unchanged, previous Bronze rows unchanged",
+    WRITE_COMMIT_UNKNOWN: "FAILED during the overwrite; commit status UNKNOWN (current snapshot changed or could "
+                          "not be read); inspect the table's snapshot history before relying on the month",
+    AFTER_COMMIT: "overwrite COMMITTED (the month holds the new rows), then a post-commit check FAILED; "
+                  "inspect the table's snapshot history",
+}
+
+
+class MonthFailure(Exception):
+    """A month failed at `stage` (one of the constants above); `cause` is the original error."""
+
+    def __init__(self, stage: str, cause: BaseException):
+        super().__init__(f"{stage}: {cause}")
+        self.stage = stage
+        self.cause = cause
 
 
 def _sanitize_identifier(raw: Optional[str], fallback: str) -> str:
@@ -264,16 +292,39 @@ def replace_month(df: DataFrame, full_table: str, ym: str, manifest: dict) -> No
     )
 
 
+def current_snapshot_id(spark: SparkSession, full_table: str) -> int:
+    """Current Iceberg snapshot id of the table as the catalog sees it now (-1 if none)."""
+    jvm = spark.sparkContext._jvm
+    table = jvm.org.apache.iceberg.spark.Spark3Util.loadIcebergTable(spark._jsparkSession, full_table)
+    table.refresh()
+    snapshot = table.currentSnapshot()
+    return -1 if snapshot is None else int(snapshot.snapshotId())
+
+
 def run_month(spark: SparkSession, ym: str, raw_root: str, full_table: str, ingested_at: str) -> int:
-    manifest = load_manifest(spark, raw_root, ym)
-    paths = check_staged_objects(spark, raw_root, manifest)
-    df = read_month(spark, paths, ym, ingested_at)
-    rows = validate_month(df, manifest)
-    replace_month(df, full_table, ym, manifest)
-    committed = spark.table(full_table).where(F.col("source_month") == ym).count()
-    if committed != rows:
-        raise RuntimeError(f"{ym}: committed {committed} rows but validated {rows}; "
-                           f"inspect the snapshot history of {full_table}")
+    """Validate and replace one month; raises MonthFailure saying whether the overwrite committed."""
+    try:
+        manifest = load_manifest(spark, raw_root, ym)
+        paths = check_staged_objects(spark, raw_root, manifest)
+        df = read_month(spark, paths, ym, ingested_at)
+        rows = validate_month(df, manifest)
+        before = current_snapshot_id(spark, full_table)
+    except Exception as exc:
+        raise MonthFailure(BEFORE_WRITE, exc) from exc
+    try:
+        replace_month(df, full_table, ym, manifest)
+    except Exception as exc:
+        try:  # single writer: a new current snapshot can only be this overwrite
+            stage = WRITE_NOT_COMMITTED if current_snapshot_id(spark, full_table) == before else WRITE_COMMIT_UNKNOWN
+        except Exception:
+            stage = WRITE_COMMIT_UNKNOWN
+        raise MonthFailure(stage, exc) from exc
+    try:
+        committed = spark.table(full_table).where(F.col("source_month") == ym).count()
+        if committed != rows:
+            raise RuntimeError(f"{ym}: committed {committed} rows but validated {rows}")
+    except Exception as exc:
+        raise MonthFailure(AFTER_COMMIT, exc) from exc
     print(f"[{ym}] Bronze replaced: {rows} rows from {len(paths)} files "
           f"(archive sha256={str(manifest.get('sha256'))[:12]}...)", flush=True)
     return rows
@@ -308,9 +359,9 @@ def run_bronze(
     for ym in months:
         try:
             run_month(spark, ym, raw_root, full_table, ingested_at)
-        except Exception as exc:
-            failures[ym] = describe_error(exc)
-            print(f"[{ym}] FAILED, previous Bronze rows kept: {failures[ym]}", flush=True)
+        except MonthFailure as exc:
+            failures[ym] = f"{exc.stage}: {describe_error(exc.cause)}"
+            print(f"[{ym}] {FAILURE_MESSAGES[exc.stage]} ({full_table}): {failures[ym]}", flush=True)
     return failures
 
 
