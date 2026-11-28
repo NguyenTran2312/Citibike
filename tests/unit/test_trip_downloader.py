@@ -1,0 +1,232 @@
+"""BAT-01 / BAT-05: NYC archive selection, HTTP failures, retries and exit status.
+
+Real urllib against a local HTTP server; no network, no Docker.
+Run: PYTHONPATH=. python -m unittest tests.unit.test_trip_downloader -v
+"""
+import http.server
+import os
+import tempfile
+import threading
+import time
+import unittest
+import urllib.error
+from pathlib import Path
+from unittest import mock
+
+from ingestion.trip_history import downloader as d
+
+BODY = b"PK-fixture-bytes" * 1000
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    calls = []
+    flaky_left = {}
+
+    def do_GET(self):
+        Handler.calls.append(self.path)
+        path = self.path.split("?")[0]
+        if path == "/404":
+            return self.send_error(404)
+        if path == "/503":
+            return self.send_error(503)
+        if path == "/flaky":  # 503 twice, then the body
+            left = Handler.flaky_left.get(path, 2)
+            if left:
+                Handler.flaky_left[path] = left - 1
+                return self.send_error(503)
+        if path == "/slow":
+            time.sleep(1.5)
+        extra = 100 if path == "/short" else 0
+        if path == "/listing":
+            body = self.listing(self.path)
+        else:
+            body = BODY
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body) + extra))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except BrokenPipeError:
+            pass
+        self.close_connection = True
+
+    @staticmethod
+    def listing(raw_path):
+        ns = 'xmlns="http://s3.amazonaws.com/doc/2006-03-01/"'
+        if "marker=" not in raw_path:
+            keys, truncated = ["202601-citibike-tripdata.zip"], "true"
+        else:
+            keys, truncated = ["JC-202602-citibike-tripdata.zip", "202603-citibike-tripdata.zip"], "false"
+        contents = "".join(
+            f"<Contents><Key>{k}</Key><Size>{len(k)}</Size><ETag>&quot;e-{k}&quot;</ETag>"
+            f"<LastModified>2026-11-01T00:00:00.000Z</LastModified></Contents>" for k in keys)
+        return f"<ListBucketResult {ns}><IsTruncated>{truncated}</IsTruncated>{contents}</ListBucketResult>".encode()
+
+    def log_message(self, *args):
+        pass
+
+
+class HttpTestCase(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.url = "http://127.0.0.1:%d" % cls.server.server_port
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.server.server_close()
+
+    def setUp(self):
+        Handler.calls.clear()
+        Handler.flaky_left.clear()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dest = Path(self.tmp.name) / "a.zip"
+        self.sleeps = []
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def fetch(self, path, attempts=3, **kwargs):
+        return d.with_retries(lambda: d.download_to_file(self.url + path, self.dest, **kwargs),
+                              "test", attempts=attempts, backoff_seconds=1,
+                              sleep=self.sleeps.append)
+
+    def assert_no_partial_files(self):
+        self.assertEqual([p.name for p in Path(self.tmp.name).iterdir()
+                          if p.name != "a.zip"], [])
+
+
+class DownloadTest(HttpTestCase):
+    def test_complete_body_is_written(self):
+        self.assertEqual(self.fetch("/ok"), len(BODY))
+        self.assertEqual(self.dest.read_bytes(), BODY)
+        self.assertEqual(self.sleeps, [])
+        self.assert_no_partial_files()
+
+    def test_404_is_not_retried(self):
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.fetch("/404")
+        self.assertEqual(ctx.exception.code, 404)
+        self.assertEqual(Handler.calls, ["/404"])
+        self.assertFalse(self.dest.exists())
+        self.assert_no_partial_files()
+
+    def test_503_is_retried_a_bounded_number_of_times_with_backoff(self):
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            self.fetch("/503", attempts=3)
+        self.assertEqual(ctx.exception.code, 503)
+        self.assertEqual(Handler.calls, ["/503"] * 3)
+        self.assertEqual(self.sleeps, [1, 2])  # exponential, none after the last attempt
+        self.assertFalse(self.dest.exists())
+
+    def test_transient_failures_then_success(self):
+        self.assertEqual(self.fetch("/flaky", attempts=4), len(BODY))
+        self.assertEqual(Handler.calls, ["/flaky"] * 3)
+        self.assertEqual(self.dest.read_bytes(), BODY)
+
+    def test_timeout_is_transient_and_bounded(self):
+        with self.assertRaises(Exception) as ctx:
+            self.fetch("/slow", attempts=2, timeout=0.3)
+        self.assertTrue(d.is_transient(ctx.exception), repr(ctx.exception))
+        self.assertEqual(Handler.calls, ["/slow"] * 2)
+        self.assertFalse(self.dest.exists())
+        self.assert_no_partial_files()
+
+    def test_short_body_is_rejected_and_previous_file_kept(self):
+        self.dest.write_bytes(b"previous verified archive")
+        with self.assertRaises(d.TransientDownloadError) as ctx:
+            self.fetch("/short", attempts=2)
+        self.assertIn("Content-Length", str(ctx.exception))
+        self.assertEqual(Handler.calls, ["/short"] * 2)
+        self.assertEqual(self.dest.read_bytes(), b"previous verified archive")
+        self.assert_no_partial_files()
+
+    def test_backoff_is_capped(self):
+        calls = []
+
+        def always_fail():
+            calls.append(1)
+            raise d.TransientDownloadError("x")
+
+        with self.assertRaises(d.TransientDownloadError):
+            d.with_retries(always_fail, "t", attempts=10, backoff_seconds=10,
+                           sleep=self.sleeps.append)
+        self.assertEqual(len(calls), 10)
+        self.assertEqual(max(self.sleeps), d.HTTP_MAX_BACKOFF_SECONDS)
+
+    def test_deterministic_errors_are_not_retried(self):
+        calls = []
+
+        def bad():
+            calls.append(1)
+            raise ValueError("bad zip")
+
+        with self.assertRaises(ValueError):
+            d.with_retries(bad, "t", attempts=5, sleep=self.sleeps.append)
+        self.assertEqual(calls, [1])
+
+
+class ListingAndSelectionTest(HttpTestCase):
+    def test_listing_follows_pages_and_keeps_object_identity(self):
+        listing = d.list_remote_tripdata(self.url + "/listing", sleep=self.sleeps.append)
+        self.assertEqual(sorted(listing), ["202601-citibike-tripdata.zip", "202603-citibike-tripdata.zip",
+                                           "JC-202602-citibike-tripdata.zip"])
+        obj = listing["202601-citibike-tripdata.zip"]
+        self.assertEqual(obj.etag, "e-202601-citibike-tripdata.zip")
+        self.assertEqual(obj.size, len("202601-citibike-tripdata.zip"))
+        self.assertEqual(len(Handler.calls), 2)
+        self.assertIn("marker=202601-citibike-tripdata.zip", Handler.calls[1])
+
+    def test_jersey_city_is_never_substituted(self):
+        listing = {k: d.RemoteObject(k) for k in ["JC-202602-citibike-tripdata.zip",
+                                                   "202602-something-else.zip"]}
+        with self.assertRaises(d.MonthUnavailableError):
+            d.resolve_archive_for_month("2026-02", listing)
+
+    def test_nyc_archive_preferred_over_jc(self):
+        listing = {k: d.RemoteObject(k) for k in ["JC-202601-citibike-tripdata.zip",
+                                                   "202601-citibike-tripdata.zip"]}
+        url, obj = d.resolve_archive_for_month("2026-01", listing)
+        self.assertEqual(obj.key, "202601-citibike-tripdata.zip")
+        self.assertTrue(url.endswith("/202601-citibike-tripdata.zip"))
+
+
+class MainExitStatusTest(unittest.TestCase):
+    def run_main(self, listing, process):
+        env = {"TRIP_START_MONTH": "2026-01", "TRIP_END_MONTH": "2026-03"}
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.dict(os.environ, env), \
+                mock.patch.object(d, "get_s3_client", return_value=object()), \
+                mock.patch.object(d, "list_remote_tripdata", return_value=listing), \
+                mock.patch.object(d, "choose_temp_root", return_value=Path(tmp)), \
+                mock.patch.object(d, "process_month", side_effect=process) as pm:
+            return d.main([]), pm
+
+    def test_unavailable_month_makes_the_run_fail(self):
+        def process(s3, bucket, ym, available, work_root, **kwargs):
+            d.resolve_archive_for_month(ym, available)
+            return "staged"
+
+        listing = {k: d.RemoteObject(k) for k in ["202601-citibike-tripdata.zip",
+                                                   "JC-202602-citibike-tripdata.zip",
+                                                   "202603-citibike-tripdata.zip"]}
+        code, pm = self.run_main(listing, process)
+        self.assertEqual(code, 1)
+        self.assertEqual([c.args[2] for c in pm.call_args_list], ["2026-01", "2026-02", "2026-03"])
+
+    def test_all_months_ok_exits_zero(self):
+        code, pm = self.run_main({}, lambda *a, **k: "reused")
+        self.assertEqual(code, 0)
+        self.assertEqual(pm.call_count, 3)
+
+    def test_listing_failure_exits_nonzero(self):
+        with mock.patch.object(d, "get_s3_client", return_value=object()), \
+                mock.patch.object(d, "list_remote_tripdata", side_effect=urllib.error.URLError("down")):
+            self.assertEqual(d.main([]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

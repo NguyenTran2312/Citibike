@@ -243,6 +243,24 @@ Catalog Spark `lakehouse` và catalog Trino `iceberg` trỏ cùng Iceberg REST C
 - Message mà Spark coi là sai (`PARSE_ERROR`, `SCHEMA_ERROR`, `VALIDATION_ERROR`) **không** được gửi sang `gbfs.invalid`; chúng nằm trong Bronze với `dq_is_valid = false`.
 - Một writer cho mỗi bảng. Không expire snapshot Bronze mà checkpoint Silver chưa đọc; không `DELETE` trên Bronze khi Silver đang stream (xem `streaming/README.md`, "Giả định phạm vi").
 
+
+### 1.9. Iceberg Trip History Bronze — `bronze.citibike_trips`
+
+Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; ghi bởi `batch/jobs/trips_bronze.py` (service `spark-batch`); partition identity `source_month`. Chi tiết ở `batch/README.md`.
+
+| Cột | Kiểu | Nội dung |
+|---|---|---|
+| 13 field nguồn (mục 1.1) | `string` | Giữ nguyên văn bản nguồn (timestamp, số 0 đầu của ID, dấu phẩy/ngoặc kép/xuống dòng trong field). Giá trị rỗng → `NULL` |
+| `source_month` | `string` | `YYYY-MM` của manifest |
+| `source_file` | `string` | Tên file CSV đã staging (`csv_members[].source_file`) |
+| `ingested_at` | `string` | Thời điểm UTC (ISO-8601) bắt đầu lần chạy Bronze |
+
+- Grain: 1 dòng = 1 record CSV logic của tháng đã staging; không dedup ở Bronze.
+- Chỉ đọc tháng có manifest `ready` version 2, đúng danh sách object trong manifest; số record mỗi file phải bằng `row_count` trước khi ghi.
+- Thay tháng bằng **một** commit Iceberg `overwrite(source_month = '<ym>')`, không tách `DELETE` + `APPEND`. Lỗi trước commit giữ nguyên snapshot cũ; không đụng tới tháng khác. Log lỗi ghi rõ giai đoạn: `before-write`, `write-not-committed` (snapshot hiện tại không đổi), `write-commit-unknown`, `after-commit` (đã commit); chỉ hai giai đoạn đầu khẳng định dữ liệu cũ còn nguyên.
+- Bronze kiểm tra **cấu trúc** (trạng thái manifest, size object, header, dialect, số record), không hash nội dung; kiểm tra nội dung (size + ETag, hoặc SHA-256 với `--verify-content`) là việc của downloader. Snapshot summary ghi `citibike.archive-sha256`, `citibike.staging-generation`.
+- Bronze **không** có vị trí record trong file nguồn (`row_number` của audit mục 1.1); đề xuất cách BAT-09 lấy lại ở `batch/README.md` ("Silver handoff"), chờ xác nhận (mục 5).
+
 ---
 
 ## 2. Infrastructure Contracts
@@ -272,11 +290,13 @@ s3://raw/trip_history/nyc/year=2026/month=01/
 └── manifest.json
 ```
 
-**CSV sau giải nén — đường dẫn đề xuất:**
+**CSV sau giải nén — đã hiện thực (BAT-03):**
 
 ```text
-s3a://raw/trip_history/staging/2026-01/*.csv
+s3a://raw/trip_history/staging/2026-01/<generation>/<file>.csv
 ```
+
+`<generation>` = 16 ký tự hex đầu của SHA-256 archive. Archive đổi thì sinh generation mới, nên các object mà manifest `ready` hiện tại trỏ tới không bị ghi đè. Spark **không** đọc wildcard: Bronze đọc đúng danh sách `staged_key` trong manifest. Object không có trong manifest được downloader xóa sau khi publish manifest mới.
 
 **Luồng xử lý ZIP:**
 
@@ -305,11 +325,29 @@ Nguồn Trip History
 | Row count | Số dòng khi đã kiểm kê |
 | Trạng thái xử lý | Download / verify / extraction / processing status theo quy ước sẽ chốt |
 
+**Đã hiện thực — manifest version 2** (`ingestion/trip_history/manifest.py`; chi tiết ở `ingestion/trip_history/README.md`):
+
+| Nhóm | Field |
+|---|---|
+| Nguồn | `source_url`, `archive_name`, `source_etag`, `source_size`, `source_last_modified` (từ listing bucket) |
+| Archive | `raw_key`, `size_bytes`, `sha256`, `raw_object_etag`, `zip_members` (mọi member) |
+| Staging | `generation`, `staging_prefix`, `total_records`, `csv_dialect` |
+| Mỗi CSV (`csv_members[]`) | `member_name` (đường dẫn trong ZIP), `source_file`, `staged_key`, `size_bytes`, `sha256`, `zip_crc32`, `headers`, `row_count` (số record CSV logic, không phải số dòng vật lý), `multiline_records`, `object_etag` |
+| Trạng thái | `manifest_version` = 2, `status` = `ready` \| `staging`, `error_message`, `downloaded_at` |
+
+- `ready`: mọi object trong manifest đã upload và kiểm tra size; **manifest được ghi sau cùng** và là tín hiệu duy nhất cho Bronze. `staging`: đã rút trạng thái ready vì object mà manifest liệt kê sắp bị/đang bị ghi đè; Bronze từ chối tháng đó và giữ nguyên dữ liệu Bronze đã commit.
+- Thứ tự publish khi archive đổi: upload CSV vào generation mới (manifest cũ vẫn `ready`) → ghi lại manifest cũ với `status = staging` → ghi đè raw ZIP (key cố định) → ghi manifest `ready` mới. Ghi `staging` lỗi thì không ghi đè raw ZIP. Sửa cùng generation cũng rút `ready` trước khi ghi lại object. Vì vậy manifest `ready` không bao giờ trỏ tới raw ZIP/CSV có nội dung khác, với giả định một writer; chạy lại downloader sẽ hoàn tất tháng.
+- **Không lưu lịch sử raw:** raw ZIP có key cố định, phiên bản cũ mất khi bị ghi đè; generation CSV cũ bị xóa sau khi manifest mới `ready`.
+- Chỉ nhận archive NYC `<YYYYMM>-citibike-tripdata.zip`; không bao giờ thay bằng `JC-*`. Tháng thiếu archive là lỗi (exit 1), không phải cảnh báo.
+- Input hỗ trợ: CSV RFC 4180, UTF-8 không BOM, field có thể chứa dấu phẩy/xuống dòng trong ngoặc kép; header đúng 13 field theo đúng thứ tự (mục 1.1); mỗi record 13 field; bỏ qua `__MACOSX/` và file ẩn/AppleDouble; tên file CSV trùng nhau trong một ZIP → từ chối archive.
+
 **Yêu cầu vận hành:**
 
-- Xác nhận download hoàn tất trước khi coi archive là hợp lệ; tránh dùng file tải dở.
-- Tự tính checksum để phát hiện archive thay đổi giữa các lần tải và kiểm tra tính nhất quán của object.
-- Chạy lại theo tháng phải **idempotent**, tránh tạo dữ liệu trùng khi retry.
+- Xác nhận download hoàn tất trước khi coi archive là hợp lệ; tránh dùng file tải dở. *Đã hiện thực:* so `Content-Length`, kiểm tra cấu trúc ZIP và CRC mọi member, validate CSV trước khi upload bất cứ object nào.
+- Tự tính checksum để phát hiện archive thay đổi giữa các lần tải và kiểm tra tính nhất quán của object. *Đã hiện thực:* tái sử dụng tháng chỉ khi ETag/size nguồn không đổi và mọi object khớp size + ETag đã ghi; `--refresh` tải lại và so SHA-256; `--verify-content` đọc lại object và so SHA-256.
+- Chạy lại theo tháng phải **idempotent**, tránh tạo dữ liệu trùng khi retry. *Đã hiện thực:* downloader tái sử dụng tháng đã verify; Bronze thay cả tháng trong một commit (mục 1.9).
+- Retry: lỗi tạm thời (HTTP 408/425/429/5xx, lỗi kết nối, timeout, body thiếu) thử lại tối đa `TRIP_HTTP_ATTEMPTS` (mặc định 4) lần, backoff lũy thừa từ `TRIP_HTTP_BACKOFF_SECONDS` (5 s), tối đa 60 s; 404, ZIP hỏng, lỗi schema không thử lại.
+- Giả định **một writer** cho mỗi tháng: không chạy hai downloader cùng lúc, không chạy Bronze cho tháng đang được downloader staging lại.
 
 #### 2.2.3. Batch job execution và smoke test
 
@@ -510,6 +548,7 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Công thức và fixture đối chiếu Gold metrics | **Pending** | Kien + Khang/Quan |
 | Chính sách xử lý `ended_at < started_at` | **Đề xuất; cần chốt** | Khang + Kien |
 | Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Pending** | Khang + Kien |
+| `row_number` cho audit conflict (BAT-09): tính lại từ CSV staging bất biến chỉ cho `ride_id` xung đột (đề xuất A) hay thêm `source_row_number` vào Bronze (đề xuất B), xem `batch/README.md` | **Đề xuất; cần chốt trước BAT-09** | Khang + Kien |
 | Mapping giữa Trip History station ID và GBFS station ID | **Issue nghiên cứu** | Kien + Khang/Quan |
 | Số Kafka partitions | **Đã hiện thực 3; chờ benchmark** | Nguyen + Quan |
 | Quy tắc Kafka offset commit và Spark checkpoint/replay khi crash | **Đã hiện thực + test** (mục 2.3.4; `tests/integration/test_latest_state_recovery.py`, `tests/integration/test_spark_recovery.py`) | Quan + Nguyen |

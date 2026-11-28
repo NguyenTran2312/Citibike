@@ -27,12 +27,13 @@ jobs:
       - run: ruff check --select E9,F63,F7,F82 .
       # The Spark jobs run on the Python of apache/spark:3.5.6
       # (streaming/jobs/gbfs_history.py notes 3.8): keep them parseable by 3.8.
+      # ingestion/trip_history builds the Batch Spark test fixtures, so it is included.
       - name: Spark code parses as Python 3.8
         run: |
           python - <<'EOF'
           import ast, pathlib, sys
           bad = 0
-          for root in ("streaming", "tests/streaming"):
+          for root in ("streaming", "tests/streaming", "batch", "tests/batch", "ingestion/trip_history"):
               for path in sorted(pathlib.Path(root).rglob("*.py")):
                   try:
                       ast.parse(path.read_text(encoding="utf-8"), str(path), feature_version=(3, 8))
@@ -54,7 +55,16 @@ jobs:
           cache: pip
           cache-dependency-path: infra/python/requirements.txt
       - run: pip install -r infra/python/requirements.txt
-      - run: python -m unittest discover -s tests/unit -v
+      # A skipped test fails the job (none of these tests is optional).
+      - name: Unit tests (GBFS, latest state, Trip History downloader/manifest/staging)
+        run: |
+          python -W ignore::ResourceWarning - <<'EOF'
+          import sys, unittest
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.defaultTestLoader.discover("tests/unit"))
+          print("run:", result.testsRun, "skipped:", len(result.skipped))
+          sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
+          EOF
         env:
           PYTHONPATH: .
 
@@ -90,6 +100,22 @@ jobs:
               unittest.defaultTestLoader.discover(\"tests/streaming\"))
           print(\"skipped:\", len(result.skipped))
           sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
+          "'
+      # Bronze trips job on Spark 3.5.6 + Iceberg 1.9.2 (Hadoop catalog in a temp
+      # directory; the Iceberg runtime jar is fetched with spark.jars.packages).
+      # Fixtures are built by ingestion/trip_history/manifest.py. No skips allowed.
+      - name: Spark Batch tests (apache/spark:3.5.6)
+        run: |
+          docker run --rm -v "$PWD":/opt/project:ro -w /opt/project --entrypoint bash \
+            apache/spark:3.5.6 -c '
+              export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip)
+              export PYSPARK_PYTHON=python3 PYSPARK_DRIVER_PYTHON=python3 PYTHONDONTWRITEBYTECODE=1
+              python3 -W ignore::ResourceWarning -c "
+          import sys, unittest
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.defaultTestLoader.discover(\"tests/batch\"))
+          print(\"run:\", result.testsRun, \"skipped:\", len(result.skipped))
+          sys.exit(0 if result.wasSuccessful() and result.testsRun and not result.skipped else 1)
           "'
 
   compose:
