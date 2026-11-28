@@ -48,10 +48,9 @@ downloader() {  # start end [args...]
 }
 staging() { dc run --rm --no-deps trip-downloader python -m tests.integration.bat_e2e_check staging "$1"; }
 # The compose spark-batch command, plus executor/driver memory that fits a 1.5 GB worker.
-# --use-aliases: executors on spark-worker connect back to the driver as spark-batch.
 spark_batch() {  # start end
   timeout 900 docker compose -f docker-compose.yml -f tests/integration/bat-fixture.compose.yml --profile tools \
-    run --rm --use-aliases -e TRIP_START_MONTH="$1" -e TRIP_END_MONTH="$2" spark-batch \
+    run --rm -e TRIP_START_MONTH="$1" -e TRIP_END_MONTH="$2" spark-batch \
     --master spark://spark-master:7077 --deploy-mode client \
     --conf spark.driver.host=spark-batch --conf spark.driver.bindAddress=0.0.0.0 \
     --conf spark.executor.memory=768m --conf spark.driver.memory=768m \
@@ -117,7 +116,7 @@ for ym in 2026-01 2026-02; do
   trino_json "SELECT * FROM iceberg.bronze.citibike_trips WHERE source_month = '$ym'" > "$LOG_DIR/trino-$ym.json" 2>&1
   expect 0 "13 Trino content $ym == source CSVs" python3 tests/integration/bat_fixture.py compare "$BAT_FIXTURE_DIR/expected-$ym.json" "$LOG_DIR/trino-$ym.json"
 done
-trino_json "SELECT operation, summary['citibike.source-month'] AS month, summary['deleted-records'] AS deleted, summary['added-records'] AS added FROM iceberg.bronze.\"citibike_trips\$snapshots\" ORDER BY committed_at" > "$LOG_DIR/trino-snapshots.json" 2>&1
+trino_json "SELECT operation, element_at(summary, 'citibike.source-month') AS month, element_at(summary, 'deleted-records') AS deleted, element_at(summary, 'added-records') AS added FROM iceberg.bronze.\"citibike_trips\$snapshots\" ORDER BY committed_at" > "$LOG_DIR/trino-snapshots.json" 2>&1
 ! grep -q '"operation":"delete"' "$LOG_DIR/trino-snapshots.json" \
   && [ "$(grep -c '"operation":"overwrite"' "$LOG_DIR/trino-snapshots.json")" -ge 3 ]
 result $? "14 no separate DELETE snapshots; each replacement is one overwrite (>= 3)"
