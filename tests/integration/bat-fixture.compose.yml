@@ -1,0 +1,21 @@
+# Override for tests/integration/bat_bronze_e2e.sh: a local HTTP source that serves
+# fixture archives and a bucket listing in place of https://s3.amazonaws.com/tripdata,
+# and the tests directory mounted into trip-downloader for the check helper.
+services:
+  trip-fixture:
+    image: citibike/python:local
+    pull_policy: never
+    profiles: [tools]
+    init: true
+    networks: [citibike]
+    command: [python, -I, -m, http.server, '8000', --directory, /fixture]
+    volumes: ['${BAT_FIXTURE_DIR:?BAT_FIXTURE_DIR must be set}:/fixture:ro']
+
+  trip-downloader:
+    environment:
+      TRIP_LIST_URL: http://trip-fixture:8000/listing.xml
+      TRIP_BASE_URL: http://trip-fixture:8000
+      TRIP_HTTP_ATTEMPTS: '2'
+      TRIP_HTTP_BACKOFF_SECONDS: '1'
+    volumes:
+      - ./tests:/app/tests:ro
