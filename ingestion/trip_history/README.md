@@ -62,8 +62,9 @@ per CSV: `member_name` (path in the ZIP), `source_file`, `staged_key`,
 `multiline_records`, `object_etag`.
 
 `status` is `ready` (every listed object uploaded and checked) or `staging`
-(objects of this manifest's generation are being rewritten). Bronze accepts
-only `ready` version-2 manifests. A PR #41 manifest (no version, status
+(readiness withdrawn: objects the manifest lists are about to be, or are being,
+overwritten; `error_message` says why). Bronze accepts only `ready` version-2
+manifests. A PR #41 manifest (no version, status
 `staged`) is rebuilt by the next downloader run.
 
 ## Publication protocol, reuse and refresh
@@ -82,22 +83,34 @@ For each month the downloader:
 3. If the new archive is **byte-identical** to the ready month (same SHA-256)
    and the stored objects verify, only the source metadata in the manifest is
    updated.
-4. Otherwise uploads the CSVs under the archive's generation prefix, then the
-   raw ZIP, checking each stored size, and **writes the ready manifest last**.
-   A changed archive gets a new generation, so the current ready month stays
-   intact and readable until its manifest is replaced. When the same generation
-   has to be repaired (a staged object was deleted or replaced), the manifest is
-   first rewritten with status `staging`, so Bronze refuses the month until the
-   repair completes.
+4. Otherwise publishes in this order, checking each stored size:
+   1. uploads the CSVs under the archive's generation prefix. A changed archive
+      gets a new generation, so the current ready month stays ready and its
+      listed objects untouched while this happens;
+   2. **withdraws readiness**: rewrites the current ready manifest with status
+      `staging`, immediately before any object it lists is overwritten. For a
+      changed archive that object is the raw ZIP, whose key is fixed; for a
+      same-generation repair (a staged object was deleted or replaced) it is
+      done before the CSVs are rewritten. If this write fails, nothing is
+      overwritten and the old month stays ready;
+   3. uploads the raw ZIP to its fixed key;
+   4. **writes the new ready manifest last**.
 5. Deletes staged objects of the month that the new manifest does not list
    (previous generations, removed or renamed members, the PR #41 flat layout).
 
-Interrupted runs: before step 4 nothing has changed; during step 4 the previous
-ready manifest (if any) still lists intact objects of its own generation, or
-the month is marked `staging` or has no manifest. Rerunning the downloader
-completes the month. If a run stops after uploading a new raw ZIP but before
-writing its manifest, the old manifest no longer matches the raw object's
-ETag and the next run rebuilds the month.
+Interrupted runs: before step 4.2 the previous ready manifest (if any) is
+unchanged and every object it lists is intact. From step 4.2 until 4.4 succeeds
+the month is `staging`: Bronze refuses it and keeps the Bronze rows already
+committed for it. A ready manifest therefore never lists a raw ZIP or CSV whose
+bytes differ from it, for interruptions at any of these steps (single writer).
+Rerunning the downloader downloads the archive again and completes the month
+(a withdrawn manifest is never reused). Bronze can load the month again once
+the new manifest is ready.
+
+**No raw history.** The raw ZIP key is fixed: once step 4.3 has run, the
+previous archive version is gone (only its metadata remains in the withdrawn
+manifest). Old staged generations are deleted in step 5. Keeping old raw
+versions would need versioned raw keys and is not part of this milestone.
 
 Options (flag or environment):
 
@@ -131,9 +144,17 @@ Options (flag or environment):
   deleted (step 5), can fail and must then be rerun.
 - Default reuse trusts the S3 API: an object replaced through S3 gets a new
   ETag and is detected; bytes changed on the MinIO disk without a new ETag are
-  only detected with `--verify-content`.
-- Bronze checks staged objects by existence, size and per-file record count, not
-  by hash; generations are written once by the downloader and are not edited.
+  only detected with `--verify-content`. `--refresh` alone does not change that:
+  it re-downloads the source, but when the source is unchanged it checks the
+  stored objects with the same size + ETag policy unless `--verify-content` is
+  also given.
+- Bronze validates **structure**, not content identity: manifest state, object
+  existence and size, header, dialect and per-file record count. It does not
+  hash objects or compare ETags, so a same-size, same-header, same-count value
+  change made directly to a staged CSV is loaded. Content verification is the
+  downloader's job: run it (with `--verify-content` if on-disk corruption is a
+  concern) before Bronze. Generations are written once by the downloader and are
+  not edited.
 - The upstream archive is identified by listing ETag and size; an upstream
   change that keeps both is only seen with `--refresh`.
 - The temporary directory needs room for one month's ZIP and extracted CSVs

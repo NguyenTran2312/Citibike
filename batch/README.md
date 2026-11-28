@@ -49,22 +49,34 @@ Options: `--start-month`, `--end-month`, `--catalog`, `--table`, `--raw-root`
 4. Counts records per file and requires the manifest's `row_count` for each.
 5. Checks the table has the 16 string columns and a single identity
    `source_month` partition spec, then replaces the month with **one** Iceberg
-   commit: `writeTo(...).overwrite(source_month = '<ym>')` (Iceberg validates
-   that every new row matches the filter).
+   commit: `writeTo(...).overwrite(source_month = '<ym>')`; every new row has
+   `source_month = '<ym>'`.
 6. Checks the committed row count.
 
-A failure in steps 1–5 (missing or unready manifest, missing/changed staged
-object, header or record error, count mismatch, task failure during the write)
-leaves the month's previous snapshot current; nothing is written for a month
-that has no manifest. Other months' data files are never rewritten. Each month
-is independent; the job exits 1 if any failed. Rerunning a month with an
+Failures are reported by where they happened relative to the commit
+(`[<ym>] ...` log line, and the prefix of the failure text):
+
+| Stage | When | What the log says about the month |
+|---|---|---|
+| `before-write` | Steps 1–4 or table setup failed (missing or not-ready manifest, missing/changed staged object, header or record error, count mismatch) | Nothing written; previous Bronze rows unchanged |
+| `write-not-committed` | The overwrite raised and the table's current snapshot is the same as before it | Previous Bronze rows unchanged |
+| `write-commit-unknown` | The overwrite raised and the current snapshot changed, or could not be read | Commit status unknown; inspect the snapshot history (Trino `iceberg.bronze."citibike_trips$snapshots"`) |
+| `after-commit` | The overwrite returned, then the row-count check failed | Committed: the month holds the new rows; inspect the snapshot history |
+
+Iceberg commits atomically, so readers see the old or the new month, never a
+partial one; the stages only say which of the two is current. Other months'
+data files are never rewritten. Each month is independent; the job exits 1 if
+any failed. Rerunning a month with an
 unchanged manifest replaces it with identical source rows (only `ingested_at`
 changes), so reruns do not duplicate.
 
-Assumptions: one writer per table; the downloader does not restage a month
-while Bronze reads it (see `ingestion/trip_history/README.md`). Readers see the
-old or the new month, never an empty intermediate state. Snapshots are not
-expired by this job.
+Assumptions: one writer per table (the snapshot comparison above relies on
+it); the downloader does not restage a month while Bronze reads it (see
+`ingestion/trip_history/README.md`). While the downloader replaces a month's
+raw ZIP the manifest is `staging` and Bronze refuses the month, keeping its
+committed rows. Bronze checks structure (manifest state, object size, header,
+dialect, record counts), not object hashes; content verification is done by
+the downloader. Snapshots are not expired by this job.
 
 ## Silver handoff: source record position (F11, BAT-09)
 

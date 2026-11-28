@@ -257,7 +257,8 @@ Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; 
 
 - Grain: 1 dòng = 1 record CSV logic của tháng đã staging; không dedup ở Bronze.
 - Chỉ đọc tháng có manifest `ready` version 2, đúng danh sách object trong manifest; số record mỗi file phải bằng `row_count` trước khi ghi.
-- Thay tháng bằng **một** commit Iceberg `overwrite(source_month = '<ym>')`, không tách `DELETE` + `APPEND`. Lỗi trước commit giữ nguyên snapshot cũ; không đụng tới tháng khác. Snapshot summary ghi `citibike.archive-sha256`, `citibike.staging-generation`.
+- Thay tháng bằng **một** commit Iceberg `overwrite(source_month = '<ym>')`, không tách `DELETE` + `APPEND`. Lỗi trước commit giữ nguyên snapshot cũ; không đụng tới tháng khác. Log lỗi ghi rõ giai đoạn: `before-write`, `write-not-committed` (snapshot hiện tại không đổi), `write-commit-unknown`, `after-commit` (đã commit); chỉ hai giai đoạn đầu khẳng định dữ liệu cũ còn nguyên.
+- Bronze kiểm tra **cấu trúc** (trạng thái manifest, size object, header, dialect, số record), không hash nội dung; kiểm tra nội dung (size + ETag, hoặc SHA-256 với `--verify-content`) là việc của downloader. Snapshot summary ghi `citibike.archive-sha256`, `citibike.staging-generation`.
 - Bronze **không** có vị trí record trong file nguồn (`row_number` của audit mục 1.1); đề xuất cách BAT-09 lấy lại ở `batch/README.md` ("Silver handoff"), chờ xác nhận (mục 5).
 
 ---
@@ -334,7 +335,9 @@ Nguồn Trip History
 | Mỗi CSV (`csv_members[]`) | `member_name` (đường dẫn trong ZIP), `source_file`, `staged_key`, `size_bytes`, `sha256`, `zip_crc32`, `headers`, `row_count` (số record CSV logic, không phải số dòng vật lý), `multiline_records`, `object_etag` |
 | Trạng thái | `manifest_version` = 2, `status` = `ready` \| `staging`, `error_message`, `downloaded_at` |
 
-- `ready`: mọi object trong manifest đã upload và kiểm tra size; **manifest được ghi sau cùng** và là tín hiệu duy nhất cho Bronze. `staging`: đang sửa object của chính generation này; Bronze từ chối tháng đó.
+- `ready`: mọi object trong manifest đã upload và kiểm tra size; **manifest được ghi sau cùng** và là tín hiệu duy nhất cho Bronze. `staging`: đã rút trạng thái ready vì object mà manifest liệt kê sắp bị/đang bị ghi đè; Bronze từ chối tháng đó và giữ nguyên dữ liệu Bronze đã commit.
+- Thứ tự publish khi archive đổi: upload CSV vào generation mới (manifest cũ vẫn `ready`) → ghi lại manifest cũ với `status = staging` → ghi đè raw ZIP (key cố định) → ghi manifest `ready` mới. Ghi `staging` lỗi thì không ghi đè raw ZIP. Sửa cùng generation cũng rút `ready` trước khi ghi lại object. Vì vậy manifest `ready` không bao giờ trỏ tới raw ZIP/CSV có nội dung khác, với giả định một writer; chạy lại downloader sẽ hoàn tất tháng.
+- **Không lưu lịch sử raw:** raw ZIP có key cố định, phiên bản cũ mất khi bị ghi đè; generation CSV cũ bị xóa sau khi manifest mới `ready`.
 - Chỉ nhận archive NYC `<YYYYMM>-citibike-tripdata.zip`; không bao giờ thay bằng `JC-*`. Tháng thiếu archive là lỗi (exit 1), không phải cảnh báo.
 - Input hỗ trợ: CSV RFC 4180, UTF-8 không BOM, field có thể chứa dấu phẩy/xuống dòng trong ngoặc kép; header đúng 13 field theo đúng thứ tự (mục 1.1); mỗi record 13 field; bỏ qua `__MACOSX/` và file ẩn/AppleDouble; tên file CSV trùng nhau trong một ZIP → từ chối archive.
 
