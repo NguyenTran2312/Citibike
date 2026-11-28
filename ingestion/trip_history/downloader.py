@@ -1,13 +1,22 @@
 from __future__ import annotations
 
+import http.client
 import os
+import re
 import shutil
+import socket
+import string
+import sys
 import tempfile
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Callable, Dict, Optional
 
 import boto3
 from botocore.client import Config
@@ -18,12 +27,6 @@ from ingestion.trip_history.manifest import (
     compute_sha256,
     inspect_and_extract_zip,
 )
-
-import string
-import tempfile
-from pathlib import Path
-import shutil
-
 
 def get_candidate_temp_roots() -> list[Path]:
     candidates: list[Path] = []
@@ -90,8 +93,66 @@ def choose_temp_root(min_free_bytes: int = 10 * 1024**3) -> Path:
     return best
 
 
-BUCKET_LIST_URL = "https://s3.amazonaws.com/tripdata/"
-DEFAULT_BASE_URL = "https://s3.amazonaws.com/tripdata"
+BUCKET_LIST_URL = os.getenv("TRIP_LIST_URL", "https://s3.amazonaws.com/tripdata/")
+DEFAULT_BASE_URL = os.getenv("TRIP_BASE_URL", "https://s3.amazonaws.com/tripdata").rstrip("/")
+USER_AGENT = "citibike-downloader/1.0"
+
+# Bounded retries for transient network/service failures (BAT-05).
+HTTP_ATTEMPTS = int(os.getenv("TRIP_HTTP_ATTEMPTS", "4"))
+HTTP_BACKOFF_SECONDS = float(os.getenv("TRIP_HTTP_BACKOFF_SECONDS", "5"))
+HTTP_MAX_BACKOFF_SECONDS = 60.0
+HTTP_TIMEOUT_SECONDS = float(os.getenv("TRIP_HTTP_TIMEOUT_SECONDS", "300"))
+TRANSIENT_HTTP_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
+
+
+class TransientDownloadError(Exception):
+    """A transfer that may succeed if repeated (for example a short body)."""
+
+
+class MonthUnavailableError(Exception):
+    """The source has no NYC archive for a requested month."""
+
+
+def is_transient(exc: BaseException) -> bool:
+    if isinstance(exc, urllib.error.HTTPError):
+        return exc.code in TRANSIENT_HTTP_CODES
+    return isinstance(
+        exc,
+        (
+            TransientDownloadError,
+            urllib.error.URLError,  # connection refused/reset, DNS, wrapped timeouts
+            socket.timeout,
+            TimeoutError,
+            ConnectionError,
+            http.client.IncompleteRead,
+            http.client.RemoteDisconnected,
+        ),
+    )
+
+
+def with_retries(
+    fn: Callable[[], object],
+    what: str,
+    attempts: int = HTTP_ATTEMPTS,
+    backoff_seconds: float = HTTP_BACKOFF_SECONDS,
+    sleep: Callable[[float], None] = time.sleep,
+):
+    """Call fn, retrying transient failures with exponential backoff.
+
+    Deterministic failures (HTTP 404, invalid ZIP, schema errors) are raised on
+    the first attempt; the last transient failure is raised after `attempts`.
+    """
+    attempts = max(1, attempts)
+    for attempt in range(1, attempts + 1):
+        try:
+            return fn()
+        except Exception as exc:
+            if not is_transient(exc) or attempt == attempts:
+                raise
+            delay = min(HTTP_MAX_BACKOFF_SECONDS, backoff_seconds * 2 ** (attempt - 1))
+            print(f"{what}: attempt {attempt}/{attempts} failed ({exc!r}); retrying in {delay:.1f}s")
+            sleep(delay)
+    raise AssertionError("unreachable")
 
 
 def get_s3_client():
@@ -105,7 +166,11 @@ def get_s3_client():
         aws_access_key_id=access_key,
         aws_secret_access_key=secret_key,
         region_name=region,
-        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+        config=Config(
+            signature_version="s3v4",
+            s3={"addressing_style": "path"},
+            retries={"max_attempts": 5, "mode": "standard"},
+        ),
     )
 
 
@@ -127,57 +192,120 @@ def iter_months(start_ym: str, end_ym: str) -> list[str]:
     return months
 
 
-def list_remote_tripdata_keys(list_url: str = BUCKET_LIST_URL) -> list[str]:
-    req = urllib.request.Request(list_url, headers={"User-Agent": "citibike-downloader/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        xml_bytes = resp.read()
+@dataclass(frozen=True)
+class RemoteObject:
+    """One key of the public tripdata bucket listing."""
 
-    root = ET.fromstring(xml_bytes)
+    key: str
+    size: Optional[int] = None
+    etag: str = ""
+    last_modified: str = ""
+
+
+def _xml_text(elem, name: str, ns: dict) -> str:
+    child = elem.find(f"s3:{name}", ns)
+    if child is None:
+        child = elem.find(name)
+    return (child.text or "").strip() if child is not None else ""
+
+
+def _fetch_bytes(url: str, timeout: float) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def list_remote_tripdata(
+    list_url: str = BUCKET_LIST_URL, max_pages: int = 100, **retry_kwargs
+) -> Dict[str, RemoteObject]:
+    """All keys of the public bucket (follows IsTruncated/NextMarker pages)."""
     ns = {"s3": "http://s3.amazonaws.com/doc/2006-03-01/"}
-    keys = [elem.text.strip() for elem in root.findall(".//s3:Contents/s3:Key", ns) if elem.text]
-    if not keys:
-        keys = [elem.text.strip() for elem in root.findall(".//Contents/Key") if elem.text]
-    return keys
+    objects: Dict[str, RemoteObject] = {}
+    marker = ""
+    for _ in range(max_pages):
+        url = list_url
+        if marker:
+            url += ("&" if "?" in url else "?") + "marker=" + urllib.parse.quote(marker, safe="")
+        xml_bytes = with_retries(lambda: _fetch_bytes(url, 60), f"list {url}", **retry_kwargs)
+        root = ET.fromstring(xml_bytes)
+        contents = root.findall(".//s3:Contents", ns) or root.findall(".//Contents")
+        last_key = ""
+        for elem in contents:
+            key = _xml_text(elem, "Key", ns)
+            if not key:
+                continue
+            size_text = _xml_text(elem, "Size", ns)
+            objects[key] = RemoteObject(
+                key=key,
+                size=int(size_text) if size_text.isdigit() else None,
+                etag=_xml_text(elem, "ETag", ns).strip('"'),
+                last_modified=_xml_text(elem, "LastModified", ns),
+            )
+            last_key = key
+        if _xml_text(root, "IsTruncated", ns).lower() != "true":
+            return objects
+        marker = _xml_text(root, "NextMarker", ns) or last_key
+        if not marker:
+            raise RuntimeError(f"{list_url}: truncated listing without a marker")
+    raise RuntimeError(f"{list_url}: listing exceeded {max_pages} pages")
 
 
-def resolve_archive_url_for_month(ym: str, available_keys: list[str]) -> tuple[str, str]:
+def list_remote_tripdata_keys(list_url: str = BUCKET_LIST_URL) -> list[str]:
+    return sorted(list_remote_tripdata(list_url))
+
+
+def resolve_archive_for_month(ym: str, available: Dict[str, RemoteObject]) -> tuple[str, RemoteObject]:
+    """The NYC archive for one month. Jersey City (JC-*) archives are never used."""
     compact = ym.replace("-", "")
-    candidates = [
-        f"{compact}-citibike-tripdata.zip",
-        f"JC-{compact}-citibike-tripdata.zip",
-    ]
-    for cand in candidates:
-        if cand in available_keys:
+    # Exact NYC names only, in order of preference; never a JC- archive.
+    for cand in (f"{compact}-citibike-tripdata.zip", f"{compact}-citibike-tripdata.csv.zip"):
+        if cand in available:
             encoded = urllib.parse.quote(cand, safe="")
-            return f"{DEFAULT_BASE_URL}/{encoded}", cand
-
-    matches = [
-        k for k in available_keys
-        if k.startswith(compact) and "citibike-tripdata" in k and k.endswith(".zip")
-    ]
-    if matches:
-        chosen = sorted(matches)[0]
-        encoded = urllib.parse.quote(chosen, safe="")
-        return f"{DEFAULT_BASE_URL}/{encoded}", chosen
-
-    raise FileNotFoundError(f"No matching ZIP archive found in tripdata bucket for month {ym}")
+            return f"{DEFAULT_BASE_URL}/{encoded}", available[cand]
+    raise MonthUnavailableError(f"No NYC archive {compact}-citibike-tripdata.zip in the tripdata bucket for {ym}")
 
 
-def download_to_file(url: str, dest_path: Path) -> None:
+def resolve_archive_url_for_month(ym: str, available_keys) -> tuple[str, str]:
+    available = available_keys if isinstance(available_keys, dict) else {
+        k: RemoteObject(key=k) for k in available_keys
+    }
+    url, obj = resolve_archive_for_month(ym, available)
+    return url, obj.key
+
+
+def download_to_file(url: str, dest_path: Path, timeout: float = HTTP_TIMEOUT_SECONDS) -> int:
+    """One HTTP GET into dest_path via a .part file. Returns the byte count.
+
+    A body shorter or longer than a supplied Content-Length is a transient
+    failure; dest_path is only replaced by a complete transfer.
+    """
     part_path = dest_path.with_suffix(dest_path.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": "citibike-downloader/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp, part_path.open("wb") as out:
+        with urllib.request.urlopen(req, timeout=timeout) as resp, part_path.open("wb") as out:
+            expected = resp.headers.get("Content-Length")
+            received = 0
             while True:
                 chunk = resp.read(1024 * 1024)
                 if not chunk:
                     break
                 out.write(chunk)
+                received += len(chunk)
+        if expected is not None and expected.strip().isdigit() and received != int(expected):
+            raise TransientDownloadError(
+                f"{url}: received {received} bytes, Content-Length was {expected}"
+            )
         part_path.replace(dest_path)
-    except Exception:
+        return received
+    except BaseException:
         if part_path.exists():
             part_path.unlink()
         raise
+
+
+def fetch_archive(url: str, dest_path: Path, **retry_kwargs) -> int:
+    """download_to_file with bounded retries for transient failures."""
+    return with_retries(lambda: download_to_file(url, dest_path), f"download {url}", **retry_kwargs)
 
 
 def s3_object_exists(s3, bucket: str, key: str) -> bool:
@@ -208,7 +336,14 @@ def staged_csvs_exist(s3, bucket: str, staging_prefix: str, csv_names: list[str]
     )
 
 
-def process_month(s3, bucket: str, ym: str, available_keys: list[str], work_root: Path) -> None:
+def process_month(
+    s3,
+    bucket: str,
+    ym: str,
+    available_keys,
+    work_root: Path,
+    fetch: Callable[[str, Path], int] = fetch_archive,
+) -> None:
     year, month = ym.split("-")
     raw_prefix = f"trip_history/nyc/year={year}/month={month}"
     manifest_key = f"{raw_prefix}/manifest.json"
@@ -242,7 +377,7 @@ def process_month(s3, bucket: str, ym: str, available_keys: list[str], work_root
             return
 
         print(f"[{ym}] Downloading {source_url} ...")
-        download_to_file(source_url, local_zip)
+        fetch(source_url, local_zip)
         local_sha = compute_sha256(local_zip)
 
         if existing_manifest and existing_manifest.sha256 == local_sha and zip_in_s3:
@@ -274,29 +409,42 @@ def process_month(s3, bucket: str, ym: str, available_keys: list[str], work_root
         shutil.rmtree(month_tmp, ignore_errors=True)
 
 
-def main() -> None:
+def main() -> int:
+    """Stage every requested month; exit status 1 if any month failed."""
     start_month = os.getenv("TRIP_START_MONTH", "2026-01")
     end_month = os.getenv("TRIP_END_MONTH", "2026-10")
     raw_bucket = os.getenv("RAW_BUCKET", "raw")
 
     months = iter_months(start_month, end_month)
     s3 = get_s3_client()
-    available_keys = list_remote_tripdata_keys()
+    try:
+        available = list_remote_tripdata()
+    except Exception as exc:
+        print(f"FAILED: cannot list the tripdata bucket: {exc!r}")
+        return 1
 
     base_dir = choose_temp_root(min_free_bytes=10 * 1024**3)
 
     print(f"Using temporary directory: {base_dir}")
     tmp_base = Path(tempfile.mkdtemp(prefix="citibike_trips_", dir=base_dir))
 
+    failures: Dict[str, str] = {}
     try:
         for ym in months:
             try:
-                process_month(s3, raw_bucket, ym, available_keys, tmp_base)
-            except FileNotFoundError as exc:
-                print(f"[{ym}] WARNING: {exc}")
+                process_month(s3, raw_bucket, ym, available, tmp_base)
+            except Exception as exc:
+                failures[ym] = f"{type(exc).__name__}: {exc}"
+                print(f"[{ym}] FAILED: {failures[ym]}")
     finally:
         shutil.rmtree(tmp_base, ignore_errors=True)
 
+    if failures:
+        print(f"FAILED {len(failures)}/{len(months)} months: {', '.join(sorted(failures))}")
+        return 1
+    print(f"OK: {len(months)} months staged or verified ({months[0]} .. {months[-1]})")
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
