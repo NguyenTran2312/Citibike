@@ -4,6 +4,7 @@ process_month against an in-memory S3 (trip_fixtures.FakeS3); downloads are
 served from a dict so each test controls the upstream archive bytes.
 Run: PYTHONPATH=. python -m unittest tests.unit.test_trip_staging -v
 """
+import hashlib
 import io
 import json
 import os
@@ -183,8 +184,8 @@ class ReuseTest(StagingTestCase):
         self.assertEqual(new.total_records, 3)
         for c in old.csv_members:  # old generation, including the removed b.csv, is gone
             self.assertNotIn(c.staged_key, self.s3.keys())
-        # The ready manifest was never withdrawn: the old generation stayed readable until replaced.
-        self.assertEqual(self.manifest_statuses(), ["ready"])
+        # Readiness is withdrawn only immediately before the fixed raw key is overwritten (R1).
+        self.assertEqual(self.manifest_statuses(), ["staging", "ready"])
 
     def test_failed_refresh_keeps_previous_ready_month(self):
         before = self.s3.data(MANIFEST_KEY)
@@ -219,6 +220,123 @@ class ReuseTest(StagingTestCase):
         with self.assertRaises(m.ArchiveValidationError):
             self.run_month()
         self.assertEqual(self.s3.objects, before)
+
+
+class RawPublicationTest(StagingTestCase):
+    """R1: a ready manifest never lists a raw ZIP whose bytes disagree with it.
+
+    A changed archive (ARCHIVE_1 -> ARCHIVE_2) is interrupted at each publication
+    step; afterwards the stored state must be either the old ready month intact, or
+    a non-ready month; the next run must publish the new month, fully verified.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.run_month()
+        self.old = self.manifest()
+        self.old_bytes = self.s3.data(MANIFEST_KEY)
+        self.s3.puts.clear()
+        self.upstream, self.etag = ARCHIVE_2, "v2"
+
+    def fail_manifest_put(self, status):
+        real = self.s3.put_object
+
+        def put(Bucket, Key, Body, ContentType=None):
+            if Key == MANIFEST_KEY and json.loads(Body)["status"] == status:
+                raise ConnectionError(f"injected failure writing the {status} manifest")
+            return real(Bucket, Key, Body, ContentType)
+
+        self.s3.put_object = put
+        return real
+
+    def assert_old_ready_month_intact(self):
+        self.assertEqual(self.s3.data(MANIFEST_KEY), self.old_bytes)
+        self.assertEqual(self.manifest().status, m.STATUS_READY)
+        self.assertEqual(self.s3.data(RAW_KEY), ARCHIVE_1)
+        self.assertEqual(d.verify_stored_month(self.s3, "raw", self.old, content=True), [])
+
+    def assert_not_ready_and_old_csvs_intact(self):
+        man = self.manifest()
+        self.assertEqual(man.status, m.STATUS_STAGING)
+        self.assertEqual(man.sha256, self.old.sha256)
+        self.assertIn("replacing raw archive", man.error_message)
+        for c in self.old.csv_members:  # previous generation still present and exact
+            self.assertEqual(hashlib.sha256(self.s3.data(c.staged_key)).hexdigest(), c.sha256)
+
+    def recover(self):
+        self.assertEqual(self.run_month(), "staged")
+        return self.assert_new_month_published()
+
+    def assert_new_month_published(self):
+        new = self.assert_ready_and_exact(["a.csv", "new.csv"])
+        self.assertEqual(new.sha256, hashlib.sha256(ARCHIVE_2).hexdigest())
+        self.assertEqual(hashlib.sha256(self.s3.data(RAW_KEY)).hexdigest(), new.sha256)
+        return new
+
+    def test_success_withdraws_readiness_only_before_the_raw_upload(self):
+        self.assertEqual(self.run_month(), "staged")
+        order = [k for k, _ in self.s3.puts]
+        statuses = [json.loads(b)["status"] for k, b in self.s3.puts if k == MANIFEST_KEY]
+        self.assertEqual(statuses, ["staging", "ready"])
+        withdraw, raw = order.index(MANIFEST_KEY), order.index(RAW_KEY)
+        new_csvs = [i for i, k in enumerate(order) if k.startswith(STAGING) and k.endswith(".csv")]
+        self.assertLess(max(new_csvs), withdraw)  # old month stayed ready while the new generation was staged
+        self.assertLess(withdraw, raw)
+        self.assertEqual(order[-1], MANIFEST_KEY)
+        self.assert_new_month_published()
+        self.assertEqual(self.run_month(), "reused")
+
+    def test_failure_before_withdrawal_keeps_old_ready_month(self):
+        self.s3.fail_upload = lambda key: key.endswith("/new.csv")
+        with self.assertRaises(ConnectionError):
+            self.run_month()
+        self.assert_old_ready_month_intact()
+        self.s3.fail_upload = None
+        self.recover()
+
+    def test_failed_withdrawal_does_not_overwrite_the_raw_zip(self):
+        real = self.fail_manifest_put(m.STATUS_STAGING)
+        with self.assertRaises(ConnectionError):
+            self.run_month()
+        self.assert_old_ready_month_intact()
+        self.s3.put_object = real
+        self.recover()
+
+    def test_failure_after_withdrawal_before_raw_replacement(self):
+        self.s3.fail_upload = lambda key: key == RAW_KEY
+        with self.assertRaises(ConnectionError):
+            self.run_month()
+        self.assert_not_ready_and_old_csvs_intact()
+        self.assertEqual(self.s3.data(RAW_KEY), ARCHIVE_1)
+        self.s3.fail_upload = None
+        self.recover()
+
+    def test_failure_after_raw_replacement_before_publication(self):
+        real = self.fail_manifest_put(m.STATUS_READY)
+        with self.assertRaises(ConnectionError):
+            self.run_month()
+        self.assert_not_ready_and_old_csvs_intact()
+        # The raw key now holds the new archive, but no ready manifest claims otherwise.
+        self.assertEqual(self.s3.data(RAW_KEY), ARCHIVE_2)
+        self.assertNotEqual(self.manifest().status, m.STATUS_READY)
+        self.s3.put_object = real
+        new = self.recover()
+        for c in self.old.csv_members:  # previous generation removed only after publication
+            if c.staged_key not in {x.staged_key for x in new.csv_members}:
+                self.assertNotIn(c.staged_key, self.s3.keys())
+
+    def test_same_generation_repair_withdraws_once(self):
+        self.upstream, self.etag = ARCHIVE_1, "v1"
+        self.s3.put_object("raw", RAW_KEY, b"garbage")
+        self.s3.puts.clear()
+        self.assertEqual(self.run_month(), "staged")
+        self.assertEqual(self.manifest_statuses(), ["staging", "ready"])
+        self.assert_ready_and_exact(["a.csv", "b.csv"])
+
+    def test_unchanged_month_is_still_reused_without_writes(self):
+        self.upstream, self.etag = ARCHIVE_1, "v1"
+        self.assertEqual(self.run_month(), "reused")
+        self.assertEqual(self.s3.puts, [])
 
 
 class LegacyStateTest(StagingTestCase):

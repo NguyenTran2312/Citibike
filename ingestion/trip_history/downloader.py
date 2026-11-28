@@ -455,12 +455,18 @@ def process_month(
       3. Identical bytes to the ready month: stored objects are re-verified; if
          they are intact only the source metadata is refreshed ('verified').
       4. CSVs are uploaded under staging/<YYYY-MM>/<generation>/, where the
-         generation is derived from the archive SHA-256, then the raw ZIP, and
-         the ready manifest is written last. A different generation never
-         touches the objects the current ready manifest points to; repairing the
-         same generation first rewrites the manifest with status 'staging'.
+         generation is derived from the archive SHA-256; the current ready
+         manifest stays ready while this happens (its CSVs are in another
+         generation). Then the raw ZIP is uploaded to its fixed key and the
+         ready manifest is written last. Before any object a ready manifest
+         lists is overwritten (the raw ZIP of a changed archive, or the CSVs and
+         raw ZIP of a same-generation repair), that manifest is rewritten with
+         status 'staging'; if that write fails, nothing is overwritten.
       5. Staged objects not listed by the new manifest are deleted.
-    Any failure before step 4 leaves the previous ready month as it was.
+    Any failure before step 4 leaves the previous ready month as it was. A
+    failure after readiness was withdrawn leaves the month not ready (Bronze
+    refuses it) until a rerun publishes a verified manifest. No previous raw
+    ZIP version is kept once it has been replaced.
     """
     year, month = ym.split("-")
     raw_prefix = f"trip_history/nyc/year={year}/month={month}"
@@ -522,8 +528,7 @@ def process_month(
                 print(f"[{ym}] Upstream archive is byte-identical to the ready month; kept.")
                 return "verified"
             # Objects the ready manifest points to are rewritten: withdraw readiness first.
-            existing.status = STATUS_STAGING
-            existing.error_message = "rebuilding: " + "; ".join(problems)
+            existing = existing.withdrawn("rebuilding: " + "; ".join(problems))
             put_manifest(s3, bucket, manifest_key, existing)
             print(f"[{ym}] Manifest set to '{STATUS_STAGING}' while repairing: {'; '.join(problems)}")
 
@@ -531,6 +536,11 @@ def process_month(
             member.object_etag = upload_verified(s3, bucket, csv_path, member.staged_key)
             print(f"[{ym}] Staged {member.member_name} -> s3://{bucket}/{member.staged_key} "
                   f"({member.row_count} records)")
+        if ready and existing.status == STATUS_READY and existing.raw_key == zip_key:
+            # The raw key is fixed: a ready manifest must never list it while it holds other bytes.
+            put_manifest(s3, bucket, manifest_key, existing.withdrawn(
+                f"replacing raw archive sha256={existing.sha256[:12]}... with {manifest.sha256[:12]}..."))
+            print(f"[{ym}] Manifest set to '{STATUS_STAGING}' before replacing {zip_key}")
         manifest.raw_object_etag = upload_verified(s3, bucket, local_zip, zip_key)
         print(f"[{ym}] Uploaded raw archive -> s3://{bucket}/{zip_key}")
 

@@ -14,7 +14,7 @@ import hashlib
 import json
 import re
 import zipfile
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import List, Optional, Tuple
@@ -116,6 +116,10 @@ class TripManifest:
         kwargs.setdefault("manifest_version", 1)  # PR #41 manifests had no version
         kwargs.setdefault("status", "unknown")
         return cls(csv_members=csv_members, **kwargs)
+
+    def withdrawn(self, reason: str) -> "TripManifest":
+        """A copy with status 'staging': Bronze refuses it and the downloader rebuilds the month."""
+        return replace(self, status=STATUS_STAGING, error_message=reason)
 
     def stored_objects(self) -> List[Tuple[str, int, str, str]]:
         """(key, size, sha256, etag) of the raw archive and every staged CSV."""
