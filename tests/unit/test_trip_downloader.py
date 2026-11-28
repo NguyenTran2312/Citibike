@@ -203,11 +203,12 @@ class MainExitStatusTest(unittest.TestCase):
                 mock.patch.object(d, "list_remote_tripdata", return_value=listing), \
                 mock.patch.object(d, "choose_temp_root", return_value=Path(tmp)), \
                 mock.patch.object(d, "process_month", side_effect=process) as pm:
-            return d.main(), pm
+            return d.main([]), pm
 
     def test_unavailable_month_makes_the_run_fail(self):
-        def process(s3, bucket, ym, available, work_root):
+        def process(s3, bucket, ym, available, work_root, **kwargs):
             d.resolve_archive_for_month(ym, available)
+            return "staged"
 
         listing = {k: d.RemoteObject(k) for k in ["202601-citibike-tripdata.zip",
                                                    "JC-202602-citibike-tripdata.zip",
@@ -217,14 +218,14 @@ class MainExitStatusTest(unittest.TestCase):
         self.assertEqual([c.args[2] for c in pm.call_args_list], ["2026-01", "2026-02", "2026-03"])
 
     def test_all_months_ok_exits_zero(self):
-        code, pm = self.run_main({}, lambda *a: None)
+        code, pm = self.run_main({}, lambda *a, **k: "reused")
         self.assertEqual(code, 0)
         self.assertEqual(pm.call_count, 3)
 
     def test_listing_failure_exits_nonzero(self):
         with mock.patch.object(d, "get_s3_client", return_value=object()), \
                 mock.patch.object(d, "list_remote_tripdata", side_effect=urllib.error.URLError("down")):
-            self.assertEqual(d.main(), 1)
+            self.assertEqual(d.main([]), 1)
 
 
 if __name__ == "__main__":

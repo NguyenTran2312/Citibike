@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+import hashlib
 import http.client
 import os
 import re
@@ -16,15 +18,17 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Dict, Optional
+from typing import Callable, Dict, List, Optional
 
 import boto3
 from botocore.client import Config
 from botocore.exceptions import ClientError
 
 from ingestion.trip_history.manifest import (
+    MANIFEST_VERSION,
+    STATUS_READY,
+    STATUS_STAGING,
     TripManifest,
-    compute_sha256,
     inspect_and_extract_zip,
 )
 
@@ -308,49 +312,181 @@ def fetch_archive(url: str, dest_path: Path, **retry_kwargs) -> int:
     return with_retries(lambda: download_to_file(url, dest_path), f"download {url}", **retry_kwargs)
 
 
-def s3_object_exists(s3, bucket: str, key: str) -> bool:
+def head_object(s3, bucket: str, key: str) -> Optional[dict]:
     try:
-        s3.head_object(Bucket=bucket, Key=key)
-        return True
+        return s3.head_object(Bucket=bucket, Key=key)
     except ClientError as exc:
         code = exc.response.get("Error", {}).get("Code", "")
         if code in ("404", "NoSuchKey", "NotFound"):
-            return False
+            return None
         raise
 
 
-def load_existing_manifest(s3, bucket: str, key: str) -> TripManifest | None:
+def s3_object_exists(s3, bucket: str, key: str) -> bool:
+    return head_object(s3, bucket, key) is not None
+
+
+def _etag(head: dict) -> str:
+    return str(head.get("ETag", "")).strip('"')
+
+
+def load_existing_manifest(s3, bucket: str, key: str) -> Optional[TripManifest]:
+    """The stored manifest, or None if it is missing or unreadable (then the month is rebuilt)."""
     if not s3_object_exists(s3, bucket, key):
         return None
     obj = s3.get_object(Bucket=bucket, Key=key)
     raw_text = obj["Body"].read().decode("utf-8")
-    return TripManifest.from_json(raw_text)
+    try:
+        return TripManifest.from_json(raw_text)
+    except (ValueError, TypeError, KeyError) as exc:
+        print(f"WARNING: unreadable manifest s3://{bucket}/{key} ({exc!r}); rebuilding the month")
+        return None
 
 
-def staged_csvs_exist(s3, bucket: str, staging_prefix: str, csv_names: list[str]) -> bool:
-    if not csv_names:
-        return False
-    return all(
-        s3_object_exists(s3, bucket, f"{staging_prefix}/{name}")
-        for name in csv_names
+def is_ready(manifest: Optional[TripManifest]) -> bool:
+    return (
+        manifest is not None
+        and manifest.manifest_version == MANIFEST_VERSION
+        and manifest.status == STATUS_READY
+        and bool(manifest.csv_members)
     )
+
+
+def source_change(manifest: TripManifest, source_url: str, remote: RemoteObject) -> Optional[str]:
+    """Why the upstream archive differs from the one in the manifest, or None."""
+    if manifest.source_url != source_url:
+        return f"source URL changed ({manifest.source_url} -> {source_url})"
+    if remote.etag and manifest.source_etag and remote.etag != manifest.source_etag:
+        return f"upstream ETag changed ({manifest.source_etag} -> {remote.etag})"
+    if remote.size is not None and manifest.source_size is not None and remote.size != manifest.source_size:
+        return f"upstream size changed ({manifest.source_size} -> {remote.size})"
+    return None
+
+
+def verify_stored_month(s3, bucket: str, manifest: TripManifest, content: bool = False) -> List[str]:
+    """Problems with the raw archive and staged CSVs that the manifest lists.
+
+    Always checks presence, size and the ETag recorded at upload (an object
+    replaced through the S3 API gets a new ETag). With content=True each
+    object is also read back and its SHA-256 compared with the manifest.
+    """
+    problems: List[str] = []
+    for key, size, sha256, etag in manifest.stored_objects():
+        if not key:
+            problems.append("manifest lists an object without a key")
+            continue
+        head = head_object(s3, bucket, key)
+        if head is None:
+            problems.append(f"{key}: missing")
+            continue
+        if int(head.get("ContentLength", -1)) != size:
+            problems.append(f"{key}: size {head.get('ContentLength')} != manifest {size}")
+            continue
+        if etag and _etag(head) != etag:
+            problems.append(f"{key}: ETag {_etag(head)} != manifest {etag} (object replaced)")
+            continue
+        if content:
+            h = hashlib.sha256()
+            body = s3.get_object(Bucket=bucket, Key=key)["Body"]
+            for chunk in iter(lambda: body.read(1024 * 1024), b""):
+                h.update(chunk)
+            if h.hexdigest() != sha256:
+                problems.append(f"{key}: SHA-256 {h.hexdigest()[:12]}... != manifest {sha256[:12]}...")
+    return problems
+
+
+def upload_verified(s3, bucket: str, path: Path, key: str) -> str:
+    """Upload one file; returns the stored object's ETag after checking its size."""
+    s3.upload_file(str(path), bucket, key)
+    head = head_object(s3, bucket, key)
+    size = path.stat().st_size
+    if head is None or int(head.get("ContentLength", -1)) != size:
+        raise RuntimeError(f"s3://{bucket}/{key}: stored object does not match the {size}-byte upload")
+    return _etag(head)
+
+
+def put_manifest(s3, bucket: str, key: str, manifest: TripManifest) -> None:
+    s3.put_object(
+        Bucket=bucket,
+        Key=key,
+        Body=manifest.to_json().encode("utf-8"),
+        ContentType="application/json",
+    )
+
+
+def remove_unlisted_staging(s3, bucket: str, month_prefix: str, keep: set) -> int:
+    """Delete staged objects of the month that the ready manifest does not list."""
+    stale: List[str] = []
+    token = None
+    while True:
+        kwargs = {"Bucket": bucket, "Prefix": month_prefix + "/"}
+        if token:
+            kwargs["ContinuationToken"] = token
+        page = s3.list_objects_v2(**kwargs)
+        stale.extend(o["Key"] for o in page.get("Contents", []) if o["Key"] not in keep)
+        if not page.get("IsTruncated"):
+            break
+        token = page.get("NextContinuationToken")
+    for i in range(0, len(stale), 1000):
+        s3.delete_objects(
+            Bucket=bucket,
+            Delete={"Objects": [{"Key": k} for k in stale[i:i + 1000]], "Quiet": True},
+        )
+    return len(stale)
 
 
 def process_month(
     s3,
     bucket: str,
     ym: str,
-    available_keys,
+    available: Dict[str, RemoteObject],
     work_root: Path,
     fetch: Callable[[str, Path], int] = fetch_archive,
-) -> None:
+    refresh: bool = False,
+    verify_content: bool = False,
+) -> str:
+    """Stage one month. Returns 'reused', 'verified' or 'staged'; raises on failure.
+
+    Publication protocol (single writer per month):
+      1. A ready manifest whose upstream identity is unchanged and whose stored
+         objects verify is reused without downloading ('reused').
+      2. Otherwise the archive is downloaded and fully verified locally (length,
+         ZIP structure and CRCs, CSV header/records) before anything is uploaded.
+      3. Identical bytes to the ready month: stored objects are re-verified; if
+         they are intact only the source metadata is refreshed ('verified').
+      4. CSVs are uploaded under staging/<YYYY-MM>/<generation>/, where the
+         generation is derived from the archive SHA-256, then the raw ZIP, and
+         the ready manifest is written last. A different generation never
+         touches the objects the current ready manifest points to; repairing the
+         same generation first rewrites the manifest with status 'staging'.
+      5. Staged objects not listed by the new manifest are deleted.
+    Any failure before step 4 leaves the previous ready month as it was.
+    """
     year, month = ym.split("-")
     raw_prefix = f"trip_history/nyc/year={year}/month={month}"
     manifest_key = f"{raw_prefix}/manifest.json"
+    month_staging = f"trip_history/staging/{ym}"
 
-    source_url, archive_name = resolve_archive_url_for_month(ym, available_keys)
+    source_url, remote = resolve_archive_for_month(ym, available)
+    archive_name = remote.key
     zip_key = f"{raw_prefix}/{archive_name}"
-    staging_prefix = f"trip_history/staging/{ym}"
+
+    existing = load_existing_manifest(s3, bucket, manifest_key)
+    ready = is_ready(existing)
+    if ready and not refresh:
+        reason = source_change(existing, source_url, remote)
+        if reason is None:
+            problems = verify_stored_month(s3, bucket, existing, content=verify_content)
+            if not problems:
+                print(f"[{ym}] Ready and verified (sha256={existing.sha256[:12]}..., "
+                      f"{existing.total_records} records); not downloading.")
+                return "reused"
+            print(f"[{ym}] Stored objects do not verify, rebuilding: {'; '.join(problems)}")
+        else:
+            print(f"[{ym}] {reason}; downloading again.")
+    elif existing is not None and not ready:
+        print(f"[{ym}] Existing manifest is not a ready v{MANIFEST_VERSION} manifest "
+              f"(version={existing.manifest_version}, status={existing.status}); rebuilding.")
 
     month_tmp = work_root / ym
     if month_tmp.exists():
@@ -359,58 +495,79 @@ def process_month(
     local_zip = month_tmp / archive_name
 
     try:
-        existing_manifest = load_existing_manifest(s3, bucket, manifest_key)
-        zip_in_s3 = s3_object_exists(s3, bucket, zip_key)
-        expected_csvs = (
-            [m.member_name for m in existing_manifest.csv_members]
-            if existing_manifest
-            else []
-        )
-
-        if (
-            existing_manifest
-            and existing_manifest.status == "staged"
-            and zip_in_s3
-            and staged_csvs_exist(s3, bucket, staging_prefix, expected_csvs)
-        ):
-            print(f"[{ym}] Already staged (sha256={existing_manifest.sha256[:12]}...), skipping download.")
-            return
-
         print(f"[{ym}] Downloading {source_url} ...")
         fetch(source_url, local_zip)
-        local_sha = compute_sha256(local_zip)
-
-        if existing_manifest and existing_manifest.sha256 == local_sha and zip_in_s3:
-            print(f"[{ym}] SHA-256 matches existing manifest; ensuring staging CSVs are present.")
-        else:
-            s3.upload_file(str(local_zip), bucket, zip_key)
-            print(f"[{ym}] Uploaded raw archive -> s3://{bucket}/{zip_key}")
-
-        manifest, extracted_csvs = inspect_and_extract_zip(
+        manifest, extracted = inspect_and_extract_zip(
             zip_path=local_zip,
             extract_dir=month_tmp / "extracted",
             source_url=source_url,
             month=ym,
+            raw_key=zip_key,
+            staging_prefix=month_staging,
         )
+        manifest.source_etag = remote.etag
+        manifest.source_size = remote.size
+        manifest.source_last_modified = remote.last_modified
+        print(f"[{ym}] Verified archive sha256={manifest.sha256[:12]}...: "
+              f"{len(manifest.csv_members)} CSVs, {manifest.total_records} records.")
 
-        for csv_path in extracted_csvs:
-            staging_key = f"{staging_prefix}/{csv_path.name}"
-            s3.upload_file(str(csv_path), bucket, staging_key)
-            print(f"[{ym}] Uploaded staging CSV -> s3://{bucket}/{staging_key}")
+        if ready and existing.sha256 == manifest.sha256 and existing.generation == manifest.generation:
+            problems = verify_stored_month(s3, bucket, existing, content=verify_content)
+            if not problems:
+                existing.source_url = source_url
+                existing.source_etag = remote.etag
+                existing.source_size = remote.size
+                existing.source_last_modified = remote.last_modified
+                put_manifest(s3, bucket, manifest_key, existing)
+                print(f"[{ym}] Upstream archive is byte-identical to the ready month; kept.")
+                return "verified"
+            # Objects the ready manifest points to are rewritten: withdraw readiness first.
+            existing.status = STATUS_STAGING
+            existing.error_message = "rebuilding: " + "; ".join(problems)
+            put_manifest(s3, bucket, manifest_key, existing)
+            print(f"[{ym}] Manifest set to '{STATUS_STAGING}' while repairing: {'; '.join(problems)}")
 
-        s3.put_object(
-            Bucket=bucket,
-            Key=manifest_key,
-            Body=manifest.to_json().encode("utf-8"),
-            ContentType="application/json",
-        )
-        print(f"[{ym}] Wrote manifest -> s3://{bucket}/{manifest_key}")
+        for member, csv_path in zip(manifest.csv_members, extracted):
+            member.object_etag = upload_verified(s3, bucket, csv_path, member.staged_key)
+            print(f"[{ym}] Staged {member.member_name} -> s3://{bucket}/{member.staged_key} "
+                  f"({member.row_count} records)")
+        manifest.raw_object_etag = upload_verified(s3, bucket, local_zip, zip_key)
+        print(f"[{ym}] Uploaded raw archive -> s3://{bucket}/{zip_key}")
+
+        manifest.status = STATUS_READY
+        put_manifest(s3, bucket, manifest_key, manifest)
+        print(f"[{ym}] Published ready manifest -> s3://{bucket}/{manifest_key}")
     finally:
         shutil.rmtree(month_tmp, ignore_errors=True)
 
+    try:
+        keep = {m.staged_key for m in manifest.csv_members}
+        removed = remove_unlisted_staging(s3, bucket, month_staging, keep)
+        if removed:
+            print(f"[{ym}] Removed {removed} staged objects not in the manifest.")
+    except Exception as exc:  # Bronze reads only listed objects; leftovers are harmless
+        print(f"[{ym}] WARNING: could not remove old staged objects: {exc!r}")
+    return "staged"
 
-def main() -> int:
+
+def env_flag(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in ("1", "true", "yes")
+
+
+def parse_args(argv=None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Download, verify and stage NYC Citi Bike trip archives.")
+    parser.add_argument("--refresh", action="store_true", default=env_flag("TRIP_REFRESH"),
+                        help="download every month again and compare it with the ready manifest "
+                             "(env TRIP_REFRESH=1)")
+    parser.add_argument("--verify-content", action="store_true", default=env_flag("TRIP_VERIFY_CONTENT"),
+                        help="read stored objects back and compare SHA-256 instead of size+ETag "
+                             "(env TRIP_VERIFY_CONTENT=1)")
+    return parser.parse_args(argv)
+
+
+def main(argv=None) -> int:
     """Stage every requested month; exit status 1 if any month failed."""
+    args = parse_args(argv)
     start_month = os.getenv("TRIP_START_MONTH", "2026-01")
     end_month = os.getenv("TRIP_END_MONTH", "2026-10")
     raw_bucket = os.getenv("RAW_BUCKET", "raw")
@@ -432,7 +589,9 @@ def main() -> int:
     try:
         for ym in months:
             try:
-                process_month(s3, raw_bucket, ym, available, tmp_base)
+                outcome = process_month(s3, raw_bucket, ym, available, tmp_base,
+                                        refresh=args.refresh, verify_content=args.verify_content)
+                print(f"[{ym}] {outcome}")
             except Exception as exc:
                 failures[ym] = f"{type(exc).__name__}: {exc}"
                 print(f"[{ym}] FAILED: {failures[ym]}")
