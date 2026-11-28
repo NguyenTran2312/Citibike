@@ -146,7 +146,7 @@ class BronzeTest(SparkCase):
     def write_manifest(self, ym, data):
         p = self.manifest_path(ym)
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(data))
+        p.write_text(json.dumps(data, indent=2))  # multi-line, as TripManifest.to_json() writes it
 
     def run_bronze(self, *months):
         return job.run_bronze(self.spark, list(months), self.raw_root, "lakehouse", "bronze.citibike_trips")

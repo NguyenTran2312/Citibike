@@ -176,7 +176,8 @@ def load_manifest(spark: SparkSession, raw_root: str, ym: str) -> dict:
     path = manifest_location(raw_root, ym)
     if not _path_status(spark, path):
         raise BronzeInputError(f"{ym}: no manifest at {path}; month is not staged")
-    rows = spark.read.option("wholetext", "true").text(path).collect()
+    # wholetext must be the text() argument: text() resets the option to its own default (False).
+    rows = spark.read.text(path, wholetext=True).collect()
     if len(rows) != 1:
         raise BronzeInputError(f"{ym}: unreadable manifest {path}")
     return parse_manifest(rows[0][0], ym)
