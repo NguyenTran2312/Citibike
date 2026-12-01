@@ -48,15 +48,34 @@ jobs:
       - name: Trino reads Bronze and Silver (gate 14)
         run: bash tests/integration/str_trino_read.sh
       - name: Streaming Core gate on the GBFS mock (gates 2, 3, 5, 7, 8, 9, 10-13)
-        run: RUN_EXTRA=1 bash tests/integration/streaming_core_gate.sh
+        env:
+          TMPDIR: ${{ runner.temp }}/gate   # the gate's mktemp -d (logs, recovery.log) lands here
+        run: mkdir -p "$TMPDIR" && RUN_EXTRA=1 bash tests/integration/streaming_core_gate.sh
       - name: Spark crash/restart recovery (STR-12)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.spark_recovery }}
         run: python -m unittest tests.integration.test_spark_recovery -v
-      - name: Collect logs
+      # Diagnostics only: every command may fail without changing the job result,
+      # which is decided by the steps above. No secrets: compose config/env is not dumped.
+      - name: Collect diagnostics
         if: always()
-        run: docker compose logs --no-color > compose.log 2>&1 || true
+        env:
+          GBFS_MOCK_CONTROL_DIR: ${{ runner.temp }}/gate   # required by the override file; nothing is started
+          GATE_TMP: ${{ runner.temp }}/gate
+        run: |
+          mkdir -p diagnostics
+          dc() { docker compose -f docker-compose.yml -f tests/integration/poller-shutdown.compose.yml --profile '*' "$@"; }
+          dc logs --no-color --timestamps > diagnostics/compose.log 2>&1 || true
+          dc ps -a > diagnostics/compose-ps.txt 2>&1 || true
+          for c in $(dc ps -aq 2>/dev/null); do
+            docker inspect -f '{{.Name}} image={{.Config.Image}} status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} restarts={{.RestartCount}} started={{.State.StartedAt}} finished={{.State.FinishedAt}}' "$c"
+          done > diagnostics/container-state.txt 2>&1 || true
+          { date -u; uname -a; nproc; free -m; docker version; docker compose version;
+            python --version; pip list 2>/dev/null | grep -iE '^(confluent-kafka|psycopg)'; dc images; } > diagnostics/versions.txt 2>&1 || true
+          cp -r "$GATE_TMP" diagnostics/gate 2>/dev/null || true
+          ls -lR diagnostics | head -n 60
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: compose-logs
-          path: compose.log
+          name: integration-diagnostics
+          path: diagnostics/
+          if-no-files-found: warn
