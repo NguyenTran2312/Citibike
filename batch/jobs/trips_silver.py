@@ -25,6 +25,7 @@ from batch.utils.csv_locator import records_by_id
 from batch.utils.row_numbers import RowNumberError, assign_row_numbers
 from batch.utils.trip_dedup import split_duplicates, with_conflict_fields
 from batch.utils.trip_times import with_local_times
+from batch.utils.trip_validation import trip_validity
 from ingestion.trip_history.manifest import TRIP_COLUMNS
 
 BRONZE = "lakehouse.bronze.citibike_trips"
@@ -49,7 +50,8 @@ CREATE TABLE IF NOT EXISTS {SILVER} (
   source_month STRING,
   source_file STRING,
   record_hash STRING,
-  silver_processed_at TIMESTAMP
+  silver_processed_at TIMESTAMP,
+  trip_validity STRING
 ) USING iceberg
 """
 
@@ -72,7 +74,7 @@ SILVER_COLUMNS = [
     "started_at_local", "started_tz_status", "started_at_utc",
     "ended_at_local", "ended_tz_status", "ended_at_utc",
     "start_date", "start_hour", "start_station_id", "end_station_id",
-    "member_casual", "source_month", "source_file", "record_hash", "silver_processed_at",
+    "member_casual", "source_month", "source_file", "record_hash", "silver_processed_at",  "trip_validity",
 ]
 
 
@@ -142,7 +144,7 @@ def main(argv=None) -> int:
         spark.sql(SILVER_DDL)
         spark.sql(AUDIT_DDL)
 
-        silver = (with_local_times(kept)
+        silver = (trip_validity(with_local_times(kept))
                   .withColumn("silver_processed_at", F.to_timestamp(F.lit(run_ts))))
         silver.select(*SILVER_COLUMNS).writeTo(SILVER).overwrite(F.lit(True))
 
