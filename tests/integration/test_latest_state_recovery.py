@@ -30,6 +30,9 @@ from datetime import datetime, timedelta, timezone
 
 import psycopg
 from confluent_kafka import Consumer, Producer, TopicPartition
+from confluent_kafka.admin import AdminClient
+
+from tests.integration.crash_helper import crash_process
 
 KAFKA = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 STATUS_TOPIC = os.getenv("GBFS_STATUS_TOPIC", "gbfs.station_status")
@@ -71,16 +74,24 @@ def restart_count():
 def kill_consumer_process():
     # Giả lập crash: SIGKILL process Python bên trong container (không phải
     # `docker stop`/`kill`, vì Docker coi đó là dừng thủ công và không restart).
-    script = (
-        "import os, signal\n"
-        "me = os.getpid()\n"
-        "for pid in filter(str.isdigit, os.listdir('/proc')):\n"
-        "    if int(pid) == me: continue\n"
-        "    cmd = open(f'/proc/{pid}/cmdline', 'rb').read()\n"
-        "    if b'serving.latest_state_consumer' in cmd:\n"
-        "        os.kill(int(pid), signal.SIGKILL)\n"
-    )
-    compose("exec", "-T", CONSUMER_SERVICE, "python", "-c", script)
+    # crash_process chỉ trả về khi Docker cho thấy container đã thoát vì crash này
+    # (xem tests/integration/crash_helper.py về exit 137 của chính lệnh kill).
+    container = compose("ps", "-q", CONSUMER_SERVICE)
+    return crash_process(container, "serving.latest_state_consumer")
+
+
+def partition_owners(partition=None):
+    """member_id của các member trong group đang được giao `partition`
+    (None: bất kỳ partition nào của STATUS_TOPIC)."""
+    admin = AdminClient({"bootstrap.servers": KAFKA})
+    [group] = admin.describe_consumer_groups([GROUP_ID]).values()
+    description = group.result(timeout=10)
+    return {
+        member.member_id
+        for member in description.members
+        for tp in member.assignment.topic_partitions
+        if tp.topic == STATUS_TOPIC and partition in (None, tp.partition)
+    }
 
 
 class LatestStateRecoveryTest(unittest.TestCase):
@@ -235,6 +246,8 @@ class LatestStateRecoveryTest(unittest.TestCase):
     def test_4_crashed_consumer_resumes_from_the_committed_offset(self):
         self.assert_consumer_ready()
         restarts_before = restart_count()
+        owners_before = partition_owners()
+        self.assertTrue(owners_before, "không có consumer nào giữ partition trước crash")
 
         kill_consumer_process()
         message = self.status("crash", "poll-1", 1)
@@ -242,6 +255,10 @@ class LatestStateRecoveryTest(unittest.TestCase):
 
         self.wait_committed(partition, offset, timeout=RECOVERY_TIMEOUT)
         self.assertGreater(restart_count(), restarts_before)
+        # Consumer mới (sau restart) đã nhận lại partition, không phải member cũ.
+        owners_after = partition_owners(partition)
+        self.assertTrue(owners_after, "không có consumer nào giữ partition sau crash")
+        self.assertTrue(owners_after.isdisjoint(owners_before), (owners_before, owners_after))
         poll_id, _ = self.row("crash")
         self.assertEqual(poll_id, message["poll_id"])
 
