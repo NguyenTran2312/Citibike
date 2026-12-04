@@ -104,6 +104,43 @@ def decode_payload(value):
         return value.decode("utf-8", errors="replace")
 
 
+def sync_stock_alerts(connection, status):
+    threshold = int(os.getenv("LOW_BIKES_THRESHOLD", "2"))
+    bikes = status.num_bikes_available
+
+    conditions = {
+        "LOW_BIKES": 0 < bikes <= threshold,
+        "EMPTY": bikes == 0 and status.is_renting,
+    }
+
+    for alert_type, active in conditions.items():
+        if active:
+            connection.execute(
+                """
+                INSERT INTO public.active_alerts (
+                    station_id, alert_type, opened_at, updated_at
+                )
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (station_id, alert_type) DO UPDATE SET
+                    updated_at = EXCLUDED.updated_at
+                """,
+                (
+                    status.station_id,
+                    alert_type,
+                    status.collected_at,
+                    status.collected_at,
+                ),
+            )
+        else:
+            connection.execute(
+                """
+                DELETE FROM public.active_alerts
+                WHERE station_id = %s AND alert_type = %s
+                """,
+                (status.station_id, alert_type),
+            )
+
+
 def process_message(message, connection, quarantine):
     """Trả về "upserted" hoặc "quarantined"; lỗi kết nối được ném ra ngoài."""
     try:
@@ -112,9 +149,10 @@ def process_message(message, connection, quarantine):
         quarantine.send(message, "CONSUMER_VALIDATION_ERROR", error)
         return "quarantined"
 
+    upsert_executed = False
     try:
         with connection.transaction():
-            connection.execute(UPSERT_STATION, (
+            result = connection.execute(UPSERT_STATION, (
                 status.station_id,
                 status.poll_id,
                 status.num_bikes_available,
@@ -126,11 +164,18 @@ def process_message(message, connection, quarantine):
                 status.last_reported,
                 status.collected_at,
             ))
+            upsert_executed = True
+
+            if result.rowcount == 1:
+                sync_stock_alerts(connection, status)
     except REJECTED_BY_DATABASE as error:
+        if upsert_executed:
+            raise
         quarantine.send(message, "DATABASE_REJECTED", error)
         return "quarantined"
 
     return "upserted"
+
 
 
 def main() -> None:
