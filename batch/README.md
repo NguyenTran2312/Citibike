@@ -104,3 +104,48 @@ owners:
   sequential per-file pass (for example a Python reader per file in
   `mapPartitions`), a 17th column in the contract and table, and a slower Bronze
   load. Choose this only if Silver needs the position for every row.
+
+## Silver trips (BAT-07 .. BAT-11)
+
+Job `batch/jobs/trips_silver.py` (service `spark-batch-silver`) đọc `lakehouse.bronze.citibike_trips` và ghi lại toàn bộ hai bảng sau mỗi lần chạy:
+
+- `lakehouse.silver.trips`: một dòng cho mỗi `ride_id` có các bản ghi giống nhau.
+- `lakehouse.silver.trips_conflict_audit`: mọi bản ghi của một `ride_id` có nội dung khác nhau, kèm `row_number`.
+
+Chạy sau khi Bronze đã load các tháng cần thiết, và không chạy khi downloader đang staging cùng tháng.
+
+```bash
+docker compose --profile tools run --rm spark-batch-silver
+```
+
+### Module
+
+| File | Việc |
+|---|---|
+| `batch/utils/trip_dedup.py` | Hash bản ghi, dedup, tách conflict (BAT-08, BAT-09) |
+| `batch/utils/trip_times.py` | Giờ địa phương, trạng thái DST, UTC (BAT-10) |
+| `batch/utils/trip_validation.py` | Cột `trip_validity` (BAT-11) |
+| `batch/utils/csv_locator.py` | Đếm bản ghi trong CSV staging bằng cùng cách với `validate_csv` |
+| `batch/utils/row_numbers.py` | Ghép từng bản ghi conflict với số bản ghi trong CSV (phương án A) |
+
+### Quy tắc
+
+- Hai bản ghi có cùng nội dung (cùng `record_hash`) chỉ giữ một dòng, chọn theo `source_month, source_file`.
+- `ride_id` có nội dung khác nhau không vào `silver.trips`; mọi bản ghi của chúng vào audit.
+- `ride_id` rỗng hoặc NULL bị loại khỏi cả hai bảng và được đếm trong log.
+- Chuỗi `NULL` trong station ID được giữ nguyên.
+- `NULL` và chuỗi rỗng là hai giá trị khác nhau khi so sánh nội dung.
+- Dòng có `trip_validity` khác `OK` vẫn được giữ trong `silver.trips`. Không dòng nào bị xóa.
+
+### Row number (phương án A)
+
+- `row_number` là số bản ghi logic trong CSV staging: đánh số từ 1 sau header, bỏ dòng trống. Không phải số dòng vật lý.
+- Job tính toàn bộ `row_number` trước khi ghi bất kỳ bảng nào. Nếu một bản ghi conflict không khớp đúng một bản ghi trong CSV staging, job dừng với thông báo `FAILED before writing silver tables` và cả hai bảng giữ nguyên.
+- Khớp theo `(source_file, ride_id, giá trị 13 cột)`. Bản ghi có giá trị giống hệt nhau được gán số theo thứ tự tăng dần.
+- Nếu tháng đã được staging lại sau khi Bronze load, nội dung CSV có thể khác Bronze. Khi đó job báo lỗi và cần chạy lại Bronze cho tháng đó.
+
+### Giới hạn đã biết
+
+- Chỉ các file CSV có conflict được đọc toàn bộ vào driver (`wholeTextFiles`). Với một tháng có nhiều conflict, cần kiểm tra bộ nhớ driver.
+- Hai bảng được ghi bằng hai commit Iceberg riêng, nên không atomic giữa `silver.trips` và audit. Nếu job lỗi giữa hai commit, cần chạy lại toàn bộ job.
+- Chưa có kiểm tra `ended_at < started_at` nào ngoài cờ `trip_validity`, và chưa có kiểm tra BAT-11 đầy đủ theo contract.

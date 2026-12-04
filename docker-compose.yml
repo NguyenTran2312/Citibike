@@ -57,6 +57,7 @@ x-spark: &spark
   volumes:
     - ./infra/spark:/opt/spark/conf:ro
     - ./batch:/opt/project/batch:ro
+    - ./ingestion:/opt/project/ingestion:ro
     - ./streaming:/opt/project/streaming:ro
     - ./tests:/opt/project/tests:ro
     - spark-ivy:/root/.ivy2

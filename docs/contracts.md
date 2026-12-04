@@ -56,13 +56,13 @@
 | `record_hash` | Dấu vân tay của nội dung bản ghi |
 | `source_month` | Tháng dữ liệu nguồn |
 | `source_file` | File nguồn chứa bản ghi |
-| `row_number` | Vị trí dòng trong file nguồn |
+| `row_number` | Số thứ tự bản ghi logic trong file nguồn, đánh số từ 1 sau header, bỏ qua dòng trống (cùng cách đếm với `validate_csv`). Không phải số dòng vật lý. |
 | `detected_at` | Thời điểm phát hiện conflict |
 | `conflict_fields` | Các trường khác biệt giữa các bản ghi cùng Ride ID |
 | `resolution_status` | Trạng thái xử lý conflict |
 | `resolution_reason` | Lý do hoặc kết quả xử lý |
 
-**Pending:** Vị trí lưu audit file, định dạng file, và chính sách đưa các `ride_id` có conflict vào/ra khỏi Silver chưa được ghi rõ trong nguồn.
+**Đã triển khai (đề xuất, chờ Khang xác nhận):** conflict không vào `silver.trips`; ghi vào bảng Iceberg `lakehouse.silver.trips_conflict_audit` với 9 cột trên và `resolution_status = EXCLUDED_FROM_SILVER`. `row_number` tính theo phương án A (đọc lại CSV staging, xem `batch/README.md`).
 
 ### 1.2. Timezone và Daylight Saving Time (DST)
 
@@ -71,7 +71,7 @@
 | Khoảng thời gian địa phương (năm 2026) | Quy tắc |
 |---|---|
 | Trước **08/03/2026 02:00** | UTC−5 |
-| **08/03/2026 02:00–02:59** | Giờ địa phương không tồn tại do chuyển sang DST; cần đánh dấu **INVALID / NONEXISTENT** khi gặp. |
+| **08/03/2026 02:00–02:59** | Giờ địa phương không tồn tại do chuyển sang DST; cần đánh dấu **NONEXISTENT** khi gặp (tên thống nhất trong code; bản trước ghi cả INVALID). |
 | Từ **08/03/2026 03:00** đến hết tháng 10 | UTC−4 |
 | **01/11/2026 01:00–01:59** | Giờ địa phương lặp lại; có thể tương ứng UTC−4 hoặc UTC−5. Đánh dấu **AMBIGUOUS**, không tự chọn offset. |
 
@@ -86,7 +86,7 @@
 | **UTC** | Chỉ tạo UTC timestamp khi xác định được thời điểm chính xác; không suy đoán offset. |
 | **Gold** | Tính số chuyến theo giờ địa phương New York; phải quy định cách xử lý thiếu timestamp/ambiguous. |
 
-**Đề xuất cần chốt:** Nếu `ended_at < started_at`, đánh dấu `INVALID` hoặc `AMBIGUOUS` theo policy sau khi đã xét vấn đề DST, thay vì xóa ngay.
+**Đã triển khai (đề xuất, chờ xác nhận):** cột `trip_validity` trong `silver.trips` nhận `OK`, `ENDED_BEFORE_STARTED` (cả hai đầu chắc chắn và kết thúc trước khi bắt đầu), `UNCERTAIN` (một đầu rơi vào khoảng DST gap hoặc overlap), `UNPARSABLE` (không parse được). Không xóa dòng nào.
 
 ### 1.3. Iceberg Silver — `silver.trips`
 
@@ -94,13 +94,20 @@
 
 | Cột | Mục đích |
 |---|---|
-| `ride_id` | Định danh duy nhất một chuyến xe |
-| `started_at` | Thời gian bắt đầu |
-| `ended_at` | Thời gian kết thúc |
-| `start_station_id` | Trạm xuất phát |
-| `end_station_id` | Trạm kết thúc |
+| `ride_id` | Định danh chuyến xe |
 | `rideable_type` | Loại xe |
-| `source_month` | Tháng dữ liệu nguồn |
+| `started_at_local`, `ended_at_local` | Thời gian địa phương New York (TIMESTAMP, không kèm múi giờ) |
+| `started_tz_status`, `ended_tz_status` | `OK`, `AMBIGUOUS`, `NONEXISTENT`, hoặc NULL nếu không parse được (mục 1.2) |
+| `started_at_utc`, `ended_at_utc` | Thời điểm UTC, chỉ có khi trạng thái là `OK` |
+| `start_date`, `start_hour` | Ngày và giờ bắt đầu theo giờ địa phương |
+| `start_station_id`, `end_station_id` | Trạm xuất phát và kết thúc (có thể NULL) |
+| `member_casual` | Loại thành viên |
+| `source_month`, `source_file` | Lineage: tháng và file CSV nguồn |
+| `record_hash` | Hash nội dung bản ghi (dùng để dedup) |
+| `silver_processed_at` | Thời điểm chạy job Silver |
+| `trip_validity` | `OK`, `ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE` (mục 1.2) |
+
+Triển khai: `batch/jobs/trips_silver.py`, ghi lại toàn bộ mỗi lần chạy. Tháng 2026-01: 1.816.391 dòng, 0 conflict, 0 dòng thiếu `ride_id`, toàn bộ `trip_validity = OK`. Tên cột là đề xuất, chờ xác nhận.
 
 **Yêu cầu thực thi:** Spark Batch phải có logic dedup và kiểm tra Data Quality; việc ghi grain trong tài liệu **không tự bảo đảm** bảng thực tế không có duplicate.
 
@@ -259,7 +266,7 @@ Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; 
 - Chỉ đọc tháng có manifest `ready` version 2, đúng danh sách object trong manifest; số record mỗi file phải bằng `row_count` trước khi ghi.
 - Thay tháng bằng **một** commit Iceberg `overwrite(source_month = '<ym>')`, không tách `DELETE` + `APPEND`. Lỗi trước commit giữ nguyên snapshot cũ; không đụng tới tháng khác. Log lỗi ghi rõ giai đoạn: `before-write`, `write-not-committed` (snapshot hiện tại không đổi), `write-commit-unknown`, `after-commit` (đã commit); chỉ hai giai đoạn đầu khẳng định dữ liệu cũ còn nguyên.
 - Bronze kiểm tra **cấu trúc** (trạng thái manifest, size object, header, dialect, số record), không hash nội dung; kiểm tra nội dung (size + ETag, hoặc SHA-256 với `--verify-content`) là việc của downloader. Snapshot summary ghi `citibike.archive-sha256`, `citibike.staging-generation`.
-- Bronze **không** có vị trí record trong file nguồn (`row_number` của audit mục 1.1); đề xuất cách BAT-09 lấy lại ở `batch/README.md` ("Silver handoff"), chờ xác nhận (mục 5).
+- Bronze không lưu vị trí record trong file nguồn. BAT-09 tính `row_number` từ CSV staging bằng `batch/utils/csv_locator.py` (phương án A); xem `batch/README.md`, mục "Silver trips".
 
 ---
 
@@ -547,14 +554,16 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Điều kiện chính xác của `UNAVAILABLE`; `opened_at` theo `collected_at` hay `now()` (mục 1.7) | **Pending** (#39) | Quan + Kien |
 | Công thức và fixture đối chiếu Gold metrics | **Pending** | Kien + Khang/Quan |
 | Chính sách xử lý `ended_at < started_at` | **Đề xuất; cần chốt** | Khang + Kien |
-| Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Pending** | Khang + Kien |
-| `row_number` cho audit conflict (BAT-09): tính lại từ CSV staging bất biến chỉ cho `ride_id` xung đột (đề xuất A) hay thêm `source_row_number` vào Bronze (đề xuất B), xem `batch/README.md` | **Đề xuất; cần chốt trước BAT-09** | Khang + Kien |
+| Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Đã triển khai: bảng Iceberg, conflict không vào Silver; chờ Khang xác nhận** | Khang + Kien |
+| `row_number` cho audit conflict (BAT-09): **phương án A** (đọc lại CSV staging), định nghĩa là số bản ghi logic sau header, bỏ dòng trống. Phương án B không dùng. | **Kien đã triển khai A; chờ Khang xác nhận định nghĩa** | Khang + Kien |
 | Mapping giữa Trip History station ID và GBFS station ID | **Issue nghiên cứu** | Kien + Khang/Quan |
 | Số Kafka partitions | **Đã hiện thực 3; chờ benchmark** | Nguyen + Quan |
 | Quy tắc Kafka offset commit và Spark checkpoint/replay khi crash | **Đã hiện thực + test** (mục 2.3.4; `tests/integration/test_latest_state_recovery.py`, `tests/integration/test_spark_recovery.py`) | Quan + Nguyen |
 | Airflow job-launch mechanism (Docker CLI mới là đề xuất) | **Pending** | Nguyen |
 | Mức HA thực tế: local simulation so với triển khai nhiều host | **Định hướng; chưa nghiệm thu** | Nguyen + cả nhóm |
 | Rebuild PostgreSQL latest state | **Giai đoạn sau** | Quan + Nguyen |
+| Cờ `trip_validity` (`ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE`) và cách xử lý dòng bất thường | **Đã triển khai (đề xuất): gắn cờ, không xóa; chờ xác nhận** | Khang + Kien |
+| Chuỗi thời gian không parse được: trạng thái DST là NULL | **Đã triển khai; contract trước không quy định; chờ xác nhận** | Kien |
 
 ---
 
