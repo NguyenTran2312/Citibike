@@ -213,21 +213,27 @@ Message `station_information` không có `schema_version`.
 - Message sai schema (`CONSUMER_VALIDATION_ERROR`) hoặc bị PostgreSQL từ chối (`DATABASE_REJECTED`) được gửi sang `gbfs.invalid` kèm header `source_topic`, `source_partition`, `source_offset`; offset chỉ được commit sau khi broker xác nhận message invalid.
 - Mất kết nối PostgreSQL hoặc Kafka: consumer dừng với lỗi, Docker restart (`restart: unless-stopped`), offset chưa commit được đọc lại.
 
-#### `active_alerts` (chưa hiện thực — STR-05b, issue #39)
+#### `active_alerts` — STR-05b (#39)
 
-Bảng đã có trong `init.sql` nhưng **chưa có code ghi**. Contract đề xuất cho STR-05b:
+Mỗi dòng là một cảnh báo đang mở của một trạm, với khóa `(station_id, alert_type)`.
+Trạm không có cảnh báo đang mở được coi là `NORMAL`.
 
-| Mục | Đề xuất | Trạng thái |
-|---|---|---|
-| Grain | 1 dòng = 1 cảnh báo đang mở của 1 trạm, khóa `(station_id, alert_type)`; trạm không có dòng = `NORMAL` | Theo #39 |
-| `LOW_BIKES` | `0 < num_bikes_available <= LOW_BIKES_THRESHOLD` (mặc định 2) | Theo scope |
-| `EMPTY` | `num_bikes_available = 0` và `is_renting = true` | Theo scope |
-| `UNAVAILABLE` | Trạm không hoạt động hoặc không cho thuê/trả theo cờ `is_*` | **Pending** (Quan + Kien) |
-| `STALE` | `now() - last_reported > STALE_AFTER_SECONDS` (mặc định 180), job định kỳ chạy cả khi không có message mới | Công thức theo scope; cơ chế chạy **Pending** |
-| `opened_at` / `updated_at` | Theo `collected_at` hay `now()` | **Pending** (#39) |
-| Transaction | Cảnh báo theo message mở/đóng trong cùng transaction với UPSERT, chỉ khi UPSERT thực sự cập nhật dòng; replay không đổi `opened_at` | Theo #39 |
+| Cảnh báo | Điều kiện mở |
+|---|---|
+| `LOW_BIKES` | Số xe từ 1 đến `LOW_BIKES_THRESHOLD`, mặc định 2 |
+| `EMPTY` | Còn 0 xe và `is_renting = true` |
+| `UNAVAILABLE` | Ít nhất một trong ba cờ `is_installed`, `is_renting`, `is_returning` là `false` |
+| `STALE` | `now() - last_reported` lớn hơn `STALE_AFTER_SECONDS`, mặc định 180 giây |
 
-`LOW_BIKES_THRESHOLD` và `STALE_AFTER_SECONDS` đã được truyền cho `latest-state-consumer` trong `docker-compose.yml` nhưng code hiện tại chưa dùng.
+Consumer cập nhật ba cảnh báo theo message trong cùng transaction với
+trạng thái trạm, trước khi commit Kafka offset. Chỉ bản ghi được chấp nhận
+mới thay đổi cảnh báo. Các cảnh báo theo message dùng `collected_at`.
+
+Consumer quét `STALE` lúc khởi động và mỗi 30 giây, kể cả khi Kafka im lặng.
+`STALE` dùng giờ PostgreSQL tại lượt quét. `opened_at` giữ nguyên trong
+suốt đợt cảnh báo. Khi điều kiện hết hiệu lực, consumer xóa dòng cảnh báo.
+
+Các quy tắc đã được triển khai trong STR-05b và đang chờ nhóm review.
 
 ### 1.8. Iceberg streaming tables (GBFS)
 
@@ -528,7 +534,7 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Người phụ trách | Công việc bắt đầu | Contract cần phối hợp |
 |---|---|---|
 | **Khang — Batch** | Downloader + manifest trước; không phụ thuộc Streaming | Với **Kien**: `silver.trips`, timezone, dedup và quality rules. Với **Nguyen**: entry points, raw storage và runtime. |
-| **Quan — Streaming** | JSON Schema + Poller prototype, sau đó Kafka Producer | Với **Kien**: GBFS message schema, Iceberg observation grain và PostgreSQL latest-state semantics. Với **Nguyen**: Kafka/Spark runtime, checkpoint, recovery. |
+| **Quan — Streaming** | JSON Schema + Poller prototype, sau đó Kafka Producer và PostgreSQL `active_alerts` (STR-05b) | Với **Kien**: GBFS message schema, Iceberg observation grain và PostgreSQL latest-state semantics. Với **Nguyen**: Kafka/Spark runtime, checkpoint, recovery. |
 | **Kien — Data Modeling** | Hoàn thiện schema contracts cùng fixtures; mở issue riêng nghiên cứu station mapping | Review schemas và data-quality rules với Khang/Quan. |
 | **Nguyen — Infrastructure** | MinIO, Kafka, Spark, Catalog smoke tests; CI cơ bản | Review runtime contracts, kết nối hệ thống và Airflow job-launch. |
 

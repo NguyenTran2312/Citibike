@@ -43,3 +43,35 @@ python -m unittest tests.unit.test_gbfs_latest_state_consumer -v
 Integration test với Kafka và PostgreSQL thật (PostgreSQL dừng/chạy lại,
 consumer bị kill, replay, out-of-order, message hỏng): xem `tests/README.md`,
 mục Latest State Consumer.
+
+## STR-05b — Cảnh báo trạng thái trạm
+
+Consumer cập nhật `LOW_BIKES`, `EMPTY` và `UNAVAILABLE` trong cùng
+transaction với trạng thái trạm. Chỉ bản ghi mới hơn được chấp nhận mới
+thay đổi cảnh báo. Cả ba loại dùng `collected_at` và giữ nguyên
+`opened_at` khi cảnh báo tiếp tục.
+
+- `LOW_BIKES` mở khi số xe nằm trong khoảng từ 1 đến `LOW_BIKES_THRESHOLD`, mặc định 2.
+- `EMPTY` mở khi còn 0 xe và trạm vẫn cho thuê.
+- `UNAVAILABLE` mở khi ít nhất một trong ba cờ `is_installed`,
+  `is_renting`, `is_returning` là `false`.
+- `STALE` được quét lúc khởi động và mỗi 30 giây, kể cả khi Kafka im lặng.
+  Cảnh báo mở khi `now() - last_reported` vượt `STALE_AFTER_SECONDS`,
+  mặc định 180 giây. `STALE` dùng giờ PostgreSQL tại lượt quét.
+
+Xem cảnh báo đang mở trong PostgreSQL:
+
+```sql
+SELECT station_id, alert_type, opened_at, updated_at
+FROM public.active_alerts
+ORDER BY updated_at DESC
+LIMIT 30;
+```
+
+Chạy lại bài kiểm thử khi service `postgres` đã chạy:
+
+```bash
+docker compose --profile pipeline run --rm --no-deps -T \
+  -e LOW_BIKES_THRESHOLD=2 \
+  latest-state-consumer python - < tests/integration/check_stock_alerts.py
+```
