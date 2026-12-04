@@ -6,14 +6,14 @@ from uuid import uuid4
 
 import psycopg
 
-from serving.latest_state_consumer import process_message
+from serving.latest_state_consumer import process_message, refresh_stale_alerts
 
 station_id = f"str05b-test-{uuid4()}"
 start = datetime.now(timezone.utc)
 quarantine = Mock()
 
 with psycopg.connect() as conn, conn.transaction(force_rollback=True):
-    def send(bikes, second, renting=True):
+    def send(bikes, second, renting=True, installed=True, returning=True):
         collected_at = start + timedelta(seconds=second)
         timestamp = int(collected_at.timestamp())
         payload = {
@@ -21,9 +21,9 @@ with psycopg.connect() as conn, conn.transaction(force_rollback=True):
             "station_id": station_id,
             "num_bikes_available": bikes,
             "num_docks_available": 10,
-            "is_installed": True,
+            "is_installed": installed,
             "is_renting": renting,
-            "is_returning": True,
+            "is_returning": returning,
             "last_updated": timestamp,
             "last_reported": timestamp,
             "collected_at": collected_at.isoformat(),
@@ -72,6 +72,42 @@ with psycopg.connect() as conn, conn.transaction(force_rollback=True):
     print("PASS: 0 xe và còn cho thuê mở EMPTY")
 
     send(0, 5, renting=False)
+    assert [row[0] for row in alerts()] == ["UNAVAILABLE"]
+    print("PASS: ngừng cho thuê đóng EMPTY và mở UNAVAILABLE")
+
+    send(3, 6)
+    assert alerts() == []
+    print("PASS: hoạt động trở lại đóng UNAVAILABLE")
+
+    send(3, 7, installed=False)
+    assert [row[0] for row in alerts()] == ["UNAVAILABLE"]
+    send(3, 8, returning=False)
+    assert [row[0] for row in alerts()] == ["UNAVAILABLE"]
+    send(3, 9)
+    assert alerts() == []
+    print("PASS: chưa lắp đặt hoặc ngừng nhận trả đều mở UNAVAILABLE")
+
+    conn.execute(
+        """
+        UPDATE public.station_status_latest
+        SET last_reported = now() - interval '180 seconds'
+        WHERE station_id = %s
+        """,
+        (station_id,),
+    )
+    refresh_stale_alerts(conn, 180)
+    assert alerts() == []
+    print("PASS: đúng 180 giây chưa mở STALE")
+
+    refresh_stale_alerts(conn, 179)
+    stale = alerts()
+    assert [row[0] for row in stale] == ["STALE"]
+    refresh_stale_alerts(conn, 179)
+    assert alerts() == stale
+    print("PASS: quá ngưỡng mở STALE dù không có message mới")
+
+    send(3, 10)
+    refresh_stale_alerts(conn, 180)
     assert alerts() == []
     quarantine.send.assert_not_called()
-    print("PASS: ngừng cho thuê đóng EMPTY")
+    print("PASS: báo cáo mới đóng STALE")

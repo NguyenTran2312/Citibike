@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import signal
+import time
 from datetime import datetime, timezone
 
 import psycopg
@@ -104,6 +105,40 @@ def decode_payload(value):
         return value.decode("utf-8", errors="replace")
 
 
+STALE_SCAN_INTERVAL_SECONDS = 30
+
+REFRESH_STALE_ALERTS = """
+WITH station_age AS MATERIALIZED (
+    SELECT station_id,
+           COALESCE(
+               now() - last_reported > make_interval(secs => %s),
+               false
+           ) AS is_stale
+    FROM public.station_status_latest
+    ORDER BY station_id
+    FOR NO KEY UPDATE
+),
+closed AS (
+    DELETE FROM public.active_alerts AS alert
+    USING station_age AS station
+    WHERE alert.station_id = station.station_id
+      AND alert.alert_type = 'STALE'
+      AND NOT station.is_stale
+)
+INSERT INTO public.active_alerts (station_id, alert_type, opened_at, updated_at)
+SELECT station_id, 'STALE', now(), now()
+FROM station_age
+WHERE is_stale
+ON CONFLICT (station_id, alert_type) DO UPDATE SET
+    updated_at = EXCLUDED.updated_at
+"""
+
+
+def refresh_stale_alerts(connection, stale_after_seconds):
+    with connection.transaction():
+        connection.execute(REFRESH_STALE_ALERTS, (stale_after_seconds,))
+
+
 def sync_stock_alerts(connection, status):
     threshold = int(os.getenv("LOW_BIKES_THRESHOLD", "2"))
     bikes = status.num_bikes_available
@@ -111,6 +146,9 @@ def sync_stock_alerts(connection, status):
     conditions = {
         "LOW_BIKES": 0 < bikes <= threshold,
         "EMPTY": bikes == 0 and status.is_renting,
+        "UNAVAILABLE": not (
+            status.is_installed and status.is_renting and status.is_returning
+        ),
     }
 
     for alert_type, active in conditions.items():
@@ -189,6 +227,10 @@ def main() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
+    stale_after_seconds = int(os.getenv("STALE_AFTER_SECONDS", "180"))
+    if stale_after_seconds <= 0:
+        raise ValueError("STALE_AFTER_SECONDS phải lớn hơn 0")
+
     topic = os.environ["GBFS_STATUS_TOPIC"]
     bootstrap_servers = os.environ["KAFKA_BOOTSTRAP_SERVERS"]
     consumer = Consumer({
@@ -209,7 +251,13 @@ def main() -> None:
             consumer.subscribe([topic])
             logger.info("Đang đọc topic %s", topic)
 
+            next_stale_scan = time.monotonic()
             while running:
+                now = time.monotonic()
+                if now >= next_stale_scan:
+                    refresh_stale_alerts(connection, stale_after_seconds)
+                    next_stale_scan = now + STALE_SCAN_INTERVAL_SECONDS
+
                 message = consumer.poll(1.0)
                 if message is None:
                     continue
