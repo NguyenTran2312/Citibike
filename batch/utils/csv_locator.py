@@ -67,3 +67,15 @@ def records_by_id(text: str, ride_ids: Iterable[str], name: str = "csv") -> Dict
         if row[RIDE_ID_INDEX] in wanted:
             found.setdefault(row[RIDE_ID_INDEX], []).append((record, normalize(row)))
     return found
+
+
+def located_records(text: str, ride_ids: Iterable[str], source_file: str) -> List[Tuple[str, str, int, Values]]:
+    """(source_file, ride_id, record_number, values) for each wanted record in one staged CSV text.
+
+    Runs on executors (called from flatMap), so the whole file never reaches the driver.
+    """
+    return [
+        (source_file, ride_id, record, values)
+        for ride_id, records in records_by_id(text, ride_ids, source_file).items()
+        for record, values in records
+    ]

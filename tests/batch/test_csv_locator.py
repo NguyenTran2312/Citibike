@@ -1,10 +1,11 @@
+import io
 """BAT-09 option A: record numbers of conflicting ride_ids in a staged CSV."""
 import csv
 import tempfile
 import unittest
 from pathlib import Path
 
-from batch.utils.csv_locator import Location, locate_records
+from batch.utils.csv_locator import located_records, Location, locate_records
 from ingestion.trip_history.manifest import ArchiveValidationError, TRIP_COLUMNS, validate_csv
 
 
@@ -76,3 +77,23 @@ class LocateRecordsTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LocatedRecordsTest(unittest.TestCase):
+    def test_record_numbers_survive_multiline_fields_and_blank_lines(self):
+        def row(ride_id, rideable="classic_bike"):
+            return [ride_id, rideable] + [""] * (len(TRIP_COLUMNS) - 2)
+
+        buf = io.StringIO(newline="")
+        w = csv.writer(buf, lineterminator="\n")
+        w.writerow(TRIP_COLUMNS)
+        w.writerow(row("A", "multi\nline"))
+        w.writerow(row("B"))
+        buf.write("\n")
+        w.writerow(row("C"))
+
+        hits = located_records(buf.getvalue(), {"C"}, "f.csv")
+        self.assertEqual(len(hits), 1)
+        _sf, ride_id, record, values = hits[0]
+        self.assertEqual((ride_id, record), ("C", 3))
+        self.assertIsNone(values[2])

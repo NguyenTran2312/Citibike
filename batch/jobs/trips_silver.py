@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 from pyspark.sql import functions as F
 
 from batch.jobs.trips_bronze import create_spark_session, load_manifest
-from batch.utils.csv_locator import records_by_id
+from batch.utils.csv_locator import located_records
 from batch.utils.row_numbers import RowNumberError, assign_row_numbers
 from batch.utils.trip_dedup import split_duplicates, with_conflict_fields
 from batch.utils.trip_times import with_local_times
@@ -74,21 +74,16 @@ SILVER_COLUMNS = [
     "started_at_local", "started_tz_status", "started_at_utc",
     "ended_at_local", "ended_tz_status", "ended_at_utc",
     "start_date", "start_hour", "start_station_id", "end_station_id",
-    "member_casual", "source_month", "source_file", "record_hash", "silver_processed_at",  "trip_validity",
+    "member_casual", "source_month", "source_file", "record_hash", "silver_processed_at", "trip_validity",
 ]
 
 
-def read_staged_text(spark, raw_root: str, staged_key: str) -> str:
-    """The whole staged CSV as text. Only conflicting files are read, which is rare."""
-    uri = f"{raw_root}/{staged_key}"
-    files = spark.sparkContext.wholeTextFiles(uri).collect()
-    if len(files) != 1:
-        raise RowNumberError(f"{uri}: expected one staged file, found {len(files)}")
-    return files[0][1]
-
-
 def locate_row_numbers(spark, raw_root: str, conflict_rows) -> dict:
-    """conflict_rows: (row_id, source_month, source_file, ride_id, values). Returns row_id -> row_number."""
+    """conflict_rows: (row_id, source_month, source_file, ride_id, values).
+
+    The staged CSV is parsed on the executors; only the matching records come back
+    to the driver, so a large file never has to fit in driver memory.
+    """
     by_month = {}
     for row in conflict_rows:
         by_month.setdefault(row[1], []).append(row)
@@ -107,10 +102,13 @@ def locate_row_numbers(spark, raw_root: str, conflict_rows) -> dict:
             member = members.get(source_file)
             if member is None:
                 raise RowNumberError(f"{ym}/{source_file}: not in the ready manifest; rerun Bronze")
-            text = read_staged_text(spark, raw_root, member["staged_key"])
             ride_ids = {row[3] for row in rows}
-            for ride_id, records in records_by_id(text, ride_ids, source_file).items():
-                located[(source_file, ride_id)] = records
+            uri = f"{raw_root}/{member['staged_key']}"
+            hits = (spark.sparkContext.wholeTextFiles(uri)
+                    .flatMap(lambda kv: located_records(kv[1], ride_ids, source_file))
+                    .collect())
+            for sf, ride_id, record, values in hits:
+                located.setdefault((sf, ride_id), []).append((record, values))
             pending.extend((row[0], source_file, row[3], row[4]) for row in rows)
 
         numbers.update(assign_row_numbers(pending, located))
