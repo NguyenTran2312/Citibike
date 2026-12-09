@@ -1,10 +1,11 @@
 """BAT-08 / BAT-09: dedup of identical Bronze records and split of conflicting ride_ids."""
 import unittest
 
-from pyspark.sql import SparkSession, functions as F
 
-from batch.utils.trip_dedup import conflict_audit, split_duplicates
+from batch.utils.conflict_audit import conflict_fields_by_ride
+from batch.utils.trip_dedup import split_duplicates
 from ingestion.trip_history.manifest import TRIP_COLUMNS
+from tests.batch import spark_support
 
 SCHEMA = ", ".join(f"{c} STRING" for c in TRIP_COLUMNS) + ", source_month STRING, source_file STRING"
 DEFAULTS = {c: f"v-{c}" for c in TRIP_COLUMNS}
@@ -18,17 +19,15 @@ def bronze_row(ride_id, source_file="a.csv", source_month="2026-01", **overrides
 class TripDedupTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.spark = (SparkSession.builder.master("local[1]")
-                     .config("spark.sql.session.timeZone", "UTC")
-                     .config("spark.ui.enabled", "false")
-                     .getOrCreate())
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.spark.stop()
+        cls.spark = spark_support.session()
 
     def frame(self, rows):
         return self.spark.createDataFrame(rows, SCHEMA)
+
+    def fields(self, conflicts):
+        """conflict_fields as the job computes them, from the collected conflicting records."""
+        rows = conflicts.collect()
+        return conflict_fields_by_ride((r["ride_id"], tuple(r[c] for c in TRIP_COLUMNS)) for r in rows)
 
     def test_identical_records_collapse_to_one(self):
         rows = [bronze_row("R1", source_file="a.csv"), bronze_row("R1", source_file="b.csv")]
@@ -46,12 +45,7 @@ class TripDedupTest(unittest.TestCase):
         kept, conflicts, _ = split_duplicates(self.frame(rows))
         self.assertEqual(kept.count(), 0)
         self.assertEqual(conflicts.count(), 2)
-        audit = conflict_audit(conflicts).collect()
-        self.assertEqual(len(audit), 2)
-        self.assertTrue(all(r.conflict_fields == "start_station_name" for r in audit))
-        self.assertTrue(all(r.resolution_status == "EXCLUDED_FROM_SILVER" for r in audit))
-        self.assertTrue(all(r.row_number is None for r in audit))
-        self.assertEqual(len(conflict_audit(conflicts).columns), 9)
+        self.assertEqual(self.fields(conflicts), {"R1": "start_station_name"})
 
     def test_multiple_differing_fields_are_all_listed(self):
         rows = [
@@ -59,8 +53,7 @@ class TripDedupTest(unittest.TestCase):
             bronze_row("R1", start_station_name="x", end_lat="9.9"),
         ]
         _, conflicts, _ = split_duplicates(self.frame(rows))
-        fields = {r.conflict_fields for r in conflict_audit(conflicts).collect()}
-        self.assertEqual(fields, {"start_station_name,end_lat"})
+        self.assertEqual(self.fields(conflicts), {"R1": "start_station_name,end_lat"})
 
     def test_null_and_empty_string_are_different_values(self):
         rows = [
@@ -70,6 +63,16 @@ class TripDedupTest(unittest.TestCase):
         kept, conflicts, _ = split_duplicates(self.frame(rows))
         self.assertEqual(kept.count(), 0)
         self.assertEqual(conflicts.count(), 2)
+
+    def test_null_and_sentinel_like_literals_conflict_on_that_field(self):
+        """F5: NULL against a literal that looks like a NULL marker is a real difference."""
+        for literal in ("\u0000NULL", "NULL", "null", ""):
+            with self.subTest(literal=literal):
+                rows = [bronze_row("R1", end_station_id=None),
+                        bronze_row("R1", end_station_id=literal, source_file="b.csv")]
+                kept, conflicts, _ = split_duplicates(self.frame(rows))
+                self.assertEqual(kept.count(), 0)
+                self.assertEqual(self.fields(conflicts), {"R1": "end_station_id"})
 
     def test_null_station_id_is_kept(self):
         rows = [bronze_row("R1", start_station_id=None)]

@@ -1,25 +1,17 @@
 """BAT-11: trip_validity flags for time ordering, rows kept."""
 import unittest
 
-from pyspark.sql import SparkSession
-
 from batch.utils.trip_times import with_local_times
 from batch.utils.trip_validation import (
     ENDED_BEFORE_STARTED, UNCERTAIN, UNPARSABLE, VALID, trip_validity,
 )
+from tests.batch import spark_support
 
 
 class TripValidityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.spark = (SparkSession.builder.master("local[1]")
-                     .config("spark.sql.session.timeZone", "UTC")
-                     .config("spark.ui.enabled", "false")
-                     .getOrCreate())
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.spark.stop()
+        cls.spark = spark_support.session()
 
     def validity(self, pairs):
         df = self.spark.createDataFrame(pairs, "started_at STRING, ended_at STRING")
