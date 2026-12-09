@@ -254,11 +254,20 @@ if [ "${RUN_EXTRA:-0}" = 1 ]; then
   fi
   step "Gates 8, 9: latest-state recovery"
   dc --profile pipeline start latest-state-consumer >/dev/null 2>&1
-  if python3 -m unittest tests.integration.test_latest_state_recovery -v >"$LOG_DIR/recovery.log" 2>&1; then
+  python3 -m unittest tests.integration.test_latest_state_recovery -v >"$LOG_DIR/recovery.log" 2>&1
+  recovery_exit=$?
+  echo "$recovery_exit" >"$LOG_DIR/recovery.exit"
+  if [ "$recovery_exit" -eq 0 ]; then
     gate 8 PASS "test_latest_state_recovery test_1/test_2"; gate 9 PASS "test_latest_state_recovery test_3/test_4"
   else
-    gate 8 FAIL "test_latest_state_recovery failed (see $LOG_DIR/recovery.log)"; gate 9 FAIL "see gate 8"
+    # One suite run decides both gates; name the failing tests and show the log.
+    failed=$(grep -E '^(FAIL|ERROR): ' "$LOG_DIR/recovery.log" | sed -E 's/ \(.*//' | tr '\n' ' ')
+    gate 8 FAIL "test_latest_state_recovery exit $recovery_exit: ${failed:-no FAIL/ERROR line} (see $LOG_DIR/recovery.log)"
+    gate 9 FAIL "see gate 8"
+    echo "  --- $LOG_DIR/recovery.log (last 120 lines)"
+    tail -n 120 "$LOG_DIR/recovery.log" | sed 's/^/  | /'
   fi
+  grep -o '\[crash\].*' "$LOG_DIR/recovery.log" | sed 's/^/  /'
 fi
 
 if [ -s "$QUERY_FAILURES" ]; then

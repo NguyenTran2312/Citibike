@@ -129,13 +129,26 @@ docker compose --profile pipeline down -v
 | `test_1` | Message cũ hơn đến sau không ghi đè trạng thái mới hơn (out-of-order) |
 | `test_2` | Gửi lại cùng message không ghi lại dòng (`xmin` không đổi) |
 | `test_3` | PostgreSQL dừng 20 giây: offset không được commit, consumer bị Docker restart; PostgreSQL chạy lại thì consumer tự xử lý message đang chờ |
-| `test_4` | Process consumer bị SIGKILL: Docker restart, đọc tiếp từ offset đã commit, không mất message |
+| `test_4` | Process consumer bị SIGKILL: Docker restart, member mới nhận lại partition, đọc tiếp từ offset đã commit, không mất message |
 | `test_5` | Message không phải JSON đi sang `gbfs.invalid` (kèm header offset gốc), consumer không bị kẹt |
 
 Thời gian chạy khoảng 75 giây. Đã kiểm tra test bắt được lỗi bằng cách cố tình
 sửa sai consumer: commit offset trước khi ghi (test_3 fail), bỏ điều kiện
 `collected_at` trong UPSERT (test_1, test_2 fail), crash khi gặp message hỏng
 (test_5 fail).
+
+Crash của `test_4` đi qua `tests/integration/crash_helper.py`: tìm PID consumer
+trong container, SIGKILL nó, rồi chỉ chấp nhận khi `docker inspect` cho thấy
+container đã thoát/restart. Vì có `init: true`, khi consumer chết thì tini thoát
+và kernel giết luôn chính lệnh `docker exec` đang kill (exit 137) dù crash đã xảy
+ra; exit 137 chỉ được chấp nhận ở bước kill đó và chỉ khi có bằng chứng trên.
+Các trường hợp được kiểm tra không cần Docker trong
+`tests/unit/test_recovery_crash_helper.py`.
+
+Trên GitHub Actions, workflow `integration` upload artifact
+`integration-diagnostics` kể cả khi fail: `compose.log` (mọi profile, có
+timestamp), trạng thái/exit code/số lần restart của container, phiên bản công cụ
+và toàn bộ thư mục log của gate (`gate/tmp.*/recovery.log`, `recovery.exit`, …).
 
 ### Dừng gbfs-poller giữa lần polling
 
