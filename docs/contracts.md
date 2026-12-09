@@ -56,13 +56,13 @@
 | `record_hash` | Dấu vân tay của nội dung bản ghi |
 | `source_month` | Tháng dữ liệu nguồn |
 | `source_file` | File nguồn chứa bản ghi |
-| `row_number` | Số thứ tự bản ghi logic trong file nguồn, đánh số từ 1 sau header, bỏ qua dòng trống (cùng cách đếm với `validate_csv`). Không phải số dòng vật lý. |
+| `row_number` | Số thứ tự bản ghi logic trong file nguồn, đánh số từ 1 sau header, bỏ qua dòng trống (cùng số bản ghi với `validate_csv`; giá trị đọc bằng reader CSV của Bronze). Không phải số dòng vật lý. |
 | `detected_at` | Thời điểm phát hiện conflict |
 | `conflict_fields` | Các trường khác biệt giữa các bản ghi cùng Ride ID |
 | `resolution_status` | Trạng thái xử lý conflict |
 | `resolution_reason` | Lý do hoặc kết quả xử lý |
 
-**Đã triển khai (đề xuất, chờ Khang xác nhận):** conflict không vào `silver.trips`; ghi vào bảng Iceberg `lakehouse.silver.trips_conflict_audit` với 9 cột trên và `resolution_status = EXCLUDED_FROM_SILVER`. `row_number` tính theo phương án A (đọc lại CSV staging, xem `batch/README.md`).
+**Đã triển khai (đề xuất, chờ Khang xác nhận):** conflict không vào `silver.trips`; ghi vào bảng Iceberg `lakehouse.silver.trips_conflict_audit` với 9 cột trên và `resolution_status = EXCLUDED_FROM_SILVER`. `row_number` tính theo phương án A (đọc lại CSV staging của đúng generation Bronze đã load, xem `batch/README.md`). `conflict_fields`: mọi cột có giá trị khác nhau; NULL khác mọi chuỗi.
 
 ### 1.2. Timezone và Daylight Saving Time (DST)
 
@@ -96,9 +96,9 @@
 |---|---|
 | `ride_id` | Định danh chuyến xe |
 | `rideable_type` | Loại xe |
-| `started_at_local`, `ended_at_local` | Thời gian địa phương New York (TIMESTAMP, không kèm múi giờ) |
+| `started_at_local`, `ended_at_local` | Thời gian địa phương New York: Spark `TIMESTAMP_NTZ`, Iceberg `timestamp` (không kèm múi giờ) |
 | `started_tz_status`, `ended_tz_status` | `OK`, `AMBIGUOUS`, `NONEXISTENT`, hoặc NULL nếu không parse được (mục 1.2) |
-| `started_at_utc`, `ended_at_utc` | Thời điểm UTC, chỉ có khi trạng thái là `OK` |
+| `started_at_utc`, `ended_at_utc` | Thời điểm tuyệt đối (Spark `TIMESTAMP`, Iceberg `timestamptz`), chỉ có khi trạng thái là `OK` |
 | `start_date`, `start_hour` | Ngày và giờ bắt đầu theo giờ địa phương |
 | `start_station_id`, `end_station_id` | Trạm xuất phát và kết thúc (có thể NULL) |
 | `member_casual` | Loại thành viên |
@@ -107,7 +107,7 @@
 | `silver_processed_at` | Thời điểm chạy job Silver |
 | `trip_validity` | `OK`, `ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE` (mục 1.2) |
 
-Triển khai: `batch/jobs/trips_silver.py`, ghi lại toàn bộ mỗi lần chạy. Tháng 2026-01: 1.816.391 dòng, 0 conflict, 0 dòng thiếu `ride_id`, toàn bộ `trip_validity = OK`. Tên cột là đề xuất, chờ xác nhận.
+Triển khai: `batch/jobs/trips_silver.py`, ghi lại toàn bộ mỗi lần chạy; audit và `silver.trips` là hai commit Iceberg, cùng `citibike.silver-run-id` khi publish xong (trạng thái `COMPLETE`/`PARTIAL`/`UNKNOWN`, xem `batch/README.md`). Bên đọc phía sau chỉ chạy khi trạng thái là `COMPLETE` và không chạy song song với Silver; không có nhất quán giữa hai bảng cho bên đọc trực tiếp trong lúc publish. Số liệu tháng 2026-01 (1.816.391 dòng, 0 conflict) là của phiên bản trước khi đổi kiểu cột local sang `timestamp`; chưa chạy lại trên dữ liệu dev. Tên cột là đề xuất, chờ xác nhận.
 
 **Yêu cầu thực thi:** Spark Batch phải có logic dedup và kiểm tra Data Quality; việc ghi grain trong tài liệu **không tự bảo đảm** bảng thực tế không có duplicate.
 
@@ -266,7 +266,7 @@ Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; 
 - Chỉ đọc tháng có manifest `ready` version 2, đúng danh sách object trong manifest; số record mỗi file phải bằng `row_count` trước khi ghi.
 - Thay tháng bằng **một** commit Iceberg `overwrite(source_month = '<ym>')`, không tách `DELETE` + `APPEND`. Lỗi trước commit giữ nguyên snapshot cũ; không đụng tới tháng khác. Log lỗi ghi rõ giai đoạn: `before-write`, `write-not-committed` (snapshot hiện tại không đổi), `write-commit-unknown`, `after-commit` (đã commit); chỉ hai giai đoạn đầu khẳng định dữ liệu cũ còn nguyên.
 - Bronze kiểm tra **cấu trúc** (trạng thái manifest, size object, header, dialect, số record), không hash nội dung; kiểm tra nội dung (size + ETag, hoặc SHA-256 với `--verify-content`) là việc của downloader. Snapshot summary ghi `citibike.archive-sha256`, `citibike.staging-generation`.
-- Bronze không lưu vị trí record trong file nguồn. BAT-09 tính `row_number` từ CSV staging bằng `batch/utils/csv_locator.py` (phương án A); xem `batch/README.md`, mục "Silver trips".
+- Bronze không lưu vị trí record trong file nguồn. BAT-09 tính `row_number` từ CSV staging (phương án A), đọc bằng chính reader của Bronze, chỉ khi generation/archive trong snapshot Bronze của tháng khớp manifest; xem `batch/README.md`, mục "Silver trips". Silver chỉ đọc các thuộc tính snapshot Bronze đã có, không đổi contract Bronze.
 
 ---
 
@@ -564,6 +564,10 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Rebuild PostgreSQL latest state | **Giai đoạn sau** | Quan + Nguyen |
 | Cờ `trip_validity` (`ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE`) và cách xử lý dòng bất thường | **Đã triển khai (đề xuất): gắn cờ, không xóa; chờ xác nhận** | Khang + Kien |
 | Chuỗi thời gian không parse được: trạng thái DST là NULL | **Đã triển khai; contract trước không quy định; chờ xác nhận** | Kien |
+| Bảng `silver.trips` dev do bản đầu của PR #45 tạo (cột local kiểu `timestamptz`): đổi tên giữ lại hay bỏ | **Chờ quyết định; job từ chối ghi, không tự sửa/xóa** (`batch/README.md`, "Kiểu thời gian") | Nguyen + Kien |
+| Silver publish bằng hai commit (audit rồi `silver.trips`), nhận biết bằng `citibike.silver-run-id`; dừng giữa chừng = `PARTIAL`, khôi phục bằng chạy lại | **Đã triển khai (đề xuất, chờ xác nhận)** | Kien + Nguyen |
+| Ranh giới hiển thị Silver cho bên đọc: một Silver writer; batch phía sau không chồng lên Silver và chỉ chạy khi Silver exit 0 + trạng thái `COMPLETE`; `PARTIAL`/`UNKNOWN` phải chạy lại Silver trước; bên đọc trực tiếp không có nhất quán giữa hai bảng trong lúc publish (`batch/README.md`, "Hợp đồng với bên đọc") | **Đã tài liệu hóa + test; chưa nối vào Airflow** | Nguyen + Kien |
+| Tháng conflict mà nguồn staging không kiểm chứng được (Bronze cũ không có thuộc tính snapshot, snapshot bị expire, có ghi tay sau Bronze) bị từ chối; cách xử lý là chạy lại Bronze tháng đó | **Đã triển khai (đề xuất, chờ xác nhận)** | Khang + Kien |
 
 ---
 
