@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import signal
+import threading
 import time
 from datetime import datetime, timezone
 
@@ -106,6 +107,7 @@ def decode_payload(value):
 
 
 STALE_SCAN_INTERVAL_SECONDS = 30
+STALE_RETRY_SECONDS = 5
 
 REFRESH_STALE_ALERTS = """
 WITH station_age AS MATERIALIZED (
@@ -137,6 +139,76 @@ ON CONFLICT (station_id, alert_type) DO UPDATE SET
 def refresh_stale_alerts(connection, stale_after_seconds):
     with connection.transaction():
         connection.execute(REFRESH_STALE_ALERTS, (stale_after_seconds,))
+
+
+class StaleSweepWorker:
+    """Own the sweep connection and clock independently of all Kafka calls."""
+
+    def __init__(self, stale_after_seconds):
+        self.stale_after_seconds = stale_after_seconds
+        self._stop = threading.Event()
+        self._failure = None
+        self._thread = threading.Thread(target=self._run, name="stale-sweep")
+
+    def start(self):
+        self._thread.start()
+
+    def check(self):
+        if self._failure is not None:
+            raise RuntimeError("STALE sweep worker terminated") from self._failure
+
+    def stop(self):
+        self._stop.set()
+        if self._thread.ident is not None:
+            self._thread.join()
+
+    def _run(self):
+        connection = None
+        try:
+            while not self._stop.is_set():
+                started = time.monotonic()
+                try:
+                    if connection is None:
+                        # Autocommit leaves no idle outer transaction: each sweep
+                        # gets a fresh snapshot/time and releases locks on exit.
+                        connection = psycopg.connect(
+                            connect_timeout=10, autocommit=True,
+                            application_name="citibike-stale-sweep",
+                            options="-c statement_timeout=10000 -c lock_timeout=5000",
+                            keepalives=1, keepalives_idle=10,
+                            keepalives_interval=5, keepalives_count=2,
+                            tcp_user_timeout=10000,
+                        )
+                        connection.isolation_level = psycopg.IsolationLevel.READ_COMMITTED
+                    refresh_stale_alerts(connection, self.stale_after_seconds)
+                    logger.info("STALE sweep committed in %.3fs", time.monotonic() - started)
+                    delay = max(0, started + STALE_SCAN_INTERVAL_SECONDS - time.monotonic())
+                except Exception:
+                    # transaction() has already rolled back SQL failures. An
+                    # explicit rollback also covers a failed connection/session.
+                    logger.exception("STALE sweep failed; reconnecting in %ss", STALE_RETRY_SECONDS)
+                    if connection is not None:
+                        try:
+                            connection.rollback()
+                        except Exception:
+                            logger.exception("STALE sweep rollback failed")
+                        finally:
+                            connection.close()
+                            connection = None
+                    delay = STALE_RETRY_SECONDS
+                # Start-to-start cadence; Event.wait makes idle shutdown prompt.
+                self._stop.wait(delay)
+        except BaseException as error:
+            self._failure = error
+            # Visible immediately, even if the consumer is inside a Kafka call.
+            logger.critical("STALE sweep worker terminated", exc_info=True)
+        finally:
+            if connection is not None:
+                try:
+                    connection.close()
+                except BaseException as error:
+                    self._failure = error
+                    logger.critical("STALE sweep connection cleanup failed", exc_info=True)
 
 
 def sync_stock_alerts(connection, status):
@@ -240,31 +312,30 @@ def main() -> None:
         "enable.auto.commit": False,
         "enable.auto.offset.store": False,
     })
-    quarantine = Quarantine(
-        os.getenv("GBFS_INVALID_TOPIC", "gbfs.invalid"),
-        bootstrap_servers,
-    )
-
+    sweeper = None
     try:
+        quarantine = Quarantine(
+            os.getenv("GBFS_INVALID_TOPIC", "gbfs.invalid"),
+            bootstrap_servers,
+        )
         # psycopg lấy cấu hình kết nối từ các biến PG* trong Compose.
         with psycopg.connect(connect_timeout=10) as connection:
+            sweeper = StaleSweepWorker(stale_after_seconds)
+            sweeper.start()
             consumer.subscribe([topic])
             logger.info("Đang đọc topic %s", topic)
 
-            next_stale_scan = time.monotonic()
             while running:
-                now = time.monotonic()
-                if now >= next_stale_scan:
-                    refresh_stale_alerts(connection, stale_after_seconds)
-                    next_stale_scan = now + STALE_SCAN_INTERVAL_SECONDS
-
+                sweeper.check()
                 message = consumer.poll(1.0)
+                sweeper.check()
                 if message is None:
                     continue
                 if message.error() is not None:
                     raise RuntimeError(f"Lỗi đọc Kafka: {message.error()}")
 
                 process_message(message, connection, quarantine)
+                sweeper.check()
 
                 # Chỉ commit sau khi PostgreSQL đã commit,
                 # hoặc message hỏng đã được broker xác nhận ở gbfs.invalid.
@@ -273,7 +344,13 @@ def main() -> None:
                     if offset.error is not None:
                         raise RuntimeError(f"Lỗi commit Kafka offset: {offset.error}")
     finally:
-        consumer.close()
+        try:
+            # Kafka close may also block: keep STALE alive until it returns.
+            consumer.close()
+        finally:
+            if sweeper is not None:
+                sweeper.stop()
+                sweeper.check()
 
 
 if __name__ == "__main__":

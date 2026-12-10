@@ -389,6 +389,8 @@ services:
     # Fail fast and let Docker restart with backoff (100 ms doubling, capped at 1 min). Offsets are
     # committed only after the PostgreSQL write, so a restart replays into an idempotent UPSERT.
     restart: unless-stopped
+    # Complete in-flight sync commit/close and join the STALE worker.
+    stop_grace_period: 120s
     command: [python, -m, serving.latest_state_consumer]
     environment:
       TZ: UTC

@@ -230,6 +230,8 @@ trạng thái trạm, trước khi commit Kafka offset. Chỉ bản ghi được
 mới thay đổi cảnh báo. Các cảnh báo theo message dùng `collected_at`.
 
 Consumer quét `STALE` lúc khởi động và mỗi 30 giây, kể cả khi Kafka im lặng.
+Luồng quét riêng dùng kết nối PostgreSQL riêng; synchronous Kafka commit
+không chặn lịch quét. Lỗi quét được rollback, ghi log và thử lại sau 5 giây.
 `STALE` dùng giờ PostgreSQL tại lượt quét. `opened_at` giữ nguyên trong
 suốt đợt cảnh báo. Khi điều kiện hết hiệu lực, consumer xóa dòng cảnh báo.
 

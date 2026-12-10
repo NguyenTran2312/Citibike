@@ -25,14 +25,16 @@ Vị trí gốc nằm trong Kafka headers `source_topic`, `source_partition`,
 
 ## Phục hồi khi lỗi
 
-Consumer không tự retry kết nối. Compose đặt `restart: unless-stopped`,
+Luồng xử lý message không tự retry kết nối. Compose đặt `restart: unless-stopped`,
 nên Docker khởi động lại với độ trễ tăng dần (100 ms, nhân đôi, tối đa
 1 phút) cho tới khi PostgreSQL hoạt động lại. Offset chưa commit được
 đọc lại; UPSERT bỏ qua observation không mới hơn nên đọc lại không làm
 sai dữ liệu.
 
-SIGTERM (`docker stop`) và Ctrl+C dừng vòng lặp sau message hiện tại
-và đóng consumer.
+SIGTERM (`docker stop`) và Ctrl+C dừng vòng lặp sau message hiện tại,
+đóng Kafka consumer, rồi dừng và join luồng quét STALE. Luồng quét vẫn
+chạy trong lúc Kafka commit/close đang chờ. Compose cho phép 120 giây
+để hoàn tất việc dừng; không đổi timeout hoặc cách commit Kafka.
 
 ## Kiểm thử
 
@@ -59,6 +61,23 @@ thay đổi cảnh báo. Cả ba loại dùng `collected_at` và giữ nguyên
   Cảnh báo mở khi `now() - last_reported` vượt `STALE_AFTER_SECONDS`,
   mặc định 180 giây. `STALE` dùng giờ PostgreSQL tại lượt quét.
 
+Lượt quét chạy trên luồng `stale-sweep`, với kết nối PostgreSQL riêng
+(`application_name=citibike-stale-sweep`), autocommit và transaction riêng
+cho mỗi lượt, isolation `READ COMMITTED`. SQL tiếp tục khóa các dòng trạm
+theo thứ tự `station_id` trước khi cập nhật cảnh báo. Kafka poll, quarantine,
+commit và close không chặn lịch quét.
+
+Lỗi quét được rollback, ghi log kèm traceback, đóng kết nối và thử lại
+sau 5 giây với kết nối mới. Kết nối quét có connect timeout 10 giây,
+statement timeout 10 giây và lock timeout 5 giây. Log `STALE sweep committed`
+ghi mỗi lượt thành công; lỗi kết thúc luồng được ghi `CRITICAL` ngay lập tức
+và truyền ra consumer khi luồng chính trở lại sau lời gọi Kafka. Khi
+PostgreSQL không hoạt động hoặc khóa kéo dài, không đảm bảo lượt quét
+commit đúng hạn; các lỗi vẫn được ghi log và thử lại.
+
+Các chính sách A1–A6 vẫn chờ chủ sở hữu xác nhận; remediation không đổi
+ngữ nghĩa hiện tại (bao gồm `NULL`/thời gian tương lai và `collected_at` bằng nhau).
+
 Xem cảnh báo đang mở trong PostgreSQL:
 
 ```sql
@@ -75,3 +94,25 @@ docker compose --profile pipeline run --rm --no-deps -T \
   -e LOW_BIKES_THRESHOLD=2 \
   latest-state-consumer python - < tests/integration/check_stock_alerts.py
 ```
+
+Regression độc lập dùng Python 3.11 và dependencies trong
+`infra/python/requirements.txt`, PostgreSQL 16.6 và Kafka 3.9.1:
+
+```bash
+# Chỉ dùng hạ tầng test riêng; tài khoản PostgreSQL cần quyền CREATE DATABASE.
+export ACTIVE_ALERTS_TEST_ISOLATED=1
+export ACTIVE_ALERTS_TEST_DSN=postgresql://USER:PASSWORD@TEST_HOST/TEST_DB
+export ACTIVE_ALERTS_TEST_KAFKA=TEST_KAFKA:9092
+export PYTHONPATH=.
+python -m unittest discover -s tests/unit -v
+python -m unittest discover -s tests/integration -p test_active_alerts.py -v
+python tests/integration/check_stale_kafka_failure.py
+python tests/integration/check_stale_idle.py
+```
+
+Workflow `.github/workflows/active-alerts.yml` chạy các regression tích hợp
+trên mỗi PR với service containers riêng; unit regression được discover
+bởi workflow `ci.yml` hiện có. Mỗi test tích hợp tạo/xóa database riêng,
+không reset topic/offset/volume chung. Bài timeout dùng TCP blackhole riêng
+và Kafka commit thật, nhưng thời điểm giao message được mô phỏng; bài idle
+dùng Kafka thật cho toàn bộ đường đi message và SIGTERM thật.
