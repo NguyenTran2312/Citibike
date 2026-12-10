@@ -153,8 +153,8 @@ Mỗi chuyến đi có 13 trường:
 - **LOW_BIKES:** Số xe lớn hơn 0 nhưng nhỏ hơn hoặc bằng threshold.
 - **EMPTY:** Số xe bằng 0 và trạm vẫn cho thuê.
 - **UNAVAILABLE:** Trạm không hoạt động hoặc không cho thuê/trả xe theo các cờ trạng thái.
-- **STALE:** `collected_at - last_reported` vượt ngưỡng quy định.
-- **NORMAL:** Trạm hoạt động, dữ liệu đủ mới và số xe vượt threshold.
+- **STALE:** Thời gian hiện tại của PostgreSQL trừ `last_reported` **lớn hơn** `STALE_AFTER_SECONDS` (mặc định 180 giây); không dùng `collected_at` để tính tuổi dữ liệu. Quyết định A2 đã được chủ sở hữu xác nhận ngày 2026-12-10 (xem `docs/contracts.md`, mục 1.7).
+- **NORMAL:** Không có cảnh báo đang mở. Nếu `last_reported` NULL hoặc ở tương lai, nhãn này không chứng minh dữ liệu đủ mới (A3–A4; xem `docs/contracts.md`, mục 1.7).
 
 **Threshold mặc định đề xuất:** 2 xe, có thể cấu hình.
 
