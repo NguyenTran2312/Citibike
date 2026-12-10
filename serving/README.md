@@ -16,7 +16,8 @@ docker compose logs -f latest-state-consumer
 |---|---|---|
 | Message hợp lệ | UPSERT; chỉ ghi đè khi `collected_at` mới hơn | Sau khi PostgreSQL commit |
 | Sai schema, không phải JSON, value rỗng | Gửi sang `gbfs.invalid` (`CONSUMER_VALIDATION_ERROR`) | Sau khi broker xác nhận message invalid |
-| PostgreSQL từ chối dữ liệu (`DataError`, `IntegrityError`) | Gửi sang `gbfs.invalid` (`DATABASE_REJECTED`) | Như trên |
+| UPSERT bị PostgreSQL từ chối (`DataError`, `IntegrityError`) | Gửi sang `gbfs.invalid` (`DATABASE_REJECTED`) | Như trên |
+| Ghi cảnh báo sau UPSERT thất bại | Rollback cả trạng thái và cảnh báo, dừng consumer | Không commit |
 | Mất kết nối PostgreSQL hoặc Kafka, gửi `gbfs.invalid` thất bại | Consumer dừng với lỗi | Không commit |
 
 Message invalid theo đúng contract 5 trường của `gbfs.invalid`.
@@ -75,8 +76,12 @@ và truyền ra consumer khi luồng chính trở lại sau lời gọi Kafka. K
 PostgreSQL không hoạt động hoặc khóa kéo dài, không đảm bảo lượt quét
 commit đúng hạn; các lỗi vẫn được ghi log và thử lại.
 
-Các chính sách A1–A6 vẫn chờ chủ sở hữu xác nhận; remediation không đổi
-ngữ nghĩa hiện tại (bao gồm `NULL`/thời gian tương lai và `collected_at` bằng nhau).
+Các chính sách A1–A6 đã được chủ sở hữu xác nhận **ACCEPTED ngày 2026-12-10**;
+xem bảng quyết định tại `docs/contracts.md`, mục 1.7. Remediation không đổi code
+chính sách: NULL không mở STALE và không chứng minh freshness; thời gian tương lai
+chưa stale cho tới khi vượt ngưỡng, nên clock skew có thể che khuất dữ liệu cũ;
+`collected_at` bằng nhau giữ observation đã lưu. Cảnh báo stock dùng `collected_at`,
+còn STALE dùng thời gian PostgreSQL tại lượt quét.
 
 Xem cảnh báo đang mở trong PostgreSQL:
 

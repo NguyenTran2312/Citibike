@@ -219,7 +219,8 @@ Message `station_information` không có `schema_version`.
 
 - UPSERT chỉ ghi đè khi `collected_at` của message **mới hơn** dòng hiện có (`WHERE EXCLUDED.collected_at > current.collected_at`); message cũ hơn hoặc replay cùng `collected_at` không đổi dòng.
 - Thứ tự commit: transaction PostgreSQL commit trước, rồi mới commit Kafka offset của các message trong transaction đó (mục 2.3.4).
-- Message sai schema (`CONSUMER_VALIDATION_ERROR`) hoặc bị PostgreSQL từ chối (`DATABASE_REJECTED`) được gửi sang `gbfs.invalid` kèm header `source_topic`, `source_partition`, `source_offset`; offset chỉ được commit sau khi broker xác nhận message invalid.
+- Message sai schema (`CONSUMER_VALIDATION_ERROR`) hoặc UPSERT bị PostgreSQL từ chối (`DATABASE_REJECTED`) được gửi sang `gbfs.invalid` kèm header `source_topic`, `source_partition`, `source_offset`; offset chỉ được commit sau khi broker xác nhận message invalid.
+- Lỗi ghi cảnh báo sau UPSERT rollback toàn bộ transaction và dừng consumer; không quarantine hoặc commit offset cho message đó.
 - Mất kết nối PostgreSQL hoặc Kafka: consumer dừng với lỗi, Docker restart (`restart: unless-stopped`), offset chưa commit được đọc lại.
 
 #### `active_alerts` — STR-05b (#39)
@@ -244,7 +245,21 @@ không chặn lịch quét. Lỗi quét được rollback, ghi log và thử l�
 `STALE` dùng giờ PostgreSQL tại lượt quét. `opened_at` giữ nguyên trong
 suốt đợt cảnh báo. Khi điều kiện hết hiệu lực, consumer xóa dòng cảnh báo.
 
-Các quy tắc đã được triển khai trong STR-05b và đang chờ nhóm review.
+**Quyết định chủ sở hữu — ACCEPTED (2026-12-10):** Project Owner đã xác nhận
+các chủ sở hữu liên quan đồng ý cả A1–A6. Không thay đổi implementation đã review.
+
+| ID | Chính sách được chấp nhận |
+|---|---|
+| A1 | `UNAVAILABLE` mở khi bất kỳ cờ `is_installed`, `is_renting`, `is_returning` là `false` |
+| A2 | `STALE` dùng thời gian PostgreSQL trừ `last_reported`, **lớn hơn** ngưỡng (mặc định 180 giây; đúng 180 giây chưa stale) |
+| A3 | `last_reported = NULL` trong PostgreSQL không mở `STALE`; **không** được coi là bằng chứng dữ liệu còn mới. Contract message vẫn yêu cầu integer không NULL |
+| A4 | `last_reported` ở tương lai không mở `STALE` cho tới khi tuổi dữ liệu vượt ngưỡng; đồng hồ nguồn đi trước có thể che khuất độ cũ, không có hiệu chỉnh clock skew tự động |
+| A5 | Cảnh báo stock dùng `collected_at`; `STALE` dùng thời gian PostgreSQL trong transaction của lượt quét; tiếp tục giữ `opened_at` trong cùng đợt cảnh báo |
+| A6 | Observation có `collected_at` bằng nhau giữ nguyên observation đã lưu, kể cả khi nội dung khác; không cập nhật lại cảnh báo theo message |
+
+Nhãn `NORMAL` chỉ mô tả việc không có cảnh báo đang mở, không chứng minh độ mới
+của dữ liệu khi `last_reported` NULL hoặc ở tương lai. Xem `docs/pr46-acceptance-notes.md`
+cho kết quả remediation P2 và giới hạn kiểm thử.
 
 ### 1.8. Iceberg streaming tables (GBFS)
 
