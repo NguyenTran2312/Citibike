@@ -62,7 +62,7 @@
 | `resolution_status` | Trạng thái xử lý conflict |
 | `resolution_reason` | Lý do hoặc kết quả xử lý |
 
-**Đã triển khai (đề xuất, chờ Khang xác nhận):** conflict không vào `silver.trips`; ghi vào bảng Iceberg `lakehouse.silver.trips_conflict_audit` với 9 cột trên và `resolution_status = EXCLUDED_FROM_SILVER`. `row_number` tính theo phương án A (đọc lại CSV staging của đúng generation Bronze đã load, xem `batch/README.md`). `conflict_fields`: mọi cột có giá trị khác nhau; NULL khác mọi chuỗi.
+**Đã chấp nhận D1–D2 (Khang; xác nhận do Project Owner cung cấp ngày 2026-12-10):** conflict không vào `silver.trips`; ghi vào bảng Iceberg `lakehouse.silver.trips_conflict_audit` với 9 cột trên và `resolution_status = EXCLUDED_FROM_SILVER`. `row_number` tính theo phương án A (đọc lại CSV staging của đúng generation Bronze đã load, xem `batch/README.md`). `conflict_fields`: mọi cột có giá trị khác nhau; NULL khác mọi chuỗi.
 
 ### 1.2. Timezone và Daylight Saving Time (DST)
 
@@ -86,7 +86,9 @@
 | **UTC** | Chỉ tạo UTC timestamp khi xác định được thời điểm chính xác; không suy đoán offset. |
 | **Gold** | Tính số chuyến theo giờ địa phương New York; phải quy định cách xử lý thiếu timestamp/ambiguous. |
 
-**Đã triển khai (đề xuất, chờ xác nhận):** cột `trip_validity` trong `silver.trips` nhận `OK`, `ENDED_BEFORE_STARTED` (cả hai đầu chắc chắn và kết thúc trước khi bắt đầu), `UNCERTAIN` (một đầu rơi vào khoảng DST gap hoặc overlap), `UNPARSABLE` (không parse được). Không xóa dòng nào.
+**Đã chấp nhận D3 (Khang; xác nhận do Project Owner cung cấp ngày 2026-12-10):** cột `trip_validity` trong `silver.trips` nhận `OK`, `ENDED_BEFORE_STARTED` (cả hai đầu chắc chắn và kết thúc trước khi bắt đầu), `UNCERTAIN` (một đầu rơi vào khoảng DST gap hoặc overlap), `UNPARSABLE` (không parse được). Không xóa dòng nào.
+
+**Đã chấp nhận D4 (Khang):** trạng thái DST là NULL khi timestamp không parse được; xác nhận do Project Owner cung cấp ngày 2026-12-10.
 
 ### 1.3. Iceberg Silver — `silver.trips`
 
@@ -107,7 +109,7 @@
 | `silver_processed_at` | Thời điểm chạy job Silver |
 | `trip_validity` | `OK`, `ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE` (mục 1.2) |
 
-Triển khai: `batch/jobs/trips_silver.py`, ghi lại toàn bộ mỗi lần chạy; audit và `silver.trips` là hai commit Iceberg, cùng `citibike.silver-run-id` khi publish xong (trạng thái `COMPLETE`/`PARTIAL`/`UNKNOWN`, xem `batch/README.md`). Bên đọc phía sau chỉ chạy khi trạng thái là `COMPLETE` và không chạy song song với Silver; không có nhất quán giữa hai bảng cho bên đọc trực tiếp trong lúc publish. Số liệu tháng 2026-01 (1.816.391 dòng, 0 conflict) là của phiên bản trước khi đổi kiểu cột local sang `timestamp`; chưa chạy lại trên dữ liệu dev. Tên cột là đề xuất, chờ xác nhận.
+Triển khai: `batch/jobs/trips_silver.py`, ghi lại toàn bộ mỗi lần chạy; audit và `silver.trips` là hai commit Iceberg, cùng `citibike.silver-run-id` khi publish xong (trạng thái `COMPLETE`/`PARTIAL`/`UNKNOWN`, xem `batch/README.md`). Bên đọc phía sau chỉ chạy khi trạng thái là `COMPLETE` và không chạy song song với Silver; không có nhất quán giữa hai bảng cho bên đọc trực tiếp trong lúc publish. Số liệu tháng 2026-01 (1.816.391 dòng, 0 conflict) là của phiên bản trước khi đổi kiểu cột local sang `timestamp`; chưa chạy lại trên dữ liệu dev. Schema và tên cột Silver hiện tại đã được chấp nhận theo D5 (Khang; xác nhận do Project Owner cung cấp ngày 2026-12-10).
 
 **Yêu cầu thực thi:** Spark Batch phải có logic dedup và kiểm tra Data Quality; việc ghi grain trong tài liệu **không tự bảo đảm** bảng thực tế không có duplicate.
 
@@ -545,6 +547,8 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 
 ## 5. Danh sách quyết định còn mở
 
+**Nguồn xác nhận PR #45:** Project Owner cung cấp rõ ràng bảy quyết định D1–D6 và I1 ngày 2026-12-10; xem [biên bản acceptance](pr45-acceptance-notes.md). Chỉ các quyết định đó được chấp nhận. Mọi mục Pending/đề xuất khác dưới đây giữ nguyên; quyết định bảng dev legacy và quyền merge vẫn riêng biệt.
+
 | Mục | Trạng thái | Người phối hợp |
 |---|---|---|
 | Tập field trong message Kafka `station_status` (hiện thực: 12 field ở mục 1.4, field nguồn khác chỉ trong raw JSON) | **Đã hiện thực; chờ Kien + Quan xác nhận** | Quan + Kien |
@@ -553,20 +557,22 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Grain/snapshot policy của `station_information` | **Đã hiện thực** `(station_id, poll_id)`, mỗi poll một snapshot, có `poll_id` trong message; **chờ Kien + Quan xác nhận** | Quan + Kien + Nguyen |
 | Điều kiện chính xác của `UNAVAILABLE`; `opened_at` theo `collected_at` hay `now()` (mục 1.7) | **Pending** (#39) | Quan + Kien |
 | Công thức và fixture đối chiếu Gold metrics | **Pending** | Kien + Khang/Quan |
-| Chính sách xử lý `ended_at < started_at` | **Đề xuất; cần chốt** | Khang + Kien |
-| Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Đã triển khai: bảng Iceberg, conflict không vào Silver; chờ Khang xác nhận** | Khang + Kien |
-| `row_number` cho audit conflict (BAT-09): **phương án A** (đọc lại CSV staging), định nghĩa là số bản ghi logic sau header, bỏ dòng trống. Phương án B không dùng. | **Kien đã triển khai A; chờ Khang xác nhận định nghĩa** | Khang + Kien |
+| Chính sách xử lý `ended_at < started_at` | **Đã chấp nhận D3:** giữ dòng, gắn `trip_validity` theo hiện thực; không xóa | Khang + Kien |
+| Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Đã chấp nhận D1:** bảng Iceberg audit, conflict không vào Silver | Khang + Kien |
+| `row_number` cho audit conflict (BAT-09): **phương án A** (đọc lại CSV staging), định nghĩa là số bản ghi logic sau header, bỏ dòng trống. Phương án B không dùng. | **Đã chấp nhận D2:** logical record sau header theo Bronze Spark reader | Khang + Kien |
+| Schema và tên cột Silver hiện tại (mục 1.3) | **Đã chấp nhận D5** | Khang |
+| Tích hợp giữ lịch sử nhưng thay nội dung hai commit `2bf7f61` và `6492895` bằng remediation đã verification | **Đã chấp nhận I1** | Kien |
 | Mapping giữa Trip History station ID và GBFS station ID | **Issue nghiên cứu** | Kien + Khang/Quan |
 | Số Kafka partitions | **Đã hiện thực 3; chờ benchmark** | Nguyen + Quan |
 | Quy tắc Kafka offset commit và Spark checkpoint/replay khi crash | **Đã hiện thực + test** (mục 2.3.4; `tests/integration/test_latest_state_recovery.py`, `tests/integration/test_spark_recovery.py`) | Quan + Nguyen |
 | Airflow job-launch mechanism (Docker CLI mới là đề xuất) | **Pending** | Nguyen |
 | Mức HA thực tế: local simulation so với triển khai nhiều host | **Định hướng; chưa nghiệm thu** | Nguyen + cả nhóm |
 | Rebuild PostgreSQL latest state | **Giai đoạn sau** | Quan + Nguyen |
-| Cờ `trip_validity` (`ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE`) và cách xử lý dòng bất thường | **Đã triển khai (đề xuất): gắn cờ, không xóa; chờ xác nhận** | Khang + Kien |
-| Chuỗi thời gian không parse được: trạng thái DST là NULL | **Đã triển khai; contract trước không quy định; chờ xác nhận** | Kien |
+| Cờ `trip_validity` (`ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE`) và cách xử lý dòng bất thường | **Đã chấp nhận D3:** gắn cờ, không xóa | Khang + Kien |
+| Chuỗi thời gian không parse được: trạng thái DST là NULL | **Đã chấp nhận D4:** NULL khi timestamp không parse được | Khang (D4); Kien (phối hợp) |
 | Bảng `silver.trips` dev do bản đầu của PR #45 tạo (cột local kiểu `timestamptz`): đổi tên giữ lại hay bỏ | **Chờ quyết định; job từ chối ghi, không tự sửa/xóa** (`batch/README.md`, "Kiểu thời gian") | Nguyen + Kien |
-| Silver publish bằng hai commit (audit rồi `silver.trips`), nhận biết bằng `citibike.silver-run-id`; dừng giữa chừng = `PARTIAL`, khôi phục bằng chạy lại | **Đã triển khai (đề xuất, chờ xác nhận)** | Kien + Nguyen |
-| Ranh giới hiển thị Silver cho bên đọc: một Silver writer; batch phía sau không chồng lên Silver và chỉ chạy khi Silver exit 0 + trạng thái `COMPLETE`; `PARTIAL`/`UNKNOWN` phải chạy lại Silver trước; bên đọc trực tiếp không có nhất quán giữa hai bảng trong lúc publish (`batch/README.md`, "Hợp đồng với bên đọc") | **Đã tài liệu hóa + test; chưa nối vào Airflow** | Nguyen + Kien |
+| Silver publish bằng hai commit (audit rồi `silver.trips`), nhận biết bằng `citibike.silver-run-id`; dừng giữa chừng = `PARTIAL`, khôi phục bằng chạy lại | **Đã chấp nhận D6** | Kien + Nguyen |
+| Ranh giới hiển thị Silver cho bên đọc: một Silver writer; batch phía sau không chồng lên Silver và chỉ chạy khi Silver exit 0 + trạng thái `COMPLETE`; `PARTIAL`/`UNKNOWN` phải chạy lại Silver trước; bên đọc trực tiếp không có nhất quán giữa hai bảng trong lúc publish (`batch/README.md`, "Hợp đồng với bên đọc") | **Đã chấp nhận D6:** chạy tuần tự; chưa nối vào Airflow (ngoài phạm vi) | Nguyen + Kien |
 | Tháng conflict mà nguồn staging không kiểm chứng được (Bronze cũ không có thuộc tính snapshot, snapshot bị expire, có ghi tay sau Bronze) bị từ chối; cách xử lý là chạy lại Bronze tháng đó | **Đã triển khai (đề xuất, chờ xác nhận)** | Khang + Kien |
 
 ---

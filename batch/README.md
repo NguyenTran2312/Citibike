@@ -89,21 +89,24 @@ What Bronze provides to locate a record: `source_month` + `source_file`, the
 snapshot property `citibike.archive-sha256`, and the month's manifest, which
 names the immutable staged object (`staged_key`, `sha256`) and the raw ZIP.
 
-Proposal, pending confirmation by the Batch (Khang) and Data Modeling (Kien)
-owners:
+The implemented approach is **A**, accepted by Khang as decision D2. The
+Project Owner explicitly supplied this confirmation on 2026-12-10; see
+`docs/pr45-acceptance-notes.md` for the seven accepted decisions and their source.
 
-- **A (recommended, no Bronze change).** BAT-09 computes `row_number` only for
-  the conflicting `ride_id`s: for each `(source_month, source_file)` involved,
-  stream the staged CSV listed in the ready manifest with the manifest dialect
-  (`csv.reader`) and number the logical records after the header from 1 (the
-  same count the manifest validates). Precondition, checked by the audit job:
-  the Bronze snapshot's `citibike.archive-sha256` equals the manifest
-  `sha256`; otherwise rerun Bronze first. Conflicts are expected to be rare, so
-  this reads a few files, not the month.
-- **B (contract change).** Add `source_row_number` to Bronze. Needs a
-  sequential per-file pass (for example a Python reader per file in
-  `mapPartitions`), a 17th column in the contract and table, and a slower Bronze
-  load. Choose this only if Silver needs the position for every row.
+- **A (implemented, no Bronze change).** For each conflicting
+  `(source_month, source_file)`, read the ready manifest's staged CSV with
+  Bronze's Spark `source_schema()` and `CSV_READ_OPTIONS`, not Python
+  `csv.reader`. Number logical records from 1 after the header, ignoring blank
+  lines, as described in "Row number (phương án A)" below. The job requires one
+  ordered multiLine partition and checks the manifest record count. Before
+  publication, the month's latest load in the pinned Bronze snapshot ancestry
+  must match the ready manifest's staging generation and archive SHA-256; each
+  staged object must also match its size and SHA-256. Unverifiable provenance
+  requires reloading the affected Bronze month before rerunning Silver. See
+  "Nguồn của từng tháng (provenance)" below for the complete checks.
+- **B (historical alternative, not implemented).** Adding `source_row_number`
+  to Bronze would change its 16-column contract. It is not used by this PR;
+  any future change would need a separate contract decision.
 
 ## Silver trips (BAT-07 .. BAT-11)
 
@@ -215,3 +218,12 @@ Cơ chế hiện có đủ cho hợp đồng này: trạng thái đọc snapshot
 - Các bản ghi conflict được collect về driver, và mỗi file CSV có conflict được đọc lại toàn bộ (2 lượt: SHA-256 và parse). Với một tháng có rất nhiều conflict, cần kiểm tra bộ nhớ driver.
 - `silver.trips` được ghi lại toàn bộ mỗi lần chạy (chưa incremental theo tháng).
 - Chưa có kiểm tra `ended_at < started_at` nào ngoài cờ `trip_validity`, và chưa có kiểm tra BAT-11 đầy đủ theo contract.
+
+### Owner acceptance (2026-12-10)
+
+The Project Owner explicitly supplied acceptance of D1–D5 (Khang), I1
+(Kien: integration resolution for commits `2bf7f61` and `6492895`), and D6
+(Nguyen and Kien: two-step publication and the sequential consumer contract).
+See `docs/pr45-acceptance-notes.md` for the decision record. The legacy dev
+table decision remains pending; commit/push authorization is not merge
+authorization. Other pending contracts and out-of-scope work remain unchanged.
