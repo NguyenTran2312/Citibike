@@ -4,7 +4,7 @@
 |---|---|---|
 | `smoke/` | Smoke test hạ tầng (INF-07) | Có |
 | `streaming/` | Unit test cho Spark streaming job | Không (PySpark local) |
-| `batch/` | Test Spark cho Bronze trips (BAT-04/05/06), Iceberg Hadoop catalog tạm | Không (image Spark) |
+| `batch/` | Test Spark Bronze/Silver trips (BAT-04…12), Iceberg Hadoop catalog tạm | Không (image Spark) |
 | `unit/` | Unit test Python (GBFS, latest state, Trip History downloader/manifest/staging) | Không |
 | `integration/` | Kiểm thử tích hợp theo issue (vd. STR-07 checkpoint restart) | Có |
 
@@ -38,7 +38,7 @@ docker compose exec -T -w /opt/project spark-master bash -c \
   'export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip); python3 -W ignore::ResourceWarning -m unittest discover -s tests/streaming -v'
 ```
 
-## Batch Trip History (BAT-01..11)
+## Batch Trip History (BAT-01..12)
 
 ```bash
 # Downloader, manifest, ZIP, retry, staging (FakeS3 + HTTP server cục bộ), Python 3.11
@@ -181,3 +181,25 @@ thái nào khác.
 
 Thời gian chạy khoảng 2,5 phút. Trước khi sửa, `test_2` (dừng sau ~92 s) và `test_5`
 (mất thư mục giữ lại) đều fail.
+
+## BAT-12 Silver Data Quality
+
+Chạy toàn bộ `tests/batch` trong một process bằng lệnh ở trên để có Bronze/Silver
+regressions. Chỉ chạy bảy acceptance tests mới bằng:
+
+```bash
+docker run --rm -v "$PWD":/opt/project:ro -w /opt/project --entrypoint bash apache/spark:3.5.6 -c '
+  export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip)
+  export PYSPARK_PYTHON=python3 PYSPARK_DRIVER_PYTHON=python3 PYTHONDONTWRITEBYTECODE=1
+  python3 -W ignore::ResourceWarning -m unittest tests.batch.test_silver_quality -v'
+```
+
+Tests dùng Bronze/Silver jobs thật, temporary Iceberg catalog và fixtures hiện có;
+không mock Spark/Iceberg. Oracle kiểm tra từng source occurrence, không chỉ counts.
+E2E Silver được mở rộng với `bat12_check.py`: capture publication đã pin snapshot,
+đối soát và so mọi business column qua rerun/recovery; script compare chạy được
+trên host không cần PySpark. Vẫn giữ actual SIGKILL, source-provenance refusal
+và Spark→REST/MinIO→Trino checks.
+
+Chi tiết test names, inputs/expectations, commands, actual evidence và giới hạn:
+[BAT-12 handover](../docs/bat12-handover.md).

@@ -1,0 +1,33 @@
+test_oracle_detects_equal_count_key_substitution_duplicate_and_lost_audit (tests.batch.test_silver_quality.SilverQualityTest) ... :: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/tmprswfjqzo/ivy/cache
+The jars for the packages stored in: /tmp/tmprswfjqzo/ivy/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-3222e234-8102-4dd6-9933-99bd4fd3dcc9;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 in central
+downloading https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.9.2/iceberg-spark-runtime-3.5_2.12-1.9.2.jar ...
+	[SUCCESSFUL ] org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2!iceberg-spark-runtime-3.5_2.12.jar (26169ms)
+:: resolution report :: resolve 765ms :: artifacts dl 26171ms
+	:: modules in use:
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   1   |   1   |   1   |   0   ||   1   |   1   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-3222e234-8102-4dd6-9933-99bd4fd3dcc9
+	confs: [default]
+	1 artifacts copied, 0 already retrieved (44317kB/66ms)
+26/12/10 11:23:41 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                [Stage 6:>                                                          (0 + 1) / 1]                                                                                [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=4bd9a02fed9b...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=393328e3553f...)
+[Stage 20:>                                                         (0 + 1) / 1]                                                                                [Stage 74:>                                                         (0 + 2) / 2]                                                                                RESULT_JSON={"tests": 1, "failures": 0, "errors": 0, "skipped": 0}
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 65.369s
+
+OK

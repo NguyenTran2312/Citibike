@@ -79,6 +79,19 @@ FULL_AUDIT = sorted([
 ])
 FULL_SILVER_IDS = ["A1", "B1", "C1", "D1", "E1", "G1", "Q1", "U1"]
 
+# Independent association of source variants with logical positions. Selectors
+# identify the 13-column Bronze payload whose hash belongs at each CSV record.
+# In particular, X1 rows 3/7 contain NULL, while row 5 contains literal "NULL".
+FULL_AUDIT_SOURCES = [
+    ("X1", "2026-03", "mar-a.csv", 3, {"end_station_id": None}),
+    ("X1", "2026-03", "mar-a.csv", 5, {"end_station_id": "NULL"}),
+    ("X1", "2026-03", "mar-a.csv", 7, {"end_station_id": None}),
+    ("X2", "2026-03", "mar-b.csv", 2, {"rideable_type": "classic_bike", "member_casual": "member"}),
+    ("X2", "2026-11", "nov-a.csv", 2, {"rideable_type": "electric_bike", "member_casual": "casual"}),
+    ("X3", "2026-11", "nov-a.csv", 6, {"end_lat": "40.2"}),
+    ("X3", "2026-11", "nov-a.csv", 7, {"end_lat": "40.3"}),
+]
+
 # The November archive republished upstream with one trip changed: a new staging generation.
 NOVEMBER_V2 = [("nov-a.csv", csv_file(
     NOV_LINES[:2] + [rec("B1", started_at="2026-11-05 10:30:00", ended_at="2026-11-05 11:00:00")]

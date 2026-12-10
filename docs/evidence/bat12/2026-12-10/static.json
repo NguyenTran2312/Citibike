@@ -1,0 +1,69 @@
+[
+  {
+    "command": [
+      "docker",
+      "run",
+      "--rm",
+      "-v",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/bat12/Citibike:/app:ro",
+      "-w",
+      "/app",
+      "citibike/python:local",
+      "python",
+      "-c",
+      "import ast,pathlib,subprocess,sys\nsubprocess.run([sys.executable,'-m','pip','install','--quiet','--no-cache-dir','--index-url','https://pypi.org/simple','--target','/tmp/bat12-lint','ruff==0.8.4'],check=True)\nsubprocess.run(['/tmp/bat12-lint/bin/ruff','check','--no-cache','--select','E9,F63,F7,F82','.'],check=True)\ncount=0\nfor directory in ('streaming','tests/streaming','batch','tests/batch','ingestion/trip_history'):\n for path in sorted(pathlib.Path(directory).rglob('*.py')):\n  ast.parse(path.read_text(encoding='utf-8'),str(path),feature_version=(3,8)); count+=1\nast.parse(pathlib.Path('tests/integration/bat12_check.py').read_text(),feature_version=(3,8))\nprint('Python 3.8 syntax PASS:',count+1,'files')\n"
+    ],
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "bash",
+      "-c",
+      "for f in infra/*/*.sh tests/smoke/*.sh tests/integration/*.sh; do bash -n \"$f\" || exit; done"
+    ],
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "docker",
+      "compose",
+      "--profile",
+      "pipeline",
+      "--profile",
+      "tools",
+      "--profile",
+      "airflow",
+      "config",
+      "-q"
+    ],
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "-c",
+      "core.filemode=false",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "bash",
+      "-n",
+      "tests/integration/bat_silver_e2e.sh"
+    ],
+    "exit_code": 0
+  },
+  {
+    "command": [
+      "git",
+      "-c",
+      "core.filemode=false",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0
+  }
+]

@@ -1,0 +1,224 @@
+ Image citibike/spark:3.5.6-local Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 701B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 292B 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/apache/spark:3.5.6
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B 0.0s done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/apache/spark:3.5.6@sha256:599722640c8a42ff5ecca329a3faa5371b3bd5c752b320776d5cdd1eed3441ac
+#5 resolve docker.io/apache/spark:3.5.6@sha256:599722640c8a42ff5ecca329a3faa5371b3bd5c752b320776d5cdd1eed3441ac 0.0s done
+#5 DONE 0.0s
+
+#6 [2/2] WORKDIR /opt/project
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers done
+#7 exporting manifest sha256:9383d406a5f6fdae640665926bb4a81da497bb085ffe69f631d89a92e9a4878e done
+#7 exporting config sha256:ff01047ee1e00379fc592cdfc11244268d97b714b2e28e4763f93df252223823 done
+#7 naming to docker.io/citibike/spark:3.5.6-local done
+#7 unpacking to docker.io/citibike/spark:3.5.6-local done
+#7 DONE 0.0s
+
+#8 resolving provenance for metadata file
+#8 DONE 0.0s
+ Image citibike/spark:3.5.6-local Built 
+ Container citibike-bat12-retry-20261210-itest-minio-1 Running 
+ Container citibike-bat12-retry-20261210-itest-iceberg-rest-1 Running 
+ Container citibike-bat12-retry-20261210-itest-spark-master-1 Running 
+ Container citibike-bat12-retry-20261210-itest-spark-worker-1 Running 
+ Container citibike-bat12-retry-20261210-itest-minio-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-catalog-volume-init-1 Starting 
+ Container citibike-bat12-retry-20261210-itest-spark-master-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-catalog-volume-init-1 Started 
+ Container citibike-bat12-retry-20261210-itest-spark-master-1 Healthy 
+ Container citibike-bat12-retry-20261210-itest-minio-1 Healthy 
+ Container citibike-bat12-retry-20261210-itest-minio-init-1 Starting 
+ Container citibike-bat12-retry-20261210-itest-minio-init-1 Started 
+ Container citibike-bat12-retry-20261210-itest-catalog-volume-init-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-minio-init-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-catalog-volume-init-1 Exited 
+ Container citibike-bat12-retry-20261210-itest-minio-init-1 Exited 
+ Container citibike-bat12-retry-20261210-itest-iceberg-rest-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-iceberg-rest-1 Healthy 
+ Container citibike-bat12-retry-20261210-itest-catalog-init-1 Starting 
+ Container citibike-bat12-retry-20261210-itest-catalog-init-1 Started 
+ Container citibike-bat12-retry-20261210-itest-catalog-init-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-spark-master-1 Waiting 
+ Container citibike-bat12-retry-20261210-itest-spark-master-1 Healthy 
+ Container citibike-bat12-retry-20261210-itest-catalog-init-1 Exited 
+ Container citibike-bat12-retry-20261210-itest-spark-batch-silver-run-7871584020ec Creating 
+ Container citibike-bat12-retry-20261210-itest-spark-batch-silver-run-7871584020ec Created 
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /root/.ivy2/cache
+The jars for the packages stored in: /root/.ivy2/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+org.apache.iceberg#iceberg-aws-bundle added as a dependency
+org.apache.spark#spark-sql-kafka-0-10_2.12 added as a dependency
+org.apache.hadoop#hadoop-aws added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-ad3d4a91-82ab-4bc8-b570-13bfba86eaec;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 in central
+	found org.apache.iceberg#iceberg-aws-bundle;1.9.2 in central
+	found org.apache.spark#spark-sql-kafka-0-10_2.12;3.5.6 in central
+	found org.apache.spark#spark-token-provider-kafka-0-10_2.12;3.5.6 in central
+	found org.apache.kafka#kafka-clients;3.4.1 in central
+	found org.lz4#lz4-java;1.8.0 in central
+	found org.xerial.snappy#snappy-java;1.1.10.5 in central
+	found org.slf4j#slf4j-api;2.0.7 in central
+	found org.apache.hadoop#hadoop-client-runtime;3.3.4 in central
+	found org.apache.hadoop#hadoop-client-api;3.3.4 in central
+	found commons-logging#commons-logging;1.1.3 in central
+	found com.google.code.findbugs#jsr305;3.0.0 in central
+	found org.apache.commons#commons-pool2;2.11.1 in central
+	found org.apache.hadoop#hadoop-aws;3.3.4 in central
+	found com.amazonaws#aws-java-sdk-bundle;1.12.262 in central
+	found org.wildfly.openssl#wildfly-openssl;1.0.7.Final in central
+:: resolution report :: resolve 673ms :: artifacts dl 17ms
+	:: modules in use:
+	com.amazonaws#aws-java-sdk-bundle;1.12.262 from central in [default]
+	com.google.code.findbugs#jsr305;3.0.0 from central in [default]
+	commons-logging#commons-logging;1.1.3 from central in [default]
+	org.apache.commons#commons-pool2;2.11.1 from central in [default]
+	org.apache.hadoop#hadoop-aws;3.3.4 from central in [default]
+	org.apache.hadoop#hadoop-client-api;3.3.4 from central in [default]
+	org.apache.hadoop#hadoop-client-runtime;3.3.4 from central in [default]
+	org.apache.iceberg#iceberg-aws-bundle;1.9.2 from central in [default]
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 from central in [default]
+	org.apache.kafka#kafka-clients;3.4.1 from central in [default]
+	org.apache.spark#spark-sql-kafka-0-10_2.12;3.5.6 from central in [default]
+	org.apache.spark#spark-token-provider-kafka-0-10_2.12;3.5.6 from central in [default]
+	org.lz4#lz4-java;1.8.0 from central in [default]
+	org.slf4j#slf4j-api;2.0.7 from central in [default]
+	org.wildfly.openssl#wildfly-openssl;1.0.7.Final from central in [default]
+	org.xerial.snappy#snappy-java;1.1.10.5 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   16  |   0   |   0   |   0   ||   16  |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-ad3d4a91-82ab-4bc8-b570-13bfba86eaec
+	confs: [default]
+	0 artifacts copied, 16 already retrieved (0kB/19ms)
+26/12/10 11:39:11 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/12/10 11:39:13 INFO SparkContext: Running Spark version 3.5.6
+26/12/10 11:39:13 INFO SparkContext: OS info Linux, 6.18.58.1-microsoft-standard-WSL2, amd64
+26/12/10 11:39:13 INFO SparkContext: Java version 11.0.27
+26/12/10 11:39:13 WARN SparkConf: Note that spark.local.dir will be overridden by the value set by the cluster manager (via SPARK_LOCAL_DIRS in mesos/standalone/kubernetes and LOCAL_DIRS in YARN).
+26/12/10 11:39:13 INFO ResourceUtils: ==============================================================
+26/12/10 11:39:13 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/10 11:39:13 INFO ResourceUtils: ==============================================================
+26/12/10 11:39:13 INFO SparkContext: Submitted application: citibike-trips-silver
+26/12/10 11:39:13 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 768, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/10 11:39:13 INFO ResourceProfile: Limiting resource is cpus at 1 tasks per executor
+26/12/10 11:39:13 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/10 11:39:13 INFO SecurityManager: Changing view acls to: root
+26/12/10 11:39:13 INFO SecurityManager: Changing modify acls to: root
+26/12/10 11:39:13 INFO SecurityManager: Changing view acls groups to: 
+26/12/10 11:39:13 INFO SecurityManager: Changing modify acls groups to: 
+26/12/10 11:39:13 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: root; groups with view permissions: EMPTY; users with modify permissions: root; groups with modify permissions: EMPTY
+26/12/10 11:39:14 INFO Utils: Successfully started service 'sparkDriver' on port 42429.
+26/12/10 11:39:14 INFO SparkEnv: Registering MapOutputTracker
+26/12/10 11:39:14 INFO SparkEnv: Registering BlockManagerMaster
+26/12/10 11:39:14 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/10 11:39:14 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/10 11:39:14 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/10 11:39:14 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-8244bbc3-c690-4b87-bb4a-c05ff0e43905
+26/12/10 11:39:14 INFO MemoryStore: MemoryStore started with capacity 280.8 MiB
+26/12/10 11:39:14 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/10 11:39:14 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/10 11:39:15 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.iceberg_iceberg-spark-runtime-3.5_2.12-1.9.2.jar at spark://spark-batch-silver:42429/jars/org.apache.iceberg_iceberg-spark-runtime-3.5_2.12-1.9.2.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.iceberg_iceberg-aws-bundle-1.9.2.jar at spark://spark-batch-silver:42429/jars/org.apache.iceberg_iceberg-aws-bundle-1.9.2.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.6.jar at spark://spark-batch-silver:42429/jars/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.6.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar at spark://spark-batch-silver:42429/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.12-3.5.6.jar at spark://spark-batch-silver:42429/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.12-3.5.6.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.kafka_kafka-clients-3.4.1.jar at spark://spark-batch-silver:42429/jars/org.apache.kafka_kafka-clients-3.4.1.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar at spark://spark-batch-silver:42429/jars/com.google.code.findbugs_jsr305-3.0.0.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.commons_commons-pool2-2.11.1.jar at spark://spark-batch-silver:42429/jars/org.apache.commons_commons-pool2-2.11.1.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.3.4.jar at spark://spark-batch-silver:42429/jars/org.apache.hadoop_hadoop-client-runtime-3.3.4.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar at spark://spark-batch-silver:42429/jars/org.lz4_lz4-java-1.8.0.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.5.jar at spark://spark-batch-silver:42429/jars/org.xerial.snappy_snappy-java-1.1.10.5.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.slf4j_slf4j-api-2.0.7.jar at spark://spark-batch-silver:42429/jars/org.slf4j_slf4j-api-2.0.7.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.3.4.jar at spark://spark-batch-silver:42429/jars/org.apache.hadoop_hadoop-client-api-3.3.4.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/commons-logging_commons-logging-1.1.3.jar at spark://spark-batch-silver:42429/jars/commons-logging_commons-logging-1.1.3.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar at spark://spark-batch-silver:42429/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added JAR file:///root/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar at spark://spark-batch-silver:42429/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.iceberg_iceberg-spark-runtime-3.5_2.12-1.9.2.jar at spark://spark-batch-silver:42429/files/org.apache.iceberg_iceberg-spark-runtime-3.5_2.12-1.9.2.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.iceberg_iceberg-spark-runtime-3.5_2.12-1.9.2.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.iceberg_iceberg-spark-runtime-3.5_2.12-1.9.2.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.iceberg_iceberg-aws-bundle-1.9.2.jar at spark://spark-batch-silver:42429/files/org.apache.iceberg_iceberg-aws-bundle-1.9.2.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.iceberg_iceberg-aws-bundle-1.9.2.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.iceberg_iceberg-aws-bundle-1.9.2.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.6.jar at spark://spark-batch-silver:42429/files/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.6.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.6.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.spark_spark-sql-kafka-0-10_2.12-3.5.6.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar at spark://spark-batch-silver:42429/files/org.apache.hadoop_hadoop-aws-3.3.4.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.hadoop_hadoop-aws-3.3.4.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.hadoop_hadoop-aws-3.3.4.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.12-3.5.6.jar at spark://spark-batch-silver:42429/files/org.apache.spark_spark-token-provider-kafka-0-10_2.12-3.5.6.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.12-3.5.6.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.spark_spark-token-provider-kafka-0-10_2.12-3.5.6.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.kafka_kafka-clients-3.4.1.jar at spark://spark-batch-silver:42429/files/org.apache.kafka_kafka-clients-3.4.1.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.kafka_kafka-clients-3.4.1.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.kafka_kafka-clients-3.4.1.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar at spark://spark-batch-silver:42429/files/com.google.code.findbugs_jsr305-3.0.0.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/com.google.code.findbugs_jsr305-3.0.0.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.commons_commons-pool2-2.11.1.jar at spark://spark-batch-silver:42429/files/org.apache.commons_commons-pool2-2.11.1.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.commons_commons-pool2-2.11.1.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.commons_commons-pool2-2.11.1.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.3.4.jar at spark://spark-batch-silver:42429/files/org.apache.hadoop_hadoop-client-runtime-3.3.4.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.3.4.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.hadoop_hadoop-client-runtime-3.3.4.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar at spark://spark-batch-silver:42429/files/org.lz4_lz4-java-1.8.0.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.lz4_lz4-java-1.8.0.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.5.jar at spark://spark-batch-silver:42429/files/org.xerial.snappy_snappy-java-1.1.10.5.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.5.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.xerial.snappy_snappy-java-1.1.10.5.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.slf4j_slf4j-api-2.0.7.jar at spark://spark-batch-silver:42429/files/org.slf4j_slf4j-api-2.0.7.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.slf4j_slf4j-api-2.0.7.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.slf4j_slf4j-api-2.0.7.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.3.4.jar at spark://spark-batch-silver:42429/files/org.apache.hadoop_hadoop-client-api-3.3.4.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.3.4.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.apache.hadoop_hadoop-client-api-3.3.4.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/commons-logging_commons-logging-1.1.3.jar at spark://spark-batch-silver:42429/files/commons-logging_commons-logging-1.1.3.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/commons-logging_commons-logging-1.1.3.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/commons-logging_commons-logging-1.1.3.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar at spark://spark-batch-silver:42429/files/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/com.amazonaws_aws-java-sdk-bundle-1.12.262.jar
+26/12/10 11:39:15 INFO SparkContext: Added file file:///root/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar at spark://spark-batch-silver:42429/files/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar with timestamp 1796902753371
+26/12/10 11:39:15 INFO Utils: Copying /root/.ivy2/jars/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar to /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/userFiles-1ff754d3-1b3e-4789-a3c9-f6f451a48423/org.wildfly.openssl_wildfly-openssl-1.0.7.Final.jar
+26/12/10 11:39:16 INFO StandaloneAppClient$ClientEndpoint: Connecting to master spark://spark-master:7077...
+26/12/10 11:39:16 INFO TransportClientFactory: Successfully created connection to spark-master/172.30.0.4:7077 after 71 ms (0 ms spent in bootstraps)
+26/12/10 11:39:16 INFO StandaloneSchedulerBackend: Connected to Spark cluster with app ID app-20261210113916-0018
+26/12/10 11:39:16 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261210113916-0018/0 on worker-20261210111319-172.30.0.6-43047 (172.30.0.6:43047) with 1 core(s)
+26/12/10 11:39:16 INFO StandaloneSchedulerBackend: Granted executor ID app-20261210113916-0018/0 on hostPort 172.30.0.6:43047 with 1 core(s), 768.0 MiB RAM
+26/12/10 11:39:16 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 40419.
+26/12/10 11:39:16 INFO NettyBlockTransferService: Server created on spark-batch-silver 0.0.0.0:40419
+26/12/10 11:39:16 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/10 11:39:16 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, spark-batch-silver, 40419, None)
+26/12/10 11:39:16 INFO BlockManagerMasterEndpoint: Registering block manager spark-batch-silver:40419 with 280.8 MiB RAM, BlockManagerId(driver, spark-batch-silver, 40419, None)
+26/12/10 11:39:16 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, spark-batch-silver, 40419, None)
+26/12/10 11:39:16 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, spark-batch-silver, 40419, None)
+26/12/10 11:39:16 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261210113916-0018/0 is now RUNNING
+26/12/10 11:39:17 INFO StandaloneSchedulerBackend: SchedulerBackend is ready for scheduling beginning after reached minRegisteredResourcesRatio: 0.0
+26/12/10 11:39:18 INFO SharedState: Setting hive.metastore.warehouse.dir ('null') to the value of spark.sql.warehouse.dir.
+26/12/10 11:39:18 INFO SharedState: Warehouse path is 'file:/opt/project/spark-warehouse'.
+26/12/10 11:39:23 INFO AuthManagers: Loading AuthManager implementation: org.apache.iceberg.rest.auth.NoopAuthManager
+26/12/10 11:39:23 INFO StandaloneSchedulerBackend$StandaloneDriverEndpoint: Registered executor NettyRpcEndpointRef(spark-client://Executor) (172.30.0.6:46766) with ID 0,  ResourceProfileId 0
+26/12/10 11:39:23 INFO BlockManagerMasterEndpoint: Registering block manager 172.30.0.6:42659 with 280.8 MiB RAM, BlockManagerId(0, 172.30.0.6, 42659, None)
+26/12/10 11:39:25 INFO CatalogUtil: Loading custom FileIO implementation: org.apache.iceberg.aws.s3.S3FileIO
+{"state": "PARTIAL", "audit": {"snapshot_id": 1823684854568557169, "run_id": "crash-run", "bronze_snapshot_id": "5433591870075295967"}, "silver": {"snapshot_id": 3611630559908761025, "run_id": "ad94fc26aedd42e1aeb4fa19e29a8d32", "bronze_snapshot_id": "5433591870075295967"}}
+26/12/10 11:39:27 INFO SparkContext: SparkContext is stopping with exitCode 0.
+26/12/10 11:39:27 INFO SparkUI: Stopped Spark web UI at http://spark-batch-silver:4040
+26/12/10 11:39:27 INFO StandaloneSchedulerBackend: Shutting down all executors
+26/12/10 11:39:27 INFO StandaloneSchedulerBackend$StandaloneDriverEndpoint: Asking each executor to shut down
+26/12/10 11:39:27 INFO MapOutputTrackerMasterEndpoint: MapOutputTrackerMasterEndpoint stopped!
+26/12/10 11:39:27 INFO MemoryStore: MemoryStore cleared
+26/12/10 11:39:27 INFO BlockManager: BlockManager stopped
+26/12/10 11:39:27 INFO BlockManagerMaster: BlockManagerMaster stopped
+26/12/10 11:39:27 INFO OutputCommitCoordinator$OutputCommitCoordinatorEndpoint: OutputCommitCoordinator stopped!
+26/12/10 11:39:27 INFO SparkContext: Successfully stopped SparkContext
+26/12/10 11:39:27 INFO ShutdownHookManager: Shutdown hook called
+26/12/10 11:39:27 INFO ShutdownHookManager: Deleting directory /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a
+26/12/10 11:39:27 INFO ShutdownHookManager: Deleting directory /tmp/spark-e2ba746b-ca22-482b-a008-e6144802a3ee
+26/12/10 11:39:27 INFO ShutdownHookManager: Deleting directory /tmp/spark-b841688c-f843-48ad-8f06-61a28214418a/pyspark-f2571b55-263a-4959-a42f-31def8a32d3b
+

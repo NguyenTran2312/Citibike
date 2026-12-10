@@ -1,0 +1,25 @@
+{
+  "suite": "batch",
+  "label": "final-batch",
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "-v",
+    "/mnt/c/Users/ADMIN/.codex/worktrees/bat12/Citibike:/opt/project:ro",
+    "-w",
+    "/opt/project",
+    "--entrypoint",
+    "bash",
+    "apache/spark:3.5.6",
+    "-c",
+    "export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip); export PYSPARK_PYTHON=python3 PYSPARK_DRIVER_PYTHON=python3 PYTHONDONTWRITEBYTECODE=1; exec python3 -W ignore::ResourceWarning -c \"$1\"",
+    "suite",
+    "import json,sys,unittest\nr=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover('tests/batch'))\nprint('RESULT_JSON='+json.dumps(dict(tests=r.testsRun,failures=len(r.failures),errors=len(r.errors),skipped=len(r.skipped))))\nsys.exit(0 if r.wasSuccessful() and r.testsRun and not r.skipped else 1)\n"
+  ],
+  "exit_code": 0,
+  "tests": 93,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+}

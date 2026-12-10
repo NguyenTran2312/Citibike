@@ -3,7 +3,7 @@
 | Job | Entry point | Compose service |
 |---|---|---|
 | Bronze trips (BAT-04/05) | `batch/jobs/trips_bronze.py` | `spark-batch` |
-| Silver trips (BAT-07..12) | `batch/jobs/trips_silver.py` (not implemented yet) | `spark-batch-silver` |
+| Silver trips (BAT-07..12) | `batch/jobs/trips_silver.py` | `spark-batch-silver` |
 
 Staging, manifest and download behavior: `ingestion/trip_history/README.md`.
 
@@ -217,7 +217,7 @@ Cơ chế hiện có đủ cho hợp đồng này: trạng thái đọc snapshot
 
 - Các bản ghi conflict được collect về driver, và mỗi file CSV có conflict được đọc lại toàn bộ (2 lượt: SHA-256 và parse). Với một tháng có rất nhiều conflict, cần kiểm tra bộ nhớ driver.
 - `silver.trips` được ghi lại toàn bộ mỗi lần chạy (chưa incremental theo tháng).
-- Chưa có kiểm tra `ended_at < started_at` nào ngoài cờ `trip_validity`, và chưa có kiểm tra BAT-11 đầy đủ theo contract.
+- Trip bất thường được giữ và gắn `trip_validity` theo contract; BAT-12 kiểm chứng các cờ, DST boundaries, duration semantics và reconciliation (xem mục dưới).
 
 ### Owner acceptance (2026-12-10)
 
@@ -227,3 +227,18 @@ The Project Owner explicitly supplied acceptance of D1–D5 (Khang), I1
 See `docs/pr45-acceptance-notes.md` for the decision record. The legacy dev
 table decision remains pending; commit/push authorization is not merge
 authorization. Other pending contracts and out-of-scope work remain unchanged.
+
+## BAT-12 — Data Quality acceptance
+
+`tests/batch/test_silver_quality.py` bổ sung kiểm chứng độc lập cho uniqueness,
+conflict occurrences, NULL/blank ride IDs, nullable station IDs, DST ở cả hai
+endpoints và ba lần Bronze→Silver trên cùng input. Fixture đối soát:
+`17 Bronze = 8 Silver + 1 clean duplicate + 7 conflict records + 1 rejected`.
+
+E2E `tests/integration/bat_silver_e2e.sh` lưu business-content captures trước/sau
+rerun và sau SIGKILL recovery. Checker chỉ chấp nhận fixture 17 records; không
+collect dữ liệu dev/full-scale. Các snapshot và run timestamps mới không làm mất
+business idempotency. Không thay schema hoặc publication interfaces.
+
+Hướng dẫn chạy, acceptance matrix, evidence và bàn giao Gold/Airflow:
+[docs/bat12-handover.md](../docs/bat12-handover.md).

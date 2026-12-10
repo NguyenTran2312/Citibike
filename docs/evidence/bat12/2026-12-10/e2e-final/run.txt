@@ -1,0 +1,53 @@
+project=citibike-bat12-retry-20261210-itest logs=/mnt/d/Citibike/bat12-session/evidence/e2e-final
+[PASS] stack up (exit 0, expected 0)
+[PASS] 01 downloader 2026-03 (exit 0, expected 0)
+[PASS] 01 downloader 2026-11 (exit 0, expected 0)
+[PASS] 02 bronze 2026-03 (exit 0, expected 0)
+[PASS] 02 bronze 2026-03: log contains '\[2026-03\] Bronze replaced: 10 rows from 2 files'
+[PASS] 02 bronze 2026-11 (exit 0, expected 0)
+[PASS] 02 bronze 2026-11: log contains '\[2026-11\] Bronze replaced: 7 rows from 1 files'
+[PASS] 03 silver (exit 0, expected 0)
+[PASS] 03 silver: log contains '"silver_rows": 8, "conflict_records": 7, "conflict_ride_ids": 3'
+[PASS] 03 silver: log contains '"rejected_without_ride_id": 1'
+[PASS] 04 silver status (exit 0, expected 0)
+[PASS] 04 silver status: log contains '"state": "COMPLETE"'
+[PASS] 04 quality capture (exit 0, expected 0)
+[PASS] 05 silver rerun (exit 0, expected 0)
+[PASS] 05 silver rerun: log contains '"silver_rows": 8, "conflict_records": 7'
+[PASS] 05 quality capture (exit 0, expected 0)
+[PASS] 05 business content unchanged (exit 0, expected 0)
+[PASS] 06 silver killed after the audit commit (exit 137, expected nonzero)
+[PASS] 06 silver killed after the audit commit: log contains 'killing the driver before the silver.trips commit'
+[PASS] 06 driver died before the silver.trips commit
+[PASS] 07 silver status after the crash (exit 1, expected 1)
+[PASS] 07 silver status after the crash: log contains '"state": "PARTIAL"'
+[PASS] 07 silver status after the crash: log contains '"audit": {"snapshot_id": [0-9]*, "run_id": "crash-run"'
+[PASS] 08 silver rerun recovers (exit 0, expected 0)
+[PASS] 08 silver status after rerun (exit 0, expected 0)
+[PASS] 08 silver status after rerun: log contains '"state": "COMPLETE"'
+[PASS] 08 quality capture after recovery (exit 0, expected 0)
+[PASS] 08 recovered business content unchanged (exit 0, expected 0)
+[PASS] 09 downloader 2026-11 changed source (exit 0, expected 0)
+[PASS] 09 downloader 2026-11 changed source: log contains 'upstream ETag changed'
+[PASS] 10 silver refuses the re-staged month (exit 1, expected 1)
+[PASS] 10 silver refuses the re-staged month: log contains 'FAILED before publishing; both Silver tables unchanged'
+[PASS] 10 silver refuses the re-staged month: log contains '2026-11: Bronze was loaded from generation'
+[PASS] 10 silver status unchanged (exit 0, expected 0)
+[PASS] 10 quality capture after refusal (exit 0, expected 0)
+[PASS] 10 refused run preserves publication (exit 0, expected 0)
+[PASS] 11 bronze 2026-11 reload (exit 0, expected 0)
+[PASS] 11 silver after the Bronze reload (exit 0, expected 0)
+[PASS] 11 silver after the Bronze reload: log contains '"silver_rows": 8, "conflict_records": 7'
+[PASS] 12 trino up (exit 0, expected 0)
+[PASS] 12 Trino: started_at_local is timestamp(6) (no time zone)
+[PASS] 12 Trino: ended_at_local is timestamp(6) (no time zone)
+[PASS] 12 Trino: started_at_utc is timestamp(6) with time zone
+[PASS] 12 Trino: ended_at_utc is timestamp(6) with time zone
+[PASS] 12 Trino: silver_processed_at is timestamp(6) with time zone
+[PASS] 13 Trino: same wall clock and instant under UTC and America/New_York sessions
+{'2026-11-01 01:30:00': (None, 'AMBIGUOUS'), '2026-03-08 01:30:00': (1772951400.0, 'OK'), '2026-03-08 02:30:00': (None, 'NONEXISTENT')}
+[PASS] 13 Trino: wall clock kept; instant only outside the DST gap/overlap
+audit: [('X1', '2026-03', 'mar-a.csv', 3, 'end_station_id'), ('X1', '2026-03', 'mar-a.csv', 5, 'end_station_id'), ('X1', '2026-03', 'mar-a.csv', 7, 'end_station_id'), ('X2', '2026-03', 'mar-b.csv', 2, 'rideable_type,member_casual'), ('X2', '2026-11', 'nov-a.csv', 2, 'rideable_type,member_casual'), ('X3', '2026-11', 'nov-a.csv', 6, 'end_lat'), ('X3', '2026-11', 'nov-a.csv', 7, 'end_lat')]
+[PASS] 14 Trino: conflict audit == expected (logical row numbers, conflict fields)
+[PASS] 15 Trino: both tables' latest snapshots carry the same run id
+PASS=49 FAIL=0 logs=/mnt/d/Citibike/bat12-session/evidence/e2e-final
