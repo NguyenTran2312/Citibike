@@ -10,7 +10,6 @@ import contextlib
 import csv
 import io
 import json
-import os
 import shutil
 import tempfile
 import unittest
@@ -29,7 +28,6 @@ from ingestion.trip_history import manifest as man
 if SparkSession is not None:
     from batch.jobs import trips_bronze as job
 
-ICEBERG_PACKAGE = "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.9.2"
 TABLE = "lakehouse.bronze.citibike_trips"
 
 
@@ -68,36 +66,13 @@ _TMP = None
 
 
 def setUpModule():
+    # One session for the whole Batch test run, with Iceberg (tests/batch/spark_support.py).
     global SPARK, _TMP
     if SparkSession is None:
         return
-    _TMP = tempfile.TemporaryDirectory()
-    root = Path(_TMP.name)
-    os.environ["SPARK_CONF_DIR"] = str(root / "conf")
-    (root / "conf").mkdir()
-    builder = (SparkSession.builder.master("local[2]").appName("bat-bronze-tests")
-               .config("spark.sql.session.timeZone", "UTC")
-               .config("spark.sql.shuffle.partitions", "2")
-               .config("spark.ui.enabled", "false")
-               .config("spark.sql.extensions",
-                       "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions")
-               .config("spark.sql.catalog.lakehouse", "org.apache.iceberg.spark.SparkCatalog")
-               .config("spark.sql.catalog.lakehouse.type", "hadoop")
-               .config("spark.sql.catalog.lakehouse.warehouse", "file://" + str(root / "warehouse")))
-    jars = os.environ.get("BATCH_TEST_JARS")
-    if jars:
-        builder = builder.config("spark.jars", jars)
-    else:
-        builder = (builder.config("spark.jars.packages", ICEBERG_PACKAGE)
-                   .config("spark.jars.ivy", str(root / "ivy")))
-    SPARK = builder.getOrCreate()
-    SPARK.sparkContext.setLogLevel("ERROR")
-
-
-def tearDownModule():
-    if SPARK is not None:
-        SPARK.stop()
-        _TMP.cleanup()
+    from tests.batch import spark_support
+    SPARK = spark_support.session()
+    _TMP = spark_support.TMP
 
 
 @unittest.skipIf(SparkSession is None, "pyspark not installed")

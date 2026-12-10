@@ -38,15 +38,17 @@ docker compose exec -T -w /opt/project spark-master bash -c \
   'export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip); python3 -W ignore::ResourceWarning -m unittest discover -s tests/streaming -v'
 ```
 
-## Batch Trip History (BAT-01..06)
+## Batch Trip History (BAT-01..11)
 
 ```bash
 # Downloader, manifest, ZIP, retry, staging (FakeS3 + HTTP server cục bộ), Python 3.11
 docker run --rm -v "$PWD":/app:ro -w /app -e PYTHONPATH=/app citibike/python:local \
   python -m unittest tests.unit.test_trip_downloader tests.unit.test_trip_manifest tests.unit.test_trip_staging -v
 
-# Bronze trên Spark 3.5.6 + Iceberg 1.9.2 (jar lấy bằng spark.jars.packages, hoặc
-# BATCH_TEST_JARS=<đường dẫn jar iceberg-spark-runtime> nếu đã có sẵn)
+# Bronze + Silver trên Spark 3.5.6 + Iceberg 1.9.2, toàn bộ tests/batch trong MỘT process như CI
+# (jar lấy bằng spark.jars.packages, hoặc BATCH_TEST_JARS=<đường dẫn jar iceberg-spark-runtime>).
+# Mọi module lấy SparkSession từ tests/batch/spark_support.py: JVM đầu tiên luôn có Iceberg,
+# không phụ thuộc thứ tự test (test_spark_lifecycle.py kiểm tra).
 docker run --rm -v "$PWD":/opt/project:ro -w /opt/project --entrypoint bash apache/spark:3.5.6 -c \
   'export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip) PYSPARK_PYTHON=python3; python3 -m unittest discover -s tests/batch -v'
 
@@ -54,6 +56,11 @@ docker run --rm -v "$PWD":/opt/project:ro -w /opt/project --entrypoint bash apac
 # fixture HTTP → trip-downloader → MinIO → spark-batch (master/worker thật) → Iceberg REST → Trino
 COMPOSE_PROJECT_NAME=citibike-bat-itest bash tests/integration/bat_bronze_e2e.sh
 BAT_FIXTURE_DIR=. docker compose -p citibike-bat-itest -f docker-compose.yml -f tests/integration/bat-fixture.compose.yml --profile tools down -v
+
+# Silver trips end to end (cùng cách cô lập): Bronze → Silver trên master/worker thật, SIGKILL driver giữa
+# hai commit rồi chạy lại, tháng staging lại bị từ chối, Trino đọc kiểu timestamp/timestamptz
+COMPOSE_PROJECT_NAME=citibike-silver-itest bash tests/integration/bat_silver_e2e.sh
+BAT_FIXTURE_DIR=. docker compose -p citibike-silver-itest -f docker-compose.yml -f tests/integration/bat-fixture.compose.yml --profile tools down -v
 ```
 
 `bat_bronze_e2e.sh` kiểm tra: staging đúng manifest, `__MACOSX` bị loại, tháng chỉ có archive JC làm downloader exit 1, Bronze chạy lại không trùng, tháng thiếu manifest làm Bronze exit 1, object staging bị hỏng bị Bronze từ chối và downloader sửa lại, archive nguồn đổi (member đổi/đổi tên/bị xóa) được staging lại đúng, `--refresh` với archive không đổi, Trino đọc đúng số dòng và nội dung 13 field, không có snapshot `delete` riêng.
