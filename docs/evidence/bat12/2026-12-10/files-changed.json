@@ -1,0 +1,186 @@
+[
+  {
+    "path": "batch/README.md",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "docs/bat12-handover.md",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "docs/bat12-independent-acceptance.md",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "docs/bat12-pr-draft.md",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/README.md",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/acceptance-cases.csv",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/audit-binding-green.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/audit-binding-green.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/audit-binding-red.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/audit-binding-red.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/06 silver killed after the audit commit.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/07 silver status after the crash.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/execution.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/run.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/trino-audit.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/trino-describe.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/trino-ny.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/trino-run-trips.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/trino-run-trips_conflict_audit.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/e2e-final/trino-utc.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/environment.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/files-changed.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/final-batch.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/final-batch.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/final-unit.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/final-unit.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/issue26.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/manifest.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/publication-initial.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/publication-recovered.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/publication-refused.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/publication-rerun.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/regression-streaming.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/regression-streaming.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/review.md",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/source-files.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/static.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/static.txt",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/evidence/bat12/2026-12-10/summary.json",
+    "purpose": "Curated original execution evidence / metadata"
+  },
+  {
+    "path": "docs/superpowers/plans/2026-12-10-bat12.md",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "tests/README.md",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "tests/batch/quality_oracle.py",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "tests/batch/silver_fixtures.py",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "tests/batch/test_silver_quality.py",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "tests/integration/bat12_check.py",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  },
+  {
+    "path": "tests/integration/bat_silver_e2e.sh",
+    "purpose": "BAT-12 accepted tests, fixtures, E2E harness or documentation"
+  }
+]

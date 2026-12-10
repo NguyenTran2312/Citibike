@@ -1,0 +1,11 @@
+{
+  "repository": "NguyenTran2312/Citibike",
+  "issue_number": 26,
+  "url": "https://github.com/NguyenTran2312/Citibike/issues/26",
+  "title": "[BAT-12] Data Quality Tests: uniqueness, conflict, DST, rerun idempotency",
+  "state_when_read": "open",
+  "body": "Data Quality Tests: uniqueness, conflict, DST, rerun idempotency\n\n**Priority:** P1\n\n**Nhóm:** Batch — Người 2: Silver Processing & Data Quality",
+  "comments_when_read": 0,
+  "source": "GitHub connector fetch_issue and fetch_issue_comments, read-only on 2026-12-10",
+  "interpretation": "Four issue requirements plus source reconciliation and publication/downstream checks explicitly requested in the user task, following accepted repository contracts. No separate hidden acceptance checklist was present."
+}

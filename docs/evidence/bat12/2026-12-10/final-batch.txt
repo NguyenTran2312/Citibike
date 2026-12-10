@@ -1,0 +1,433 @@
+test_a_field_differing_in_only_one_of_three_records_is_listed (test_conflict_audit.ConflictFieldsTest) ... ok
+test_audit_has_the_nine_contract_columns (test_conflict_audit.ConflictFieldsTest) ... ok
+test_every_differing_column_is_listed_in_source_order (test_conflict_audit.ConflictFieldsTest) ... ok
+test_fields_are_computed_per_ride_id (test_conflict_audit.ConflictFieldsTest) ... ok
+test_identical_records_have_no_conflict_field (test_conflict_audit.ConflictFieldsTest) ... ok
+test_null_against_null_is_no_difference (test_conflict_audit.ConflictFieldsTest) ... ok
+test_null_differs_from_any_literal (test_conflict_audit.ConflictFieldsTest)
+The previous Spark version mapped NULL to the sentinel "\u0000NULL", so a source ... ok
+test_each_conflicting_record_gets_its_number (test_row_numbers.AssignRowNumbersTest) ... ok
+test_file_not_in_manifest_fails (test_row_numbers.AssignRowNumbersTest) ... ok
+test_identical_values_take_distinct_numbers (test_row_numbers.AssignRowNumbersTest) ... ok
+test_staged_record_without_bronze_row_fails (test_row_numbers.AssignRowNumbersTest) ... ok
+test_value_missing_from_csv_fails (test_row_numbers.AssignRowNumbersTest) ... ok
+test_all_rejected_input_publishes_empty_outputs_with_explicit_counts (test_silver_quality.SilverQualityTest) ... :: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/tmpt1nqifbk/ivy/cache
+The jars for the packages stored in: /tmp/tmpt1nqifbk/ivy/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-3415b98e-4188-44a1-b07d-021574f2a607;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 in central
+downloading https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.9.2/iceberg-spark-runtime-3.5_2.12-1.9.2.jar ...
+	[SUCCESSFUL ] org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2!iceberg-spark-runtime-3.5_2.12.jar (37882ms)
+:: resolution report :: resolve 984ms :: artifacts dl 37886ms
+	:: modules in use:
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   1   |   1   |   1   |   0   ||   1   |   1   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-3415b98e-4188-44a1-b07d-021574f2a607
+	confs: [default]
+	1 artifacts copied, 0 already retrieved (44317kB/654ms)
+26/12/10 11:26:01 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[Stage 0:>                                                          (0 + 1) / 1]                                                                                [Stage 6:>                                                          (0 + 1) / 1]                                                                                [2026-03] Bronze replaced: 2 rows from 1 files (archive sha256=326126f4d648...)
+[Stage 31:>                                                         (0 + 2) / 2]                                                                                ok
+test_dst_boundaries_at_both_endpoints_and_elapsed_duration (test_silver_quality.SilverQualityTest) ... [2026-03] Bronze replaced: 8 rows from 1 files (archive sha256=9b9dc6b7c128...)
+ok
+test_every_source_occurrence_reconciles_including_conflict_duplicates (test_silver_quality.SilverQualityTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=0559633dda65...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=01afd06ee38d...)
+BAT12_RECONCILIATION={"bronze_records": 17, "clean_duplicate_records": 1, "conflict_records": 7, "conflict_ride_ids": 3, "rejected_without_ride_id": 1, "silver_rows": 8}
+ok
+test_oracle_detects_equal_count_key_substitution_duplicate_and_lost_audit (test_silver_quality.SilverQualityTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=7db7ae78f335...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=2055183e9563...)
+ok
+test_prepublication_gate_refuses_duplicate_null_or_lost_silver_keys (test_silver_quality.SilverQualityTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=0d64c19a51ed...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=5cbd1de8e667...)
+ok
+test_similar_trips_nullable_station_ids_and_blank_keys (test_silver_quality.SilverQualityTest) ... [2026-03] Bronze replaced: 5 rows from 1 files (archive sha256=4ea15286e216...)
+ok
+test_three_full_bronze_silver_runs_preserve_business_content (test_silver_quality.SilverQualityTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=add16e9850e4...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=c780f90f2158...)
+[2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=add16e9850e4...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=c780f90f2158...)
+[2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=add16e9850e4...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=c780f90f2158...)
+ok
+test_compaction_after_the_load_is_accepted (test_source_provenance.MonthSnapshotTest) ... ok
+test_each_month_uses_its_own_latest_load_not_the_table_head (test_source_provenance.MonthSnapshotTest) ... ok
+test_month_without_a_recorded_load_is_unverifiable (test_source_provenance.MonthSnapshotTest) ... ok
+test_only_the_pinned_ancestry_counts (test_source_provenance.MonthSnapshotTest) ... ok
+test_unknown_write_after_the_load_is_unverifiable (test_source_provenance.MonthSnapshotTest) ... ok
+test_missing_properties_are_unverifiable (test_source_provenance.SourceIdentityTest) ... ok
+test_restaged_month_is_stale (test_source_provenance.SourceIdentityTest) ... ok
+test_same_generation_and_archive_is_accepted (test_source_provenance.SourceIdentityTest) ... ok
+test_same_generation_other_archive_is_stale (test_source_provenance.SourceIdentityTest) ... ok
+test_staged_key_outside_the_generation_is_refused (test_source_provenance.SourceIdentityTest) ... ok
+test_no_module_builds_its_own_session (test_spark_lifecycle.SparkLifecycleTest) ... ok
+test_shared_session_has_iceberg (test_spark_lifecycle.SparkLifecycleTest) ... ok
+test_contract_table_in_every_session_zone (test_timezone.DstStatusTest) ... ok
+test_instant_of_certain_times_in_every_session_zone (test_timezone.DstStatusTest) ... ok
+test_null_has_no_status (test_timezone.DstStatusTest) ... ok
+test_conflicting_records_are_excluded_and_audited (test_trip_dedup.TripDedupTest) ... ok
+test_identical_records_collapse_to_one (test_trip_dedup.TripDedupTest) ... ok
+test_missing_ride_id_is_rejected (test_trip_dedup.TripDedupTest) ... ok
+test_multiple_differing_fields_are_all_listed (test_trip_dedup.TripDedupTest) ... ok
+test_null_and_empty_string_are_different_values (test_trip_dedup.TripDedupTest) ... ok
+test_null_and_sentinel_like_literals_conflict_on_that_field (test_trip_dedup.TripDedupTest)
+F5: NULL against a literal that looks like a NULL marker is a real difference. ... [Stage 821:>                (0 + 2) / 2][Stage 822:>                (0 + 0) / 2]                                                                                ok
+test_null_station_id_is_kept (test_trip_dedup.TripDedupTest) ... ok
+test_split_is_stable_on_rerun (test_trip_dedup.TripDedupTest) ... ok
+test_ambiguous_local_time_has_no_utc (test_trip_times.TripTimesTest) ... ok
+test_column_types (test_trip_times.TripTimesTest) ... ok
+test_nonexistent_local_time_has_no_utc (test_trip_times.TripTimesTest) ... ok
+test_summer_time_is_utc_minus_4 (test_trip_times.TripTimesTest) ... ok
+test_unparsable_time_has_null_status (test_trip_times.TripTimesTest) ... ok
+test_winter_time_is_utc_minus_5 (test_trip_times.TripTimesTest) ... ok
+test_ambiguous_end_is_uncertain (test_trip_validation.TripValidityTest) ... ok
+test_ended_before_started_is_flagged_not_dropped (test_trip_validation.TripValidityTest) ... ok
+test_equal_times_are_ok (test_trip_validation.TripValidityTest) ... ok
+test_nonexistent_start_is_uncertain (test_trip_validation.TripValidityTest) ... ok
+test_normal_trip_is_ok (test_trip_validation.TripValidityTest) ... ok
+test_unparsable_time_is_flagged (test_trip_validation.TripValidityTest) ... ok
+test_contract_columns_match_downloader (test_trips_bronze.BronzeTest) ... ok
+test_error_after_the_commit_returned_is_reported_as_committed (test_trips_bronze.BronzeTest)
+R2: a post-commit check failure must not claim the previous rows were kept. ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=4c4c78e8a132...)
+ok
+test_error_raised_after_a_commit_inside_the_write_is_reported_unknown (test_trips_bronze.BronzeTest)
+R2: the overwrite raised but a new snapshot exists: commit status is not claimed. ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=c462abd079b7...)
+ok
+test_failure_during_the_write_keeps_the_previous_snapshot (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=8547e247f828...)
+26/12/10 11:27:52 ERROR Executor: Exception in task 0.0 in stage 1043.0 (TID 766)
+java.lang.RuntimeException: INJECTED_WRITE_FAILURE
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)
+	at org.apache.spark.sql.execution.BufferedRowIterator.hasNext(BufferedRowIterator.java:43)
+	at org.apache.spark.sql.execution.WholeStageCodegenEvaluatorFactory$WholeStageCodegenPartitionEvaluator$$anon$1.hasNext(WholeStageCodegenEvaluatorFactory.scala:43)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.shuffle.sort.BypassMergeSortShuffleWriter.write(BypassMergeSortShuffleWriter.java:168)
+	at org.apache.spark.shuffle.ShuffleWriteProcessor.write(ShuffleWriteProcessor.scala:59)
+	at org.apache.spark.scheduler.ShuffleMapTask.runTask(ShuffleMapTask.scala:104)
+	at org.apache.spark.scheduler.ShuffleMapTask.runTask(ShuffleMapTask.scala:54)
+	at org.apache.spark.TaskContext.runTaskWithListeners(TaskContext.scala:166)
+	at org.apache.spark.scheduler.Task.run(Task.scala:141)
+	at org.apache.spark.executor.Executor$TaskRunner.$anonfun$run$4(Executor.scala:621)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally(SparkErrorUtils.scala:64)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally$(SparkErrorUtils.scala:61)
+	at org.apache.spark.util.Utils$.tryWithSafeFinally(Utils.scala:94)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:624)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+26/12/10 11:27:52 ERROR TaskSetManager: Task 0 in stage 1043.0 failed 1 times; aborting job
+[2026-01] Bronze replaced: 3 rows from 1 files (archive sha256=8de68719191a...)
+ok
+test_manifest_not_ready_keeps_the_month (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=e99fc8559c9a...)
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-01: manifest status is 'staging', not 'ready'
+ok
+test_missing_manifest_for_a_new_month_writes_nothing (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 1 rows from 1 files (archive sha256=96510e5a7a5d...)
+[2026-03] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-03: no manifest at file:///tmp/tmpt1nqifbk/tmp5mak_eme/trip_history/nyc/year=2026/month=03/manifest.json; month is not staged
+ok
+test_missing_manifest_keeps_the_month (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=e6471942674d...)
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-01: no manifest at file:///tmp/tmpt1nqifbk/tmphh1mm944/trip_history/nyc/year=2026/month=01/manifest.json; month is not staged
+ok
+test_missing_staged_object_keeps_the_month (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=e6471942674d...)
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-01: staged objects do not match the manifest: trip_history/staging/2026-01/e6471942674dc77f/a.csv: missing
+ok
+test_month_withdrawn_by_the_downloader_is_refused_and_kept (test_trips_bronze.BronzeTest)
+R1: while the downloader replaces the raw ZIP the manifest is 'staging'; Bronze refuses it. ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=f559feb311b0...)
+ok
+test_only_manifest_listed_objects_are_read (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 1 rows from 1 files (archive sha256=2ad1a176c096...)
+ok
+test_pr41_manifest_is_refused (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=81eafe07c964...)
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-01: manifest version None is not 2; rerun the downloader
+ok
+test_replacing_a_month_leaves_other_months_untouched (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 1 rows from 1 files (archive sha256=906dd8041e3f...)
+[2026-02] Bronze replaced: 2 rows from 1 files (archive sha256=956d81d2ae19...)
+[2026-01] Bronze replaced: 3 rows from 1 files (archive sha256=59747975eca0...)
+ok
+test_rerun_is_idempotent_with_one_commit_per_replacement (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=43d36fffc6f0...)
+[2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=43d36fffc6f0...)
+ok
+test_same_size_object_with_fewer_records_keeps_the_month (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=44231e9a12ec...)
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-01: records read per file {'a.csv': 1} != manifest {'a.csv': 2}
+ok
+test_same_size_object_with_reordered_header_keeps_the_month (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=5a7b04a9cdcc...)
+26/12/10 11:28:05 ERROR Executor: Exception in task 0.0 in stage 1292.0 (TID 953)
+java.lang.IllegalArgumentException: CSV header does not conform to the schema.
+ Header: ride_id, rideable_type, started_at, ended_at, end_station_name, start_station_id, start_station_name, end_station_id, start_lat, start_lng, end_lat, end_lng, member_casual
+ Schema: ride_id, rideable_type, started_at, ended_at, start_station_name, start_station_id, end_station_name, end_station_id, start_lat, start_lng, end_lat, end_lng, member_casual
+Expected: start_station_name but found: end_station_name
+CSV file: file:///tmp/tmpt1nqifbk/tmpcr4_300g/trip_history/staging/2026-01/5a7b04a9cdcc2483/a.csv
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2(CSVHeaderChecker.scala:95)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2$adapted(CSVHeaderChecker.scala:91)
+	at scala.Option.foreach(Option.scala:407)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.checkHeaderColumnNames(CSVHeaderChecker.scala:91)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.checkHeaderColumnNames(CSVHeaderChecker.scala:114)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$2(UnivocityParser.scala:406)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$$anon$1.<init>(UnivocityParser.scala:422)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.convertStream(UnivocityParser.scala:418)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.parseStream(UnivocityParser.scala:408)
+	at org.apache.spark.sql.execution.datasources.csv.MultiLineCSVDataSource$.readFile(CSVDataSource.scala:184)
+	at org.apache.spark.sql.execution.datasources.csv.CSVFileFormat.$anonfun$buildReader$2(CSVFileFormat.scala:137)
+	at org.apache.spark.sql.execution.datasources.FileFormat$$anon$1.apply(FileFormat.scala:155)
+	at org.apache.spark.sql.execution.datasources.FileFormat$$anon$1.apply(FileFormat.scala:140)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.org$apache$spark$sql$execution$datasources$FileScanRDD$$anon$$readCurrentFile(FileScanRDD.scala:219)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.nextIterator(FileScanRDD.scala:282)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.hasNext(FileScanRDD.scala:131)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.hashAgg_doAggregateWithKeys_0$(Unknown Source)
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)
+	at org.apache.spark.sql.execution.BufferedRowIterator.hasNext(BufferedRowIterator.java:43)
+	at org.apache.spark.sql.execution.WholeStageCodegenEvaluatorFactory$WholeStageCodegenPartitionEvaluator$$anon$1.hasNext(WholeStageCodegenEvaluatorFactory.scala:43)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.shuffle.sort.BypassMergeSortShuffleWriter.write(BypassMergeSortShuffleWriter.java:140)
+	at org.apache.spark.shuffle.ShuffleWriteProcessor.write(ShuffleWriteProcessor.scala:59)
+	at org.apache.spark.scheduler.ShuffleMapTask.runTask(ShuffleMapTask.scala:104)
+	at org.apache.spark.scheduler.ShuffleMapTask.runTask(ShuffleMapTask.scala:54)
+	at org.apache.spark.TaskContext.runTaskWithListeners(TaskContext.scala:166)
+	at org.apache.spark.scheduler.Task.run(Task.scala:141)
+	at org.apache.spark.executor.Executor$TaskRunner.$anonfun$run$4(Executor.scala:621)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally(SparkErrorUtils.scala:64)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally$(SparkErrorUtils.scala:61)
+	at org.apache.spark.util.Utils$.tryWithSafeFinally(Utils.scala:94)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:624)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+26/12/10 11:28:05 ERROR TaskSetManager: Task 0 in stage 1292.0 failed 1 times; aborting job
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: Py4JJavaError: org.apache.spark.SparkException: Job aborted due to stage failure: Task 0 in stage 1292.0 failed 1 times, most recent failure: Lost task 0.0 in stage 1292.0 (TID 953) (ef69b12f6917 executor driver): java.lang.IllegalArgumentException: CSV header does not conform to the schema. Header: ride_id, rideable_type, started_at, ended_at, end_station_name, start_station_id, start_station_name, end_station_id, start_lat, start_lng, end_lat, end_lng, member_casual Schema: ride_id, rideable_type, started_at, ended_at, start_station_name, start_station_id, end_station_name, end_station_id, start_lat, start_lng, end_lat, end_lng, member_casual Expected: start_station_name but found: end_station_name CSV file: file:///tmp/tmpt1nqifbk/tmpcr4_300g/trip_history/staging/2026-01/5a7b04a9cdcc2483/a.csv at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2(CSVHeaderChecker.scala:95) at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2$adap
+ok
+test_staged_object_of_other_size_keeps_the_month (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 2 rows from 1 files (archive sha256=5a7b04a9cdcc...)
+[2026-01] FAILED before writing; previous Bronze rows unchanged (lakehouse.bronze.citibike_trips): before-write: BronzeInputError: 2026-01: staged objects do not match the manifest: trip_history/staging/2026-01/5a7b04a9cdcc2483/a.csv: size 282 != manifest 403
+ok
+test_table_created_by_pr41_layout_is_accepted (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 1 rows from 1 files (archive sha256=f99f33f4e97e...)
+ok
+test_valid_month_preserves_source_values_and_lineage (test_trips_bronze.BronzeTest) ... [2026-01] Bronze replaced: 4 rows from 2 files (archive sha256=bd3e64769585...)
+ok
+test_wrong_partition_spec_is_refused (test_trips_bronze.BronzeTest) ... ok
+test_gate (test_trips_bronze.ManifestGateTest) ... ok
+test_long_record_fails (test_trips_bronze.ReaderTest) ... 26/12/10 11:28:08 ERROR Executor: Exception in task 0.0 in stage 1346.0 (TID 997)
+org.apache.spark.SparkException: [MALFORMED_RECORD_IN_PARSING.WITHOUT_SUGGESTION] Malformed records are detected in record parsing: [x,x,x,x,x,x,x,x,x,x,x,x,x].
+Parse Mode: FAILFAST. To process malformed records as null result, try setting the option 'mode' as 'PERMISSIVE'. 
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.malformedRecordsDetectedInRecordParsingError(QueryExecutionErrors.scala:1611)
+	at org.apache.spark.sql.catalyst.util.FailureSafeParser.parse(FailureSafeParser.scala:79)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$3(UnivocityParser.scala:409)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$$anon$1.next(UnivocityParser.scala:432)
+	at scala.collection.Iterator$$anon$10.next(Iterator.scala:461)
+	at scala.collection.TraversableOnce$FlattenOps$$anon$2.hasNext(TraversableOnce.scala:521)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.hasNext(FileScanRDD.scala:131)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)
+	at org.apache.spark.sql.execution.BufferedRowIterator.hasNext(BufferedRowIterator.java:43)
+	at org.apache.spark.sql.execution.WholeStageCodegenEvaluatorFactory$WholeStageCodegenPartitionEvaluator$$anon$1.hasNext(WholeStageCodegenEvaluatorFactory.scala:43)
+	at org.apache.spark.sql.execution.SparkPlan.$anonfun$getByteArrayRdd$1(SparkPlan.scala:388)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2(RDD.scala:893)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2$adapted(RDD.scala:893)
+	at org.apache.spark.rdd.MapPartitionsRDD.compute(MapPartitionsRDD.scala:52)
+	at org.apache.spark.rdd.RDD.computeOrReadCheckpoint(RDD.scala:367)
+	at org.apache.spark.rdd.RDD.iterator(RDD.scala:331)
+	at org.apache.spark.scheduler.ResultTask.runTask(ResultTask.scala:93)
+	at org.apache.spark.TaskContext.runTaskWithListeners(TaskContext.scala:166)
+	at org.apache.spark.scheduler.Task.run(Task.scala:141)
+	at org.apache.spark.executor.Executor$TaskRunner.$anonfun$run$4(Executor.scala:621)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally(SparkErrorUtils.scala:64)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally$(SparkErrorUtils.scala:61)
+	at org.apache.spark.util.Utils$.tryWithSafeFinally(Utils.scala:94)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:624)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+Caused by: org.apache.spark.sql.catalyst.util.BadRecordException: org.apache.spark.SparkRuntimeException: [MALFORMED_CSV_RECORD] Malformed CSV record: x,x,x,x,x,x,x,x,x,x,x,x,x,x
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser.org$apache$spark$sql$catalyst$csv$UnivocityParser$$convert(UnivocityParser.scala:366)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$1(UnivocityParser.scala:400)
+	at org.apache.spark.sql.catalyst.util.FailureSafeParser.parse(FailureSafeParser.scala:60)
+	... 27 more
+Caused by: org.apache.spark.SparkRuntimeException: [MALFORMED_CSV_RECORD] Malformed CSV record: x,x,x,x,x,x,x,x,x,x,x,x,x,x
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.malformedCSVRecordError(QueryExecutionErrors.scala:1394)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser.org$apache$spark$sql$catalyst$csv$UnivocityParser$$convert(UnivocityParser.scala:333)
+	... 29 more
+26/12/10 11:28:08 ERROR TaskSetManager: Task 0 in stage 1346.0 failed 1 times; aborting job
+ok
+test_missing_column_fails (test_trips_bronze.ReaderTest) ... 26/12/10 11:28:09 ERROR Executor: Exception in task 0.0 in stage 1347.0 (TID 998)
+java.lang.IllegalArgumentException: Number of column in CSV header is not equal to number of fields in the schema:
+ Header length: 12, schema size: 13
+CSV file: file:///tmp/tmpt1nqifbk/tmp4sxmxkux/f.csv
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2(CSVHeaderChecker.scala:95)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2$adapted(CSVHeaderChecker.scala:91)
+	at scala.Option.foreach(Option.scala:407)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.checkHeaderColumnNames(CSVHeaderChecker.scala:91)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.checkHeaderColumnNames(CSVHeaderChecker.scala:114)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$2(UnivocityParser.scala:406)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$$anon$1.<init>(UnivocityParser.scala:422)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.convertStream(UnivocityParser.scala:418)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.parseStream(UnivocityParser.scala:408)
+	at org.apache.spark.sql.execution.datasources.csv.MultiLineCSVDataSource$.readFile(CSVDataSource.scala:184)
+	at org.apache.spark.sql.execution.datasources.csv.CSVFileFormat.$anonfun$buildReader$2(CSVFileFormat.scala:137)
+	at org.apache.spark.sql.execution.datasources.FileFormat$$anon$1.apply(FileFormat.scala:155)
+	at org.apache.spark.sql.execution.datasources.FileFormat$$anon$1.apply(FileFormat.scala:140)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.org$apache$spark$sql$execution$datasources$FileScanRDD$$anon$$readCurrentFile(FileScanRDD.scala:219)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.nextIterator(FileScanRDD.scala:282)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.hasNext(FileScanRDD.scala:131)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)
+	at org.apache.spark.sql.execution.BufferedRowIterator.hasNext(BufferedRowIterator.java:43)
+	at org.apache.spark.sql.execution.WholeStageCodegenEvaluatorFactory$WholeStageCodegenPartitionEvaluator$$anon$1.hasNext(WholeStageCodegenEvaluatorFactory.scala:43)
+	at org.apache.spark.sql.execution.SparkPlan.$anonfun$getByteArrayRdd$1(SparkPlan.scala:388)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2(RDD.scala:893)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2$adapted(RDD.scala:893)
+	at org.apache.spark.rdd.MapPartitionsRDD.compute(MapPartitionsRDD.scala:52)
+	at org.apache.spark.rdd.RDD.computeOrReadCheckpoint(RDD.scala:367)
+	at org.apache.spark.rdd.RDD.iterator(RDD.scala:331)
+	at org.apache.spark.scheduler.ResultTask.runTask(ResultTask.scala:93)
+	at org.apache.spark.TaskContext.runTaskWithListeners(TaskContext.scala:166)
+	at org.apache.spark.scheduler.Task.run(Task.scala:141)
+	at org.apache.spark.executor.Executor$TaskRunner.$anonfun$run$4(Executor.scala:621)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally(SparkErrorUtils.scala:64)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally$(SparkErrorUtils.scala:61)
+	at org.apache.spark.util.Utils$.tryWithSafeFinally(Utils.scala:94)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:624)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+26/12/10 11:28:09 ERROR TaskSetManager: Task 0 in stage 1347.0 failed 1 times; aborting job
+ok
+test_quotes_and_newlines_match_the_manifest_count (test_trips_bronze.ReaderTest) ... ok
+test_reordered_header_fails (test_trips_bronze.ReaderTest) ... 26/12/10 11:28:09 ERROR Executor: Exception in task 0.0 in stage 1349.0 (TID 1000)
+java.lang.IllegalArgumentException: CSV header does not conform to the schema.
+ Header: rideable_type, ride_id, started_at, ended_at, start_station_name, start_station_id, end_station_name, end_station_id, start_lat, start_lng, end_lat, end_lng, member_casual
+ Schema: ride_id, rideable_type, started_at, ended_at, start_station_name, start_station_id, end_station_name, end_station_id, start_lat, start_lng, end_lat, end_lng, member_casual
+Expected: ride_id but found: rideable_type
+CSV file: file:///tmp/tmpt1nqifbk/tmppris85y5/f.csv
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2(CSVHeaderChecker.scala:95)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.$anonfun$checkHeaderColumnNames$2$adapted(CSVHeaderChecker.scala:91)
+	at scala.Option.foreach(Option.scala:407)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.checkHeaderColumnNames(CSVHeaderChecker.scala:91)
+	at org.apache.spark.sql.catalyst.csv.CSVHeaderChecker.checkHeaderColumnNames(CSVHeaderChecker.scala:114)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$2(UnivocityParser.scala:406)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$$anon$1.<init>(UnivocityParser.scala:422)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.convertStream(UnivocityParser.scala:418)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.parseStream(UnivocityParser.scala:408)
+	at org.apache.spark.sql.execution.datasources.csv.MultiLineCSVDataSource$.readFile(CSVDataSource.scala:184)
+	at org.apache.spark.sql.execution.datasources.csv.CSVFileFormat.$anonfun$buildReader$2(CSVFileFormat.scala:137)
+	at org.apache.spark.sql.execution.datasources.FileFormat$$anon$1.apply(FileFormat.scala:155)
+	at org.apache.spark.sql.execution.datasources.FileFormat$$anon$1.apply(FileFormat.scala:140)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.org$apache$spark$sql$execution$datasources$FileScanRDD$$anon$$readCurrentFile(FileScanRDD.scala:219)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.nextIterator(FileScanRDD.scala:282)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.hasNext(FileScanRDD.scala:131)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)
+	at org.apache.spark.sql.execution.BufferedRowIterator.hasNext(BufferedRowIterator.java:43)
+	at org.apache.spark.sql.execution.WholeStageCodegenEvaluatorFactory$WholeStageCodegenPartitionEvaluator$$anon$1.hasNext(WholeStageCodegenEvaluatorFactory.scala:43)
+	at org.apache.spark.sql.execution.SparkPlan.$anonfun$getByteArrayRdd$1(SparkPlan.scala:388)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2(RDD.scala:893)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2$adapted(RDD.scala:893)
+	at org.apache.spark.rdd.MapPartitionsRDD.compute(MapPartitionsRDD.scala:52)
+	at org.apache.spark.rdd.RDD.computeOrReadCheckpoint(RDD.scala:367)
+	at org.apache.spark.rdd.RDD.iterator(RDD.scala:331)
+	at org.apache.spark.scheduler.ResultTask.runTask(ResultTask.scala:93)
+	at org.apache.spark.TaskContext.runTaskWithListeners(TaskContext.scala:166)
+	at org.apache.spark.scheduler.Task.run(Task.scala:141)
+	at org.apache.spark.executor.Executor$TaskRunner.$anonfun$run$4(Executor.scala:621)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally(SparkErrorUtils.scala:64)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally$(SparkErrorUtils.scala:61)
+	at org.apache.spark.util.Utils$.tryWithSafeFinally(Utils.scala:94)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:624)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+26/12/10 11:28:09 ERROR TaskSetManager: Task 0 in stage 1349.0 failed 1 times; aborting job
+ok
+test_short_record_fails (test_trips_bronze.ReaderTest) ... 26/12/10 11:28:09 ERROR Executor: Exception in task 0.0 in stage 1350.0 (TID 1001)
+org.apache.spark.SparkException: [MALFORMED_RECORD_IN_PARSING.WITHOUT_SUGGESTION] Malformed records are detected in record parsing: [B,classic_bike,null,null,null,null,null,null,null,null,null,null,null].
+Parse Mode: FAILFAST. To process malformed records as null result, try setting the option 'mode' as 'PERMISSIVE'. 
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.malformedRecordsDetectedInRecordParsingError(QueryExecutionErrors.scala:1611)
+	at org.apache.spark.sql.catalyst.util.FailureSafeParser.parse(FailureSafeParser.scala:79)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$3(UnivocityParser.scala:409)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$$anon$1.next(UnivocityParser.scala:432)
+	at scala.collection.Iterator$$anon$10.next(Iterator.scala:461)
+	at scala.collection.TraversableOnce$FlattenOps$$anon$2.hasNext(TraversableOnce.scala:521)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.execution.datasources.FileScanRDD$$anon$1.hasNext(FileScanRDD.scala:131)
+	at scala.collection.Iterator$$anon$10.hasNext(Iterator.scala:460)
+	at org.apache.spark.sql.catalyst.expressions.GeneratedClass$GeneratedIteratorForCodegenStage1.processNext(Unknown Source)
+	at org.apache.spark.sql.execution.BufferedRowIterator.hasNext(BufferedRowIterator.java:43)
+	at org.apache.spark.sql.execution.WholeStageCodegenEvaluatorFactory$WholeStageCodegenPartitionEvaluator$$anon$1.hasNext(WholeStageCodegenEvaluatorFactory.scala:43)
+	at org.apache.spark.sql.execution.SparkPlan.$anonfun$getByteArrayRdd$1(SparkPlan.scala:388)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2(RDD.scala:893)
+	at org.apache.spark.rdd.RDD.$anonfun$mapPartitionsInternal$2$adapted(RDD.scala:893)
+	at org.apache.spark.rdd.MapPartitionsRDD.compute(MapPartitionsRDD.scala:52)
+	at org.apache.spark.rdd.RDD.computeOrReadCheckpoint(RDD.scala:367)
+	at org.apache.spark.rdd.RDD.iterator(RDD.scala:331)
+	at org.apache.spark.scheduler.ResultTask.runTask(ResultTask.scala:93)
+	at org.apache.spark.TaskContext.runTaskWithListeners(TaskContext.scala:166)
+	at org.apache.spark.scheduler.Task.run(Task.scala:141)
+	at org.apache.spark.executor.Executor$TaskRunner.$anonfun$run$4(Executor.scala:621)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally(SparkErrorUtils.scala:64)
+	at org.apache.spark.util.SparkErrorUtils.tryWithSafeFinally$(SparkErrorUtils.scala:61)
+	at org.apache.spark.util.Utils$.tryWithSafeFinally(Utils.scala:94)
+	at org.apache.spark.executor.Executor$TaskRunner.run(Executor.scala:624)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(Unknown Source)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(Unknown Source)
+	at java.base/java.lang.Thread.run(Unknown Source)
+Caused by: org.apache.spark.sql.catalyst.util.BadRecordException: org.apache.spark.SparkRuntimeException: [MALFORMED_CSV_RECORD] Malformed CSV record: B,classic_bike
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser.org$apache$spark$sql$catalyst$csv$UnivocityParser$$convert(UnivocityParser.scala:366)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser$.$anonfun$parseStream$1(UnivocityParser.scala:400)
+	at org.apache.spark.sql.catalyst.util.FailureSafeParser.parse(FailureSafeParser.scala:60)
+	... 27 more
+Caused by: org.apache.spark.SparkRuntimeException: [MALFORMED_CSV_RECORD] Malformed CSV record: B,classic_bike
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.malformedCSVRecordError(QueryExecutionErrors.scala:1394)
+	at org.apache.spark.sql.catalyst.csv.UnivocityParser.org$apache$spark$sql$catalyst$csv$UnivocityParser$$convert(UnivocityParser.scala:333)
+	... 29 more
+26/12/10 11:28:09 ERROR TaskSetManager: Task 0 in stage 1350.0 failed 1 times; aborting job
+ok
+test_complete_run (test_trips_silver.SilverJobTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=f8641c3e646b...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=556661071ce2...)
+ok
+test_iceberg_types_and_reading_from_other_session_zones (test_trips_silver.SilverJobTest)
+F3: the stored Iceberg types, and what a reader in another time zone sees. ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=f4f6952e9e18...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=48574f065858...)
+ok
+test_rerun_is_deterministic_and_independent_of_the_session_zone (test_trips_silver.SilverJobTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=66669bd700e0...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=9e3cbc00001f...)
+ok
+test_run_without_conflicts_still_marks_both_tables (test_trips_silver.SilverJobTest) ... [2026-11] Bronze replaced: 2 rows from 1 files (archive sha256=e1b888d91d67...)
+ok
+test_existing_table_with_old_timestamp_types_is_kept_and_refused (test_trips_silver.SilverPublicationTest)
+F3: a development table from the previous version (local columns as timestamptz). ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=6b836572d23a...)
+ok
+test_failure_before_publication_changes_nothing (test_trips_silver.SilverPublicationTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=d7ae14622779...)
+ok
+test_interruption_between_commits_is_visible_and_rerun_recovers (test_trips_silver.SilverPublicationTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=5220e9a31e41...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=692f72031d4a...)
+ok
+test_not_null_column_in_either_table_is_refused_before_any_commit (test_trips_silver.SilverPublicationTest)
+Same names and types but a required (NOT NULL) column: rejected before either commit. ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=2eac847a8672...)
+ok
+test_unreadable_state_is_unknown_and_closes_the_gate (test_trips_silver.SilverPublicationTest)
+Consumer contract: an error reading the state is UNKNOWN (exit 1), never COMPLETE. ... ok
+test_bronze_write_without_source_properties_is_unverifiable (test_trips_silver.SilverSourceTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=01960ab0b65a...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=01cade9d8057...)
+ok
+test_conflict_that_does_not_match_the_staged_file_is_refused (test_trips_silver.SilverSourceTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=ea47b8e54484...)
+ok
+test_restaged_month_is_refused_until_bronze_reloads_it (test_trips_silver.SilverSourceTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=af45402a3103...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=f62dc93b0e1e...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=dcfc31d584c7...)
+ok
+test_staged_record_numbers_follow_the_bronze_parser (test_trips_silver.SilverSourceTest)
+Quoted CRLF reads as LF in Spark (Bronze); Python's csv keeps CRLF. Numbers are logical. ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=ce7b548a464f...)
+ok
+test_tampered_staged_object_of_the_same_size_is_refused (test_trips_silver.SilverSourceTest) ... [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=ce7b548a464f...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=555ac9d54c56...)
+ok
+
+----------------------------------------------------------------------
+Ran 93 tests in 245.370s
+
+OK
+RESULT_JSON={"tests": 93, "failures": 0, "errors": 0, "skipped": 0}

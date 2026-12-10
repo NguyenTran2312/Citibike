@@ -1,0 +1,11 @@
+{
+  "base_sha": "a4ab4780830c9e661d202c05c0cbf97a225f8e7b",
+  "branch": "test/bat-12-data-quality",
+  "files": {
+    "tests/batch/quality_oracle.py": "ac49a01d0f9e3ff24490134c4a501547bc73e9e421a2374a4b15db32c0bc8519",
+    "tests/batch/silver_fixtures.py": "c6e8d5fc2a20546afa923ea3d23ec1f58aaf0d5aaa19f464dc509ce6f09be532",
+    "tests/batch/test_silver_quality.py": "25e8baf8bb9e0cfd97542a11d49dd8c1366769920aa237ff56f193e23dfa6a6c",
+    "tests/integration/bat12_check.py": "f1ef5d83cf3882900060e506ccdfe78c2df567621ebf60cea681f0cda1f42333",
+    "tests/integration/bat_silver_e2e.sh": "036b192ecdd504e1a5c404cf6990a645038ab07397e260d99de739bb59cfd8da"
+  }
+}
