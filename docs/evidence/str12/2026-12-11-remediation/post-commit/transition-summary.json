@@ -1,0 +1,92 @@
+[
+  {
+    "batch_id": 0,
+    "case": "information-bronze",
+    "commit_marker_present": true,
+    "crash_exit": 137,
+    "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/information",
+    "pending_after": false,
+    "query_id": "dd7e610b-0d6c-4f07-8f35-1515ab267836",
+    "rows_after": 3,
+    "rows_before": 3,
+    "snapshots_after": 1,
+    "snapshots_before": 1,
+    "source_boundary": [
+      {
+        "gbfs.information.str12test.4b8d89b86386": {
+          "0": 1,
+          "1": 1,
+          "2": 1
+        }
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "batch_id": 0,
+    "case": "information-silver",
+    "commit_marker_present": true,
+    "crash_exit": 137,
+    "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information",
+    "pending_after": false,
+    "query_id": "8143d82c-b927-42b8-a65a-6076657bac46",
+    "rows_after": 3,
+    "rows_before": 3,
+    "snapshots_after": 2,
+    "snapshots_before": 1,
+    "source_boundary": [
+      {
+        "position": 1,
+        "scan_all_files": false,
+        "snapshot_id": 7014281510639191502,
+        "version": 1
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "batch_id": 0,
+    "case": "status-bronze",
+    "commit_marker_present": true,
+    "crash_exit": 137,
+    "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/status",
+    "pending_after": false,
+    "query_id": "9f413f28-f69f-4072-a149-bd85401568e1",
+    "rows_after": 3,
+    "rows_before": 3,
+    "snapshots_after": 1,
+    "snapshots_before": 1,
+    "source_boundary": [
+      {
+        "gbfs.status.str12test.4b8d89b86386": {
+          "0": 1,
+          "1": 1,
+          "2": 1
+        }
+      }
+    ],
+    "status": "PASS"
+  },
+  {
+    "batch_id": 0,
+    "case": "status-silver",
+    "commit_marker_present": true,
+    "crash_exit": 137,
+    "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_status",
+    "pending_after": false,
+    "query_id": "fa2fc917-4e5e-462e-9fb5-692555d578b0",
+    "rows_after": 3,
+    "rows_before": 3,
+    "snapshots_after": 2,
+    "snapshots_before": 1,
+    "source_boundary": [
+      {
+        "position": 1,
+        "scan_all_files": false,
+        "snapshot_id": 90183686336373454,
+        "version": 1
+      }
+    ],
+    "status": "PASS"
+  }
+]

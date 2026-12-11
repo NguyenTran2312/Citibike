@@ -1,0 +1,77 @@
+name: str12-recovery
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'streaming/**'
+      - 'tests/integration/str12*'
+      - 'tests/integration/test_str12_acceptance.py'
+      - 'tests/integration/test_spark_recovery.py'
+      - 'tests/unit/test_str12_oracle.py'
+      - 'tests/unit/test_str12_review_regressions.py'
+      - 'tests/unit/test_str12_run.py'
+      - 'infra/spark/**'
+      - 'infra/kafka/**'
+      - 'infra/minio/**'
+      - 'infra/iceberg/**'
+      - 'docker-compose.yml'
+      - '.github/workflows/str12.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: str12-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    # Observed suites: 93.6 min. Bound tests separately and reserve diagnostics/upload time.
+    timeout-minutes: 130
+    env:
+      COMPOSE_PROJECT_NAME: citibike-str12-itest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a # v2.4.0
+        with:
+          version: v5.6.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install confluent-kafka==2.16.1
+        timeout-minutes: 3
+      - name: Start dedicated recovery services
+        timeout-minutes: 12
+        run: |
+          printf 'STR12_LOG_DIR=%s/str12/spark\nSTR12_EVIDENCE_DIR=%s/str12/captures\n' "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/str12/spark" "$RUNNER_TEMP/str12/captures"
+          docker compose up -d --build kafka kafka-init minio minio-init iceberg-rest catalog-init spark-master
+          # Compose up --wait misclassifies successful one-shot init jobs on this stack.
+          for service in kafka-init minio-init catalog-init; do
+            container=$(docker compose ps -aq "$service")
+            test -n "$container"
+            test "$(docker wait "$container")" = 0
+          done
+      - name: Existing recovery and full-content acceptance (no skips)
+        timeout-minutes: 105
+        run: |
+          python -u tests/integration/str12_run.py --output "$RUNNER_TEMP/str12/execution" \
+            --timeout-seconds 6240 -- python -u -m unittest \
+            tests.integration.test_spark_recovery tests.integration.test_str12_acceptance -v
+      - name: Retain recovery diagnostics
+        if: always()
+        timeout-minutes: 3
+        run: |
+          mkdir -p "$RUNNER_TEMP/str12"
+          docker compose --profile '*' logs --timestamps --no-color > "$RUNNER_TEMP/str12/compose.txt" 2>&1 || true
+          docker compose --profile '*' ps -a > "$RUNNER_TEMP/str12/containers.txt" 2>&1 || true
+          { docker version; docker compose version; python --version; pip show confluent-kafka; } > "$RUNNER_TEMP/str12/versions.txt" 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        timeout-minutes: 4
+        with:
+          name: str12-recovery-evidence
+          path: ${{ runner.temp }}/str12/
+          if-no-files-found: error

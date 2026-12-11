@@ -1,0 +1,398 @@
+[
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": ".github/workflows/str12.yml"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/README.md"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/archive-receipt.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/baseline-streaming-network.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/candidate.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/existing-recovery.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/files-changed.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/four-query/after-recovery.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/four-query/identity.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/four-query/produced.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/manifest.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/identity.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/information-bronze-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/information-bronze-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/information-bronze-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/information-silver-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/information-silver-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/information-silver-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/produced.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/status-bronze-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/status-bronze-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/status-bronze-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/status-silver-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/status-silver-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/post-commit/status-silver-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/postgres-recovery.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/source-files.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/summary.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-10/timing.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/README.md"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/archive-receipt.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/candidate.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/controls/baseline-controls.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/controls/controls-green.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/controls/red-regression.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/environment/versions.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/files-changed.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/final-local-validation.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/final-local-validation.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/focused-review-controls.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/focused-review.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/after-reconciliation.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/after-recovery.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/before-crash.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/crash.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/crash.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/during-downtime-offsets.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/identity.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/four-query/produced.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/manifest.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/driver-faults.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/identity.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/ownership.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/produced.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-after-replay.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-committed-before-restart.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-uncommitted.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/transition-summary.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/offline/execution.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/execution.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/output.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-after.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-before.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/static/execution.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/static/output.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/execution.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/output.txt"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-after.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-before.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/retention.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/review-inputs.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/source-files.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/summary.json"
+  },
+  {
+    "kind": "curated evidence",
+    "path": "docs/evidence/str12/2026-12-11-remediation/supplemental-archive-receipt.json"
+  },
+  {
+    "kind": "documentation",
+    "path": "docs/str12-acceptance-matrix.md"
+  },
+  {
+    "kind": "documentation",
+    "path": "docs/str12-handover.md"
+  },
+  {
+    "kind": "documentation",
+    "path": "docs/str12-pr-draft.md"
+  },
+  {
+    "kind": "documentation",
+    "path": "streaming/README.md"
+  },
+  {
+    "kind": "documentation",
+    "path": "tests/README.md"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/str12_fault_driver.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/str12_helper.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/str12_oracle.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/str12_replay.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/str12_run.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/test_latest_state_recovery.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/test_spark_recovery.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/integration/test_str12_acceptance.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/unit/test_str12_oracle.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/unit/test_str12_review_regressions.py"
+  },
+  {
+    "kind": "reviewed executable/workflow, unchanged",
+    "path": "tests/unit/test_str12_run.py"
+  }
+]

@@ -74,7 +74,8 @@ JOBS = "/opt/project/streaming/jobs"
 HELPER = "/opt/project/tests/integration/str12_helper.py"
 JOB_ENV = {"GBFS_STATUS_TOPIC": TOPIC, "BRONZE_STATUS_TABLE": BRONZE,
            "SILVER_STATUS_TABLE": SILVER}
-LOG_DIR = Path(tempfile.mkdtemp(prefix="str12-"))
+LOG_DIR = Path(os.environ["STR12_LOG_DIR"]) if os.getenv("STR12_LOG_DIR") else Path(tempfile.mkdtemp(prefix="str12-"))
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 _log_count = 0
 
 

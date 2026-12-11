@@ -1,0 +1,46 @@
+{
+  "full_content_recovery": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 2,
+    "seconds": 1609.071,
+    "skipped": 0,
+    "status": "PASS"
+  },
+  "hosted_candidate": "PENDING",
+  "legacy_recovery": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 7,
+    "seconds": 4005.036,
+    "skipped": 0,
+    "status": "PASS"
+  },
+  "official_issue_completion": "NOT_CLAIMED",
+  "overall": "CONDITIONAL GO",
+  "postgres_recovery": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 5,
+    "seconds": 82.442,
+    "skipped": 0,
+    "status": "PASS"
+  },
+  "streaming_spark": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 58,
+    "seconds": 187.712,
+    "skipped": 0,
+    "status": "PASS"
+  },
+  "total_distinct_passed": 261,
+  "unit": {
+    "errors": 0,
+    "failed": 0,
+    "passed": 189,
+    "seconds": 8.462,
+    "skipped": 0,
+    "status": "PASS"
+  }
+}

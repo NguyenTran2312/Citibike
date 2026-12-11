@@ -203,3 +203,26 @@ và Spark→REST/MinIO→Trino checks.
 
 Chi tiết test names, inputs/expectations, commands, actual evidence và giới hạn:
 [BAT-12 handover](../docs/bat12-handover.md).
+
+## STR-12 acceptance và evidence
+
+Ngoài bảy scenarios `test_spark_recovery`, chạy acceptance cho cả hai feed và
+bốn query bằng `python -m unittest tests.integration.test_str12_acceptance -v`.
+Test mới dùng SIGKILL thật sau Iceberg commit trước checkpoint completion;
+four-query restart giữ query IDs, xử lý events trong downtime và đối chiếu toàn bộ
+business content với producer delivery receipts qua oracle độc lập.
+
+Chỉ chạy trên Compose project riêng kết thúc `-itest`. Test kiểm tra ownership
+của containers/volumes trước fault injection; checkpoints/tables/topics mang UUID.
+Đặt `STR12_LOG_DIR` để giữ Spark logs, `STR12_EVIDENCE_DIR` để giữ before/after
+captures. Không dùng dev checkpoints hoặc reset volumes. Oracle negative controls
+được discover trong `tests/unit/test_str12_oracle.py`.
+
+Workflow `.github/workflows/str12.yml` chạy riêng stack tối thiểu và reject mọi skip;
+artifact `str12-recovery-evidence` giữ logs/captures kể cả khi fail. Candidate chưa
+push không có hosted PASS. Phạm vi, commands, reconciliation và evidence:
+[STR-12 handover](../docs/str12-handover.md).
+
+Latest-state recovery probes dùng IPv4 để khớp listener Compose publish trên
+`127.0.0.1`; cleanup khóa parent rows, xóa child alerts trước stations trong cùng
+transaction, chỉ với prefix của run hiện tại. Không đổi alert policy hoặc schema.
