@@ -1,0 +1,13 @@
+{
+  "base_sha": "007f060ccc18398e62fb5ed1e0bbf13a86b6638b",
+  "branch": "test/str-12-streaming-recovery",
+  "candidate_commit": null,
+  "candidate_form": "uncommitted isolated worktree",
+  "finalized_client_date": "2026-12-11",
+  "head_sha": "007f060ccc18398e62fb5ed1e0bbf13a86b6638b",
+  "hosted_candidate": "PENDING",
+  "legacy_execution_note": "Base test bodies; later log-directory-only delta; candidate helper adds read-only captures. New acceptance exercises candidate log retention.",
+  "official_issue_completion": "NOT_CLAIMED",
+  "production_code_diff": [],
+  "source_fingerprints": "source-files.json"
+}

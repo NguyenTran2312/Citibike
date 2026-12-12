@@ -1,0 +1,79 @@
+{
+  "executive_note": "GO for commit and PR creation; no further comprehensive review unless material executable changes. Merge/issue closure require hosted acceptance and Project Owner approval.",
+  "independent_checks_executed": {
+    "fresh_positive_captures": 12,
+    "negative_controls": 60,
+    "original_positive_captures": 12,
+    "unit_tests": 23
+  },
+  "real_stack_evidence_inspected": true,
+  "real_stack_independently_rerun": false,
+  "review_artifacts": {
+    "candidate-after.json": {
+      "bytes": 49931,
+      "sha256": "16eec4a1a4b04d5153671e74373674ebbffc9917d5d3663df01ebf41848ee2ca"
+    },
+    "candidate-before.json": {
+      "bytes": 49931,
+      "sha256": "16eec4a1a4b04d5153671e74373674ebbffc9917d5d3663df01ebf41848ee2ca"
+    },
+    "controls-results.json": {
+      "bytes": 23642,
+      "sha256": "4e8abbc8192d8666babad7031727e551c915ffa933ebb205098382f0db3cd370"
+    },
+    "retention-plan.json": {
+      "bytes": 85525,
+      "sha256": "2d950b516cf09b5b5bf2d55e97e43bf3aa689efa837db1ee8bad26671f029ac6"
+    },
+    "retention-plan.txt": {
+      "bytes": 29481,
+      "sha256": "7e56e2b56faf44f16bbf0c9095c1f5b950f59f01655e9c42b29632354c5f7da6"
+    },
+    "review-summary.json": {
+      "bytes": 1180,
+      "sha256": "0ff8e06bc8b20b58337107dd71485d6ede95f1c9b40112bc9dbd5bb88bb890fa"
+    }
+  },
+  "reviewed_base": "007f060ccc18398e62fb5ed1e0bbf13a86b6638b",
+  "reviewed_candidate_files": 166,
+  "verdict": {
+    "F1": "RESOLVED",
+    "F2": "RESOLVED",
+    "F3": "RESOLVED for fresh executions; historical provenance limitation remains",
+    "candidate_unchanged": true,
+    "commit_and_pr": "GO",
+    "files": 166,
+    "fresh_execution_evidence": {
+      "distinct_total": 207,
+      "independently_reran_real_stack": false,
+      "real_stack_methods": 2,
+      "unit": 205
+    },
+    "fresh_positive_captures": 12,
+    "historical_preserved": true,
+    "hosted_ci": "PENDING",
+    "independent_unit_tests": 23,
+    "issue_closure": "NO-GO pending hosted acceptance and Project Owner approval",
+    "merge": "NO-GO pending hosted checks and Project Owner approval",
+    "negative_controls_rejected": 60,
+    "original_positive_captures": 12,
+    "original_review_inputs_preserved": 5,
+    "static": {
+      "actionlint": "PASS (ShellCheck disabled)",
+      "bash_files": 13,
+      "collected_recovery_tests": 9,
+      "compose": "PASS",
+      "python38_files": 48,
+      "ruff": "PASS",
+      "skip_guard": "PASS",
+      "whitespace": "PASS"
+    },
+    "timeout_probe": {
+      "child_exit_code": 124,
+      "source_changes": [],
+      "status": "FAIL",
+      "timed_out": true,
+      "wall_clock_seconds": 1.043396
+    }
+  }
+}

@@ -340,3 +340,14 @@ Checkpoint do Iceberg streaming sink bản cũ để lại được xử lý b�
 **Lỗi kịch bản 2 phát hiện:** với Iceberg streaming sink (bản trước), batch đã commit được chạy lại trong một ứng dụng Spark mới ghi file trùng tên và ghi đè file đã commit (kích thước file trên MinIO đổi, ví dụ 6449 → 6458 byte), làm Bronze không đọc được nữa (`EOFException`), kéo theo Silver lỗi. Lần chạy 5/5 trước đó pass chỉ vì file ghi lại tình cờ cùng kích thước. Bản này dùng `foreachBatch` + append các message chưa có (mục Bronze ở trên).
 
 **Khi MinIO mất giữa chừng:** service `spark-streaming` có thể treo trong retry thay vì thoát (lần thử pause MinIO *trước* khi khởi động thì job lỗi sau khoảng 190 giây). Test chỉ chứng minh **phục hồi sau khi kill và chạy lại**, không chứng minh service tự phục hồi: khi MinIO trở lại mà log không còn `[progress]`, chạy `docker compose restart spark-streaming`. Dữ liệu không mất.
+
+### STR-12 acceptance trên main tích hợp (2026-12-10)
+
+Các kết quả 25/11 ở trên là historical evidence. Candidate STR-12 giữ implementation
+đã merge và bổ sung genuine post-commit SIGKILL cho status/information, runtime
+four-query restart, checkpoint identity/source offsets, downtime events và oracle
+so toàn bộ business content. Bronze giữ source occurrences khác offset; Silver
+dedup observation keys. Không suy ra global exactly-once hoặc cross-sink atomicity.
+
+[Handover và current execution evidence](../docs/str12-handover.md) phân biệt local
+acceptance, historical nightly incidents và hosted candidate verification PENDING.

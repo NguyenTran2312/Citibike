@@ -1,0 +1,85 @@
+{
+  "archived_original_evidence_files": 73,
+  "controls": {
+    "checkpoint_controls": 24,
+    "lineage_controls": 8,
+    "noop_controls": 4,
+    "original_negative_controls": 14,
+    "positive_captures": 12,
+    "reviewer_bronze_controls": 10
+  },
+  "executions": {
+    "offline": {
+      "child_exit_code": 0,
+      "ended_utc": "2026-12-11T08:37:53.614627+00:00",
+      "source_changes": [],
+      "started_utc": "2026-12-11T08:37:45.937776+00:00",
+      "status": "PASS",
+      "wall_clock_seconds": 7.676851
+    },
+    "provisioning": {
+      "child_exit_code": 0,
+      "ended_utc": "2026-12-11T08:33:56.111219+00:00",
+      "source_changes": [],
+      "started_utc": "2026-12-11T08:32:38.199304+00:00",
+      "status": "PASS",
+      "wall_clock_seconds": 77.911915
+    },
+    "real-stack": {
+      "child_exit_code": 0,
+      "ended_utc": "2026-12-11T09:03:51.175150+00:00",
+      "source_changes": [],
+      "started_utc": "2026-12-11T08:34:27.104419+00:00",
+      "status": "PASS",
+      "wall_clock_seconds": 1764.070731
+    },
+    "static": {
+      "child_exit_code": 0,
+      "ended_utc": "2026-12-11T08:38:35.700128+00:00",
+      "source_changes": [],
+      "started_utc": "2026-12-11T08:38:23.240997+00:00",
+      "status": "PASS",
+      "wall_clock_seconds": 12.459131
+    },
+    "unit": {
+      "child_exit_code": 0,
+      "ended_utc": "2026-12-11T08:32:15.799926+00:00",
+      "source_changes": [],
+      "started_utc": "2026-12-11T08:31:56.284869+00:00",
+      "status": "PASS",
+      "wall_clock_seconds": 19.515057
+    }
+  },
+  "final_curation_validation": "PASS",
+  "fresh_acceptance": {
+    "errors": 0,
+    "failures": 0,
+    "run": 2,
+    "runner_seconds": 1763.364,
+    "skipped": 0,
+    "success": true,
+    "valid": true
+  },
+  "fresh_total_unittest": 207,
+  "fresh_unit": {
+    "errors": 0,
+    "failures": 0,
+    "run": 205,
+    "runner_seconds": 12.435,
+    "skipped": 0,
+    "success": true,
+    "valid": true
+  },
+  "historical_evidence_unmodified": true,
+  "historical_not_rerun": {
+    "legacy_real_stack_recovery": 7,
+    "postgres_recovery": 5,
+    "streaming_spark_contract": 58
+  },
+  "hosted_ci": "PENDING",
+  "independent_review": "focused-review.json",
+  "official_completion": false,
+  "original_evidence_set": 149,
+  "retained_original_evidence_files": 76,
+  "verdict": "INDEPENDENT_GO_FOR_COMMIT_AND_PR"
+}

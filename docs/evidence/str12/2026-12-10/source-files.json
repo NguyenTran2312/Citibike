@@ -1,0 +1,53 @@
+{
+  "files": [
+    {
+      "bytes": 3016,
+      "path": ".github/workflows/str12.yml",
+      "purpose": "Isolated hosted recovery, no-skips gate and retained evidence",
+      "sha256": "af7933f428fdff07b8320227cf4899da170da83e065f717016302b4bf8f5c579"
+    },
+    {
+      "bytes": 6631,
+      "path": "tests/integration/str12_helper.py",
+      "purpose": "Read-only sink/snapshot/checkpoint captures",
+      "sha256": "6e614e692dcf3d1e631ee58c7a1e043de904acdf36e0a01c472798d5a283104b"
+    },
+    {
+      "bytes": 2274,
+      "path": "tests/integration/str12_fault_driver.py",
+      "purpose": "Genuine post-Iceberg-commit SIGKILL, no production hooks",
+      "sha256": "dca0a08fcad1ab9854517f0c76be5ef8345800d8be7b603f17fffe74b11113e2"
+    },
+    {
+      "bytes": 4193,
+      "path": "tests/integration/str12_oracle.py",
+      "purpose": "Independent full-content and source-occurrence reconciliation",
+      "sha256": "7921701c77429c5a75fec996a5598731aa87834282ea8f0d7b7f19aac3efe1a1"
+    },
+    {
+      "bytes": 16633,
+      "path": "tests/integration/test_str12_acceptance.py",
+      "purpose": "Both-feed post-commit replay and four-query downtime recovery",
+      "sha256": "4a6a4fc023b442354483457fe299e0fbdef9018ba301afd9072043167c6b7afc"
+    },
+    {
+      "bytes": 22928,
+      "path": "tests/integration/test_spark_recovery.py",
+      "purpose": "Keep existing scenarios; configurable log retention only",
+      "sha256": "3c405dccc446913618a922f5958a09e4170e54c69e43155559fc0bc0b117689b"
+    },
+    {
+      "bytes": 13766,
+      "path": "tests/integration/test_latest_state_recovery.py",
+      "purpose": "Reproduced IPv4 probe/FK cleanup fixes; run-scoped isolation",
+      "sha256": "2753c859aef8cdde5c1ac35317b911544b399b2c4c5a286c4053db9a2f49abc5"
+    },
+    {
+      "bytes": 4148,
+      "path": "tests/unit/test_str12_oracle.py",
+      "purpose": "Seven oracle tests including negative controls",
+      "sha256": "a890f67db51c8e877ebfd1fef4b4e3463ffc013b73a2b7baae4810aa2df9ad52"
+    }
+  ],
+  "hash_basis": "exact LF candidate bytes"
+}

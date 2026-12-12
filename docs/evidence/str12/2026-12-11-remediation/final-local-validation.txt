@@ -1,0 +1,171 @@
+COMMAND ["/tmp/citibike-str12-venv/bin/python", "-B", "/mnt/d/Citibike/str12-finalization-20261211/offline_after_curation.py"]
+test_changed_nested_content_with_equal_count_is_rejected (tests.unit.test_str12_oracle.StreamingOracleTest.test_changed_nested_content_with_equal_count_is_rejected) ... ok
+test_complete_information_row_is_independently_specified (tests.unit.test_str12_oracle.StreamingOracleTest.test_complete_information_row_is_independently_specified) ... ok
+test_duplicate_business_row_is_rejected (tests.unit.test_str12_oracle.StreamingOracleTest.test_duplicate_business_row_is_rejected) ... ok
+test_equal_count_duplicate_replacing_offset_is_rejected (tests.unit.test_str12_oracle.StreamingOracleTest.test_equal_count_duplicate_replacing_offset_is_rejected) ... ok
+test_information_fields_and_invalid_occurrences_are_accounted (tests.unit.test_str12_oracle.StreamingOracleTest.test_information_fields_and_invalid_occurrences_are_accounted) ... ok
+test_malformed_materialized_clock_is_rejected (tests.unit.test_str12_oracle.StreamingOracleTest.test_malformed_materialized_clock_is_rejected) ... ok
+test_missing_record_is_rejected (tests.unit.test_str12_oracle.StreamingOracleTest.test_missing_record_is_rejected) ... ok
+test_valid_repeated_source_is_two_bronze_one_silver (tests.unit.test_str12_oracle.StreamingOracleTest.test_valid_repeated_source_is_two_bronze_one_silver) ... ok
+test_wrong_source_lineage_or_clock_is_rejected (tests.unit.test_str12_oracle.StreamingOracleTest.test_wrong_source_lineage_or_clock_is_rejected) ... ok
+test_archived_completed_replays_are_accepted (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_archived_completed_replays_are_accepted) ... ok
+test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) ... ok
+test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) ... ok
+test_invalid_diagnostics_are_required_without_exact_phrase_matching (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_invalid_diagnostics_are_required_without_exact_phrase_matching) ... ok
+test_noop_information_bronze_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_information_bronze_is_rejected) ... ok
+test_noop_information_silver_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_information_silver_is_rejected) ... ok
+test_noop_status_bronze_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_status_bronze_is_rejected) ... ok
+test_noop_status_silver_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_status_silver_is_rejected) ... ok
+test_replay_batch_id_is_derived_instead_of_assumed_zero (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_replay_batch_id_is_derived_instead_of_assumed_zero) ... ok
+test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) ... ok
+test_added_removed_or_modified_source_is_detected (tests.unit.test_str12_run.ProvenanceRunnerTest.test_added_removed_or_modified_source_is_detected) ... ok
+test_skipped_or_failed_runs_are_rejected (tests.unit.test_str12_run.ProvenanceRunnerTest.test_skipped_or_failed_runs_are_rejected) ... ok
+test_success_requires_nonempty_completed_suite (tests.unit.test_str12_run.ProvenanceRunnerTest.test_success_requires_nonempty_completed_suite) ... ok
+test_unchanged_source_is_accepted (tests.unit.test_str12_run.ProvenanceRunnerTest.test_unchanged_source_is_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 5.576s
+
+OK
+CONTROLS {'original_bronze': 10, 'original_negative': 14, 'lineage': 8, 'original_noop': 4, 'checkpoint': 24}
+POSITIVES 12 12
+FRESH_TRANSITIONS [
+  {
+    "case": "status-bronze",
+    "transition": {
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/status",
+      "query_id": "9f413f28-f69f-4072-a149-bd85401568e1",
+      "batch_id": 0,
+      "source_boundary": [
+        {
+          "gbfs.status.str12test.4b8d89b86386": {
+            "2": 1,
+            "1": 1,
+            "0": 1
+          }
+        }
+      ],
+      "commit_marker_present": true,
+      "pending_after": false,
+      "status": "PASS"
+    },
+    "exit": 137,
+    "rows": [
+      3,
+      3
+    ],
+    "snapshots": [
+      1,
+      1
+    ]
+  },
+  {
+    "case": "status-silver",
+    "transition": {
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_status",
+      "query_id": "fa2fc917-4e5e-462e-9fb5-692555d578b0",
+      "batch_id": 0,
+      "source_boundary": [
+        {
+          "version": 1,
+          "snapshot_id": 90183686336373454,
+          "position": 1,
+          "scan_all_files": false
+        }
+      ],
+      "commit_marker_present": true,
+      "pending_after": false,
+      "status": "PASS"
+    },
+    "exit": 137,
+    "rows": [
+      3,
+      3
+    ],
+    "snapshots": [
+      1,
+      2
+    ]
+  },
+  {
+    "case": "information-bronze",
+    "transition": {
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/information",
+      "query_id": "dd7e610b-0d6c-4f07-8f35-1515ab267836",
+      "batch_id": 0,
+      "source_boundary": [
+        {
+          "gbfs.information.str12test.4b8d89b86386": {
+            "2": 1,
+            "1": 1,
+            "0": 1
+          }
+        }
+      ],
+      "commit_marker_present": true,
+      "pending_after": false,
+      "status": "PASS"
+    },
+    "exit": 137,
+    "rows": [
+      3,
+      3
+    ],
+    "snapshots": [
+      1,
+      1
+    ]
+  },
+  {
+    "case": "information-silver",
+    "transition": {
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information",
+      "query_id": "8143d82c-b927-42b8-a65a-6076657bac46",
+      "batch_id": 0,
+      "source_boundary": [
+        {
+          "version": 1,
+          "snapshot_id": 7014281510639191502,
+          "position": 1,
+          "scan_all_files": false
+        }
+      ],
+      "commit_marker_present": true,
+      "pending_after": false,
+      "status": "PASS"
+    },
+    "exit": 137,
+    "rows": [
+      3,
+      3
+    ],
+    "snapshots": [
+      1,
+      2
+    ]
+  }
+]
+COMMAND ["/tmp/citibike-str12-venv/bin/ruff", "check", "--no-cache", "--select", "E9,F63,F7,F82", "."]
+All checks passed!
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/infra/iceberg/init_namespaces.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/infra/kafka/init_topics.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/infra/minio/init_buckets.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/bat_bronze_e2e.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/bat_silver_e2e.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/latest_state_reconcile.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str07_checkpoint_restart.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str08_bronze.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str09_silver.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str10_silver_information.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str_trino_read.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/streaming_core_gate.sh"]
+COMMAND ["bash", "-n", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/smoke/infra_smoke.sh"]
+COMMAND ["docker", "compose", "--profile", "*", "config", "-q"]
+COMMAND ["docker", "run", "--rm", "--network", "none", "-v", "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike:/repo:ro", "-w", "/repo", "rhysd/actionlint:1.7.7", "-shellcheck=", ".github/workflows/str12.yml"]
+COMMAND ["/mnt/c/Program Files/Git/cmd/git.exe", "-c", "safe.directory=C:/Users/ADMIN/.codex/worktrees/str12/Citibike", "-C", "C:/Users/ADMIN/.codex/worktrees/str12/Citibike", "diff", "--check"]
+warning: in the working copy of 'streaming/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/integration/str12_helper.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/integration/test_latest_state_recovery.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/integration/test_spark_recovery.py', LF will be replaced by CRLF the next time Git touches it
+FINAL_VALIDATION {"status": "PASS", "started_utc": "2026-12-11T09:53:20.233955+00:00", "ended_utc": "2026-12-11T09:53:52.695251+00:00", "actual_wall_seconds": 32.461296, "monotonic_seconds": 32.464229618999525, "head": "007f060ccc18398e62fb5ed1e0bbf13a86b6638b", "branch": "test/str-12-streaming-recovery", "checks": {"unchanged_fixture_paths": 17, "archive_integrity": "PASS: 166 original candidate members; both raw archives unchanged", "manifest_2026-12-10": 27, "manifest_2026-12-11-remediation": 53, "local_document_links": 52, "unit": {"passed": 23, "failures": 0, "errors": 0, "skipped": 0}, "negative_controls": 60, "positive_original": 12, "positive_fresh": 12, "genuine_transitions_inspected": 4, "ruff": "PASS", "python38_files": 48, "shell_files": 13, "compose": "PASS", "actionlint": "PASS (ShellCheck disabled, matching independent check)", "whitespace": "PASS", "recovery_tests_collected": 9, "skip_guard": "PASS", "credential_generated_artifact_scan": {"files": 99, "findings": []}}, "executable_unchanged": true, "real_stack_rerun": false, "hosted_ci": "PENDING", "exit_code": 0, "note": "Finalization23 unit tests overlap accepted205; controls/recorded captures are not added to207 fresh tests."}

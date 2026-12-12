@@ -35,6 +35,9 @@ from confluent_kafka.admin import AdminClient
 from tests.integration.crash_helper import crash_process
 
 KAFKA = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
+# Compose publishes its external listener on IPv4 loopback only. Metadata still
+# advertises localhost: constrain every probe client, not just its bootstrap IP.
+KAFKA_OPTIONS = {"bootstrap.servers": KAFKA, "broker.address.family": "v4"}
 STATUS_TOPIC = os.getenv("GBFS_STATUS_TOPIC", "gbfs.station_status")
 INVALID_TOPIC = os.getenv("GBFS_INVALID_TOPIC", "gbfs.invalid")
 GROUP_ID = os.getenv("KAFKA_GROUP_ID", "citibike-postgres-latest")
@@ -83,7 +86,7 @@ def kill_consumer_process():
 def partition_owners(partition=None):
     """member_id của các member trong group đang được giao `partition`
     (None: bất kỳ partition nào của STATUS_TOPIC)."""
-    admin = AdminClient({"bootstrap.servers": KAFKA})
+    admin = AdminClient(KAFKA_OPTIONS)
     [group] = admin.describe_consumer_groups([GROUP_ID]).values()
     description = group.result(timeout=10)
     return {
@@ -97,10 +100,12 @@ def partition_owners(partition=None):
 class LatestStateRecoveryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not os.getenv("COMPOSE_PROJECT_NAME", "").endswith("-itest"):
+            raise RuntimeError("recovery faults require an isolated *-itest Compose project")
         cls.prefix = f"itest-{uuid.uuid4().hex[:8]}-"
         cls.base_time = datetime.now(timezone.utc).replace(microsecond=0)
         cls.producer = Producer({
-            "bootstrap.servers": KAFKA,
+            **KAFKA_OPTIONS,
             "enable.idempotence": True,
             "acks": "all",
         })
@@ -112,8 +117,19 @@ class LatestStateRecoveryTest(unittest.TestCase):
         while True:
             try:
                 with psycopg.connect(**PG) as connection:
+                    # The independent STALE worker also locks parent rows before
+                    # touching active_alerts. Use that order, then remove only this
+                    # run's child alert rows before their referenced parents.
+                    pattern = cls.prefix + "%"
                     connection.execute(
-                        "DELETE FROM station_status_latest WHERE station_id LIKE 'itest-%'"
+                        "SELECT station_id FROM station_status_latest "
+                        "WHERE station_id LIKE %s ORDER BY station_id FOR UPDATE", (pattern,)
+                    ).fetchall()
+                    connection.execute(
+                        "DELETE FROM active_alerts WHERE station_id LIKE %s", (pattern,)
+                    )
+                    connection.execute(
+                        "DELETE FROM station_status_latest WHERE station_id LIKE %s", (pattern,)
                     )
                 return
             except psycopg.OperationalError:
@@ -160,7 +176,7 @@ class LatestStateRecoveryTest(unittest.TestCase):
 
     def committed(self, partition):
         reader = Consumer({
-            "bootstrap.servers": KAFKA,
+            **KAFKA_OPTIONS,
             "group.id": GROUP_ID,
             "enable.auto.commit": False,
         })
@@ -265,7 +281,7 @@ class LatestStateRecoveryTest(unittest.TestCase):
     def test_5_bad_message_is_quarantined_and_consumer_keeps_going(self):
         self.assert_consumer_ready()
         reader = Consumer({
-            "bootstrap.servers": KAFKA,
+            **KAFKA_OPTIONS,
             "group.id": f"{self.prefix}invalid-reader",
             "enable.auto.commit": False,
         })

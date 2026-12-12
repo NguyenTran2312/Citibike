@@ -1,0 +1,80 @@
+{
+  "bronze_corruptions": [
+    {
+      "feed": "information",
+      "field": "station_id",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "information",
+      "field": "poll_id",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "information",
+      "field": "collected_at",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "information",
+      "field": "dq_error_type",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "information",
+      "field": "dq_error_message",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "status",
+      "field": "station_id",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "status",
+      "field": "poll_id",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "status",
+      "field": "collected_at",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "status",
+      "field": "dq_error_type",
+      "outcome": "ACCEPTED_CORRUPTION"
+    },
+    {
+      "feed": "status",
+      "field": "dq_error_message",
+      "outcome": "ACCEPTED_CORRUPTION"
+    }
+  ],
+  "noop_restart": {
+    "test_assertions": "PASS",
+    "noops_accepted": 4,
+    "cases": [
+      {
+        "feed": "status",
+        "layer": "bronze",
+        "accepted_uncommitted": true
+      },
+      {
+        "feed": "status",
+        "layer": "silver",
+        "accepted_uncommitted": true
+      },
+      {
+        "feed": "information",
+        "layer": "bronze",
+        "accepted_uncommitted": true
+      },
+      {
+        "feed": "information",
+        "layer": "silver",
+        "accepted_uncommitted": true
+      }
+    ]
+  }
+}

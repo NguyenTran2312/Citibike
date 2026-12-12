@@ -1,0 +1,56 @@
+{
+  "child_exit_code": 0,
+  "clock_difference_seconds": -0.24213250300067557,
+  "command": [
+    "/tmp/citibike-str12-venv/bin/python",
+    "-u",
+    "-m",
+    "unittest",
+    "tests.integration.test_str12_acceptance",
+    "-v"
+  ],
+  "compose_project": "citibike-str12-remediation-20261211-itest",
+  "cwd": "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike",
+  "ended_utc": "2026-12-11T09:03:51.175150+00:00",
+  "git_head_unchanged": true,
+  "git_status_unchanged": true,
+  "github": {
+    "GITHUB_EVENT_NAME": null,
+    "GITHUB_HEAD_REF": null,
+    "GITHUB_REF": null,
+    "GITHUB_RUN_ID": null,
+    "GITHUB_SHA": null
+  },
+  "monotonic_seconds": 1764.3128635030007,
+  "requires_unittest": true,
+  "runner_command": [
+    "/tmp/citibike-str12-venv/bin/python",
+    "tests/integration/str12_run.py",
+    "--output",
+    "/mnt/d/Citibike/str12-remediation-20261211/raw/provenance-real-stack",
+    "--timeout-seconds",
+    "2400",
+    "--",
+    "/tmp/citibike-str12-venv/bin/python",
+    "-u",
+    "-m",
+    "unittest",
+    "tests.integration.test_str12_acceptance",
+    "-v"
+  ],
+  "source_changes": [],
+  "started_utc": "2026-12-11T08:34:27.104419+00:00",
+  "status": "PASS",
+  "tests": {
+    "errors": 0,
+    "failures": 0,
+    "run": 2,
+    "runner_seconds": 1763.364,
+    "skipped": 0,
+    "success": true,
+    "valid": true
+  },
+  "timed_out": false,
+  "timeout_seconds": 2400,
+  "wall_clock_seconds": 1764.070731
+}

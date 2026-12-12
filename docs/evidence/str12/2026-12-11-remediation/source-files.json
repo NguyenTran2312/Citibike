@@ -1,0 +1,87 @@
+[
+  {
+    "bytes": 3015,
+    "path": ".github/workflows/str12.yml",
+    "sha256": "c9c6b211ddd9b360c6c28438c18821e5d8413375f13af44409e9fcbdedfb3ee1"
+  },
+  {
+    "bytes": 3919,
+    "path": "docs/str12-acceptance-matrix.md",
+    "sha256": "2eaa6d7579678d22cbaa0fb22661c7d5efbd2a7e59750e86e5f096757f2288a2"
+  },
+  {
+    "bytes": 16556,
+    "path": "docs/str12-handover.md",
+    "sha256": "75f7772ec78ee158fc69fcd969de0fbd86f63b5ba79297169281fe00a9fa518d"
+  },
+  {
+    "bytes": 6615,
+    "path": "docs/str12-pr-draft.md",
+    "sha256": "213356d5f1dfd28a52bc9503f5245d6175672643d2a68991fe4d91aab8460644"
+  },
+  {
+    "bytes": 38997,
+    "path": "streaming/README.md",
+    "sha256": "53cad95b927f089687487865f82e7f2ddf15bcf6dc9193cb44785a201e79d111"
+  },
+  {
+    "bytes": 14662,
+    "path": "tests/README.md",
+    "sha256": "8d66ba005e74953e64cb8bdb294f08f72ad708c736f07978e1c22ad561eb3b4f"
+  },
+  {
+    "bytes": 2274,
+    "path": "tests/integration/str12_fault_driver.py",
+    "sha256": "dca0a08fcad1ab9854517f0c76be5ef8345800d8be7b603f17fffe74b11113e2"
+  },
+  {
+    "bytes": 6838,
+    "path": "tests/integration/str12_helper.py",
+    "sha256": "5d6ecabd8d5f9a9b2bb25e9083f8fa1761b68fa4ee70c625e3d6fa39e995d85b"
+  },
+  {
+    "bytes": 9451,
+    "path": "tests/integration/str12_oracle.py",
+    "sha256": "0c6e4858165ef07c303a3790883ebc0bef8bfef6992a6cae6c0ff563a6b39394"
+  },
+  {
+    "bytes": 2735,
+    "path": "tests/integration/str12_replay.py",
+    "sha256": "372b2d9073a44363cd475838edbfd3d036130a49dab1b470a2d796a969ba90ca"
+  },
+  {
+    "bytes": 8217,
+    "path": "tests/integration/str12_run.py",
+    "sha256": "089e85839a0af0dd58200c8a3cd3f26d9c3016588aee0b3a394b56de46a3aad5"
+  },
+  {
+    "bytes": 13766,
+    "path": "tests/integration/test_latest_state_recovery.py",
+    "sha256": "2753c859aef8cdde5c1ac35317b911544b399b2c4c5a286c4053db9a2f49abc5"
+  },
+  {
+    "bytes": 22928,
+    "path": "tests/integration/test_spark_recovery.py",
+    "sha256": "3c405dccc446913618a922f5958a09e4170e54c69e43155559fc0bc0b117689b"
+  },
+  {
+    "bytes": 18338,
+    "path": "tests/integration/test_str12_acceptance.py",
+    "sha256": "c0fc384563f13804056dc080b3acd4fcce217b60f52c398a8df5dfa8eb3692eb"
+  },
+  {
+    "bytes": 6326,
+    "path": "tests/unit/test_str12_oracle.py",
+    "sha256": "65d7be9acfefe0ee06ccd40cba10c93d58642a4ecdb66f976cf17733eb718d4f"
+  },
+  {
+    "bytes": 9834,
+    "path": "tests/unit/test_str12_review_regressions.py",
+    "sha256": "c80eecf8ef8a181c5feafec1207e7cf52c8590cedddd9e8a7d1481ce74caacdb"
+  },
+  {
+    "bytes": 1096,
+    "path": "tests/unit/test_str12_run.py",
+    "sha256": "e8ef1a5b4b454d1dda1ae4765aa6bfd9506816ca12a87cec4c1e549d266c5928"
+  }
+]

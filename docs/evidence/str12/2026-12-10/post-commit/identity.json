@@ -1,0 +1,19 @@
+{
+  "checkpoint_root": "s3a://checkpoints/str12-acceptance-e1b547981b85",
+  "fixture_time": "2026-11-20T12:00:00Z",
+  "run": "e1b547981b85",
+  "tables": {
+    "information": {
+      "bronze": "lakehouse.bronze.gbfs_information_str12test_e1b547981b85",
+      "silver": "lakehouse.silver.gbfs_information_str12test_e1b547981b85"
+    },
+    "status": {
+      "bronze": "lakehouse.bronze.gbfs_status_str12test_e1b547981b85",
+      "silver": "lakehouse.silver.gbfs_status_str12test_e1b547981b85"
+    }
+  },
+  "topics": {
+    "information": "gbfs.information.str12test.e1b547981b85",
+    "status": "gbfs.status.str12test.e1b547981b85"
+  }
+}

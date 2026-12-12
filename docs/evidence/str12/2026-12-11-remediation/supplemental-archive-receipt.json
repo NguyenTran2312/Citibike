@@ -1,0 +1,36 @@
+{
+  "archive_only_files": 73,
+  "bytes": 463280,
+  "original_candidate_files": 166,
+  "original_evidence_files": 149,
+  "original_raw_archives": [
+    {
+      "bytes": 1137439,
+      "path": "D:/Citibike/str12-session/archive/str12-raw-2026-12-10.zip",
+      "readability": "PASS",
+      "sha256": "c4755b2b82748e67490f4091d6414bfcab23b7a794f162fde6bbec2250070c22"
+    },
+    {
+      "bytes": 501984,
+      "path": "D:/Citibike/str12-remediation-20261211/archive/str12-remediation-raw-20261211.zip",
+      "readability": "PASS",
+      "sha256": "692e9fed78f4d2cd18e77eff63dae601a452de9e3726cad50e1f1ed6866fc217"
+    }
+  ],
+  "path": "D:/Citibike/str12-finalization-20261211/archive/str12-finalization-original-candidate-20261211.zip",
+  "readability": "PASS",
+  "required_supplemental_files": [
+    "docs/evidence/str12/2026-12-10/acceptance-recovery.txt",
+    "docs/evidence/str12/2026-12-10/environment.json",
+    "docs/evidence/str12/2026-12-10/final-unit.txt",
+    "docs/evidence/str12/2026-12-10/four-query/completed-recovery-stop.txt",
+    "docs/evidence/str12/2026-12-10/four-query/crash.txt",
+    "docs/evidence/str12/2026-12-10/post-commit/driver-faults.json",
+    "docs/evidence/str12/2026-12-10/static.json",
+    "docs/evidence/str12/2026-12-11-remediation/four-query/checkpoint-summary.json",
+    "docs/evidence/str12/2026-12-11-remediation/four-query/completed-recovery-stop.txt",
+    "docs/evidence/str12/2026-12-11-remediation/integrity-check.json"
+  ],
+  "sealed_utc": "2026-12-11T09:35:22.708380+00:00",
+  "sha256": "f59fb9d64fe825b02917c3ce486e6fdad4870e7e3adf6484ce10ff75a8112972"
+}

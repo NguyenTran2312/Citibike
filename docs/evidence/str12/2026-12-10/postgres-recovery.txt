@@ -1,0 +1,12 @@
+test_1_older_message_arriving_later_does_not_overwrite_newer_state (tests.integration.test_latest_state_recovery.LatestStateRecoveryTest.test_1_older_message_arriving_later_does_not_overwrite_newer_state) ... ok
+test_2_duplicate_replay_does_not_rewrite_the_row (tests.integration.test_latest_state_recovery.LatestStateRecoveryTest.test_2_duplicate_replay_does_not_rewrite_the_row) ... ok
+test_3_postgres_outage_holds_the_offset_then_consumer_recovers (tests.integration.test_latest_state_recovery.LatestStateRecoveryTest.test_3_postgres_outage_holds_the_offset_then_consumer_recovers) ... ok
+test_4_crashed_consumer_resumes_from_the_committed_offset (tests.integration.test_latest_state_recovery.LatestStateRecoveryTest.test_4_crashed_consumer_resumes_from_the_committed_offset) ... 
+[crash] container=59126712d9d4 targets=[7] kill_exit=0 before=ContainerState(status='running', exit_code=0, restart_count=15, started_at='2026-12-10T13:43:52.866419618Z', finished_at='2026-12-10T13:43:51.943656818Z') after=ContainerState(status='restarting', exit_code=137, restart_count=16, started_at='2026-12-10T13:43:52.866419618Z', finished_at='2026-12-10T13:43:57.698332374Z')
+ok
+test_5_bad_message_is_quarantined_and_consumer_keeps_going (tests.integration.test_latest_state_recovery.LatestStateRecoveryTest.test_5_bad_message_is_quarantined_and_consumer_keeps_going) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 82.442s
+
+OK
