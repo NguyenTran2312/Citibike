@@ -1,0 +1,44 @@
+# AIR-01 launcher experiments (tests/integration/air01_launcher_e2e.sh), on top of
+# docker-compose.yml, infra/airflow/compose.launcher.yml and tests/integration/bat-fixture.compose.yml.
+# Isolated project only (COMPOSE_PROJECT_NAME ending in -itest): probe services, the test DAGs
+# in place of infra/airflow/dags, and the launcher pointed at this project with test jobs enabled.
+services:
+  air01-probe:
+    image: citibike/python:local
+    pull_policy: never
+    profiles: [tools]
+    init: true
+    networks: [citibike]
+    working_dir: /app
+    volumes: ['./tests:/app/tests:ro']
+    command: [python, -I, /app/tests/integration/air01_probe.py]
+
+  air01-spark-probe:
+    image: citibike/spark:3.5.6-local
+    pull_policy: never
+    profiles: [tools]
+    user: '0:0'
+    init: true
+    hostname: air01-spark-probe
+    networks: [citibike]
+    volumes:
+      - ./infra/spark:/opt/spark/conf:ro
+      - ./tests:/opt/project/tests:ro
+      - spark-ivy:/root/.ivy2
+    entrypoint: [/opt/spark/bin/spark-submit]
+    command: [--master, 'spark://spark-master:7077', --deploy-mode, client, --conf, spark.driver.host=air01-spark-probe, --conf, spark.driver.bindAddress=0.0.0.0, /opt/project/tests/integration/air01_spark_probe.py]
+
+  airflow-scheduler:
+    environment:
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,tests/integration/bat-fixture.compose.yml,tests/integration/air01.compose.yml
+      CITIBIKE_ENABLE_TEST_JOBS: '1'
+      CITIBIKE_STOP_GRACE_SECONDS: '20'
+      # E9 (scheduler interruption): detect the lost task in 60 s instead of 300 s.
+      AIRFLOW__SCHEDULER__SCHEDULER_ZOMBIE_TASK_THRESHOLD: '60'
+      BAT_FIXTURE_DIR: ${BAT_FIXTURE_DIR:?BAT_FIXTURE_DIR must be set}
+    volumes:
+      - ./tests/integration/air01_dags:/opt/airflow/dags:ro
+
+  airflow-webserver:
+    volumes:
+      - ./tests/integration/air01_dags:/opt/airflow/dags:ro
