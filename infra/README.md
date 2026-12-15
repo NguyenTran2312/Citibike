@@ -131,7 +131,7 @@ docker compose down -v              # XÓA toàn bộ dữ liệu (MinIO, Kafka,
 - **MinIO** dùng bản build Bitnami legacy vì image `minio/minio` không còn tải được; phiên bản không đổi so với cấu hình ban đầu.
 - **Spark**: driver và executor dùng chung image [spark/Dockerfile](spark/Dockerfile), cùng `PYTHONPATH=/opt/project` và các mount `batch/`, `streaming/`, `tests/`. `spark.cores.max=1` để batch và streaming chia sẻ worker 2 core.
 - **Build image**: mỗi image chỉ do một service build (`spark-master` cho `citibike/spark`, `gbfs-poller`/các tool một lần cho `citibike/python`), các service khác dùng lại với `pull_policy: never`. Nếu nhiều service cùng build một tag, Compose gắn nhãn tên service vào image nên các bản build ghi đè nhau và mỗi lần `up -d --build` sẽ tạo lại container (làm đứt job streaming). Vì vậy các service profile `tools`/`pipeline` dùng image Spark cần stack mặc định đã được `up` ít nhất một lần.
-- **Airflow** (INF-09) chưa có DAG; bật bằng `docker compose --profile airflow up -d`. DAG đặt trong `infra/airflow/dags/`.
+- **Airflow** (INF-03) chưa có DAG Batch (AIR-02); bật bằng `docker compose --profile airflow up -d --build`. DAG đặt trong `infra/airflow/dags/`. Task chạy job qua launcher `infra/airflow/launcher/citibike_job.py` (`docker compose run --no-deps`); chỉ `airflow-scheduler` được mount Docker socket, cần `CITIBIKE_HOST_REPO` và `DOCKER_GID` trong `.env`. Thiết kế, bảo mật và quy tắc single writer: [docs/air01-job-launch.md](../docs/air01-job-launch.md).
 - **Grafana/dbt** (INF-06): datasource và profile đã có; dashboard JSON đặt trong `infra/grafana/dashboards/`.
 
 ## Tài liệu tham chiếu
