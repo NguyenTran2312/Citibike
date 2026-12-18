@@ -1,0 +1,139 @@
+project=citibike-air01-final-20261218-itest logs=/mnt/d/Citibike/air01-final-targeted-remediation-20261218/e2e
+[PASS] E1 stack up (exit 0, expected 0)
+[PASS] E1 airflow up (exit 0, expected 0)
+[PASS] G3 setup preserves shared development image IDs
+[PASS] E1 dag import (exit 0, expected 0)
+[PASS] E1 dag import: log contains 'No data found'
+[PASS] E1 dags listed (exit 0, expected 0)
+[PASS] E1 dags listed: log contains 'air01_probe'
+[PASS] E1 dags listed: log contains 'air01_probe_peer'
+[PASS] E1 dags listed: log contains 'air01_probe_airflow_timeout'
+[PASS] E1 dags listed: log contains 'air01_spark_probe'
+[PASS] E1 dags listed: log contains 'air01_silver_crash'
+[PASS] E1 dags listed: log contains 'air01_gate_check'
+[PASS] E1 dags listed: log contains 'air01_downloader_retry'
+[PASS] E1 dags listed: log contains 'air01_batch_chain'
+[PASS] E1 scheduler reaches the Docker daemon (exit 0, expected 0)
+[PASS] E1 scheduler sees the repository at its host path (exit 0, expected 0)
+[PASS] E1 webserver has no Docker socket (exit 0, expected 0)
+[PASS] E1 silver status before any run (EMPTY blocks) (exit 1, expected 1)
+[PASS] E1 silver status before any run (EMPTY blocks): log contains '"state": "EMPTY"'
+[PASS] E2 project outside the allowlist (exit 64, expected 64)
+[PASS] E2 Compose file outside the repository (exit 64, expected 64)
+[PASS] E5 month 2026-1 (accepted by the downloader) refused (exit 64, expected 64)
+[PASS] E5 month with shell text refused (exit 64, expected 64)
+[PASS] E5 unknown job refused (exit 64, expected 64)
+[PASS] E5 probe scenario outside the allowlist (exit 64, expected 64)
+[PASS] E5 Airflow refuses month 2026-1 at trigger (exit 1, expected nonzero)
+[PASS] E2/E5 no container created by refused requests
+[PASS] E5 no DAG run created for the refused month
+[PASS] E3 successful job (DAG run E3: success, expected success)
+[PASS] E3 task log: log contains 'AIR01_PROBE start scenario=exit0'
+[PASS] E3 task log: log contains 'AIR01_PROBE stderr line'
+[PASS] E3 task log: log contains 'CITIBIKE_RESULT {"classification": "SUCCEEDED"'
+[PASS] E3 xcom: log contains '^CITIBIKE_RESULT '
+[PASS] E4 job exit 1 fails the run (DAG run E4-1: failed, expected failed)
+[PASS] E4-1/probe is failed (expected failed)
+[PASS] E4-1 task log: log contains 'Command exited with return code 1'
+[PASS] E4 job exit 99 fails the run (DAG run E4-99: failed, expected failed)
+[PASS] E4-99/probe is failed (expected failed)
+[PASS] E4-99 task log: log contains 'Command exited with return code 99'
+[PASS] E4 job exit 137 fails the run (DAG run E4-137: failed, expected failed)
+[PASS] E4-137/probe is failed (expected failed)
+[PASS] E4-137 task log: log contains 'Command exited with return code 137'
+[PASS] E6a launcher deadline (DAG run E6a: failed, expected failed)
+[PASS] E6a launcher log: log contains 'deadline of 15s reached'
+[PASS] E6a launcher log: log contains '"classification": "TIMEOUT_STOPPED"'
+[PASS] E6a container stopped 15-45 s after start
+[PASS] E8 job ignoring SIGTERM is killed after the grace period (DAG run E8: failed, expected failed)
+[PASS] E8 launcher log: log contains 'AIR01_PROBE SIGTERM ignored'
+[PASS] E8 launcher log: log contains '"exit_code": 137'
+[PASS] E8 launcher log: log contains 'deadline of 15s reached'
+[PASS] E8 launcher log: log contains '"classification": "TIMEOUT_STOPPED"'
+[PASS] E8 launcher log: log contains '"launcher_exit": 67'
+[PASS] E8 SIGKILL follows SIGTERM after configured 20 s grace; stopped within 55 s
+[PASS] E8 underlying container is stopped
+[PASS] E6b Airflow execution_timeout (DAG run E6b: failed, expected failed)
+[PASS] E6b launcher log: log contains 'received signal 15'
+[PASS] E6b launcher log: log contains '"classification": "CANCELLED_STOPPED"'
+[PASS] E6b container stopped within 40 s timeout + grace
+[PASS] E6c Spark application registered
+[PASS] E6c run failed
+[PASS] E6c launcher log: log contains '"classification": "TIMEOUT_STOPPED"'
+[PASS] E6c launcher log: log contains 'Successfully stopped SparkContext'
+[PASS] E6c launcher log: log contains 'no Batch Spark application active'
+[PASS] E6c no Spark application left
+[PASS] E7 job running
+[PASS] E7 mark failed (exit 0, expected 0)
+[PASS] E7 container gone within 40 s of mark failed
+[PASS] E7 run failed
+[PASS] E7 launcher log: log contains 'received signal 15'
+[PASS] E7 launcher log: log contains '"classification": "CANCELLED_STOPPED"'
+[PASS] E10 manual run started (exit 0, expected 0)
+[PASS] E10 Airflow run refused while a manual writer runs (DAG run E10: failed, expected failed)
+[PASS] E10 task log: log contains '"classification": "BLOCKED"'
+[PASS] E10 task log: log contains 'air01-manual-writer service=air01-probe status=running'
+[PASS] E10 task log: log contains 'not started by Airflow'
+[PASS] E10 refused run created no container
+[PASS] E10 runs once the manual writer is gone (DAG run E10b: success, expected success)
+[PASS] E9 job running
+[PASS] E9 job container survives the scheduler (orphan)
+[PASS] E9 scheduler back (exit 0, expected 0)
+E9: run failed, task try 2, orphan running:
+[PASS] E9 retry task log: log contains 'stopping a container left by an earlier attempt of this task: citibike-air-probe-fcdb5b78a5-t1'
+[PASS] E9 reconcile removes exited Airflow containers (exit 0, expected 0)
+[PASS] E9 runs after the orphan is gone (DAG run E9c: success, expected success)
+[PASS] E11 first attempt fails, task up for retry (exit 0, expected 0)
+[PASS] E11 source back (exit 0, expected 0)
+[PASS] E11 run succeeds on the retry
+[PASS] E11 task needed exactly 2 tries
+[PASS] E11 try 1: log contains 'cannot list the tripdata bucket'
+[PASS] E11 try 2: log contains '"classification": "SUCCEEDED"'
+[PASS] E12a chain 2026-03 (DAG run E12a: success, expected success)
+[PASS] E12a spark_bronze: log contains 'TRIP_START_MONTH=2026-03'
+[PASS] E12a spark_bronze: log contains '\[2026-03\] Bronze replaced: 10 rows from 2 files'
+[PASS] E12a verify_silver_publication: log contains 'PASS: COMPLETE publication of the expected Silver run'
+[PASS] E12b chain 2026-11 (DAG run E12b: success, expected success)
+[PASS] E12b spark_bronze: log contains '\[2026-11\] Bronze replaced: 7 rows from 1 files'
+[PASS] E12b spark_silver: log contains '"silver_rows": 8, "conflict_records": 7, "conflict_ride_ids": 3'
+[PASS] E12b gate: log contains 'PASS: COMPLETE publication of the expected Silver run'
+[PASS] E16 quality capture after E12b (exit 0, expected 0)
+[PASS] E16 same-input rerun 2026-11 (DAG run E16: success, expected success)
+[PASS] E16 quality capture after the rerun (exit 0, expected 0)
+[PASS] E16 business content unchanged (exit 0, expected 0)
+[PASS] E16 rerun published a new Silver run id
+E17 after 20 s: E17a running, E17b queued
+[PASS] E17 second run queued while the first runs
+[PASS] E17a succeeds
+[PASS] E17b succeeds
+[PASS] E17 runs did not overlap
+[PASS] E19 two DAGs at once: one job ran, the other was BLOCKED (never both at once)
+[PASS] E13 Silver killed between its two commits (DAG run E13: failed, expected failed)
+[PASS] E13 crash: log contains 'killing the driver before the silver.trips commit'
+[PASS] E13 gate rejects PARTIAL (DAG run E13g: failed, expected failed)
+[PASS] E13 gate: log contains 'REJECTED: publication state is PARTIAL'
+[PASS] E13 chain rerun recovers COMPLETE (DAG run E13r: success, expected success)
+[PASS] E14 gate rejects UNKNOWN (DAG run E14: failed, expected failed)
+[PASS] E14 gate: log contains 'REJECTED: publication state is UNKNOWN'
+[PASS] E14 catalog back (exit 0, expected 0)
+[PASS] E14 gate passes again for the same run (DAG run E14b: success, expected success)
+[PASS] E15a gate rejects an older run's publication (DAG run E15a: failed, expected failed)
+[PASS] E15a gate: log contains 'stale or foreign publication'
+[PASS] E15 November re-staged upstream (DAG run E15d: success, expected success)
+[PASS] E15d download: log contains 'upstream ETag changed'
+[PASS] E15b/E18 chain with a failing Silver is a failed run (DAG run E15b: failed, expected failed)
+[PASS] E15b spark_silver: log contains 'FAILED before publishing; both Silver tables unchanged'
+[PASS] E15b/verify_silver_publication is upstream_failed (expected upstream_failed)
+[PASS] E15b/pipeline_summary is failed (expected failed)
+[PASS] E15b summary: log contains 'pipeline not successful'
+[PASS] E15 the older COMPLETE publication is still in place (DAG run E15c: success, expected success)
+[PASS] E15 chain for the re-staged month recovers (DAG run E15r: success, expected success)
+[PASS] G1 no two Batch job containers ever ran at once
+[PASS] G2 spark-master never recreated or restarted
+[PASS] G3 job images never rebuilt
+[PASS] G3 entire run preserves shared development image IDs
+[PASS] G4 every launch used --no-deps
+[PASS] G5 every job container was created in citibike-air01-final-20261218-itest
+[PASS] G6 no Batch job container left running
+[PASS] G7 no Batch Spark application left
+AIR-01 e2e: 135 passed, 0 failed (logs: /mnt/d/Citibike/air01-final-targeted-remediation-20261218/e2e)

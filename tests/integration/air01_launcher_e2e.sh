@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# AIR-01 (INF-03): Airflow job launcher experiments E1-E18 on an isolated Compose project.
+# AIR-01 (INF-03): Airflow job launcher experiments E1-E19 on an isolated Compose project.
 # Design and acceptance criteria: docs/air01-job-launch.md.
 #
 #   COMPOSE_PROJECT_NAME=citibike-air01-itest bash tests/integration/air01_launcher_e2e.sh
@@ -11,7 +11,7 @@
 #   BAT_FIXTURE_DIR=. docker compose -p citibike-air01-itest -f docker-compose.yml \
 #     -f infra/airflow/compose.launcher.yml -f tests/integration/bat-fixture.compose.yml \
 #     -f tests/integration/air01.compose.yml --profile tools --profile airflow down -v
-# Needs the images citibike/python:local and citibike/spark:3.5.6-local (infra/README.md) and
+# Requires prepared shared local images (read-only sources). Uses project-specific image tags and
 # Internet on the first run (Airflow image build, Spark jars).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -23,6 +23,10 @@ case "${COMPOSE_PROJECT_NAME:-}" in
   *) echo "refusing to run: set COMPOSE_PROJECT_NAME to a name ending in -itest (e.g. citibike-air01-itest)"; exit 2 ;;
 esac
 P=$COMPOSE_PROJECT_NAME
+# All Compose consumers, including nested scheduler launches, use this project's tags.
+export AIR01_PYTHON_IMAGE="$P/python:air01"
+export AIR01_SPARK_IMAGE="$P/spark:air01"
+export AIR01_AIRFLOW_IMAGE="$P/airflow:air01"
 export MINIO_API_PORT=${MINIO_API_PORT:-59000} MINIO_CONSOLE_PORT=${MINIO_CONSOLE_PORT:-59001}
 export ICEBERG_REST_PORT=${ICEBERG_REST_PORT:-58181} TRINO_PORT=${TRINO_PORT:-58080}
 export SPARK_UI_PORT=${SPARK_UI_PORT:-58081} SPARK_WORKER_UI_PORT=${SPARK_WORKER_UI_PORT:-58082}
@@ -135,18 +139,27 @@ EVENTS_PID=$!
 docker events --filter label=org.citibike.job --filter event=create --format '{{json .}}' > "$LOG_DIR/job-creates-all-projects.jsonl" &
 CREATES_PID=$!
 trap 'kill $EVENTS_PID $CREATES_PID 2>/dev/null' EXIT
-image_ids() { docker image inspect --format '{{.Id}}' citibike/python:local citibike/spark:3.5.6-local; }
-image_ids > "$LOG_DIR/images-before.txt"
+shared_image_ids() { docker image inspect --format '{{.Id}}' citibike/python:local citibike/spark:3.5.6-local citibike/airflow:2.10.5-local; }
+image_ids() { docker image inspect --format '{{.Id}}' "$AIR01_PYTHON_IMAGE" "$AIR01_SPARK_IMAGE" "$AIR01_AIRFLOW_IMAGE"; }
+shared_image_ids > "$LOG_DIR/shared-images-before.txt" || exit 2
+# Missing test tags are expected before the first provisioning; retain that inventory too.
+image_ids > "$LOG_DIR/images-before-setup.txt" 2> "$LOG_DIR/images-before-setup.stderr.txt" || true
+# Reuse the prepared Python image by adding a project tag, without replacing its shared tag.
+docker image tag citibike/python:local "$AIR01_PYTHON_IMAGE" || exit 2
 
 # === E1: infrastructure, DAG import, Docker access ====================================
 host_python tests/integration/bat_silver_fixture.py build "$BAT_FIXTURE_DIR" v1 > "$LOG_DIR/fixture-v1.log"
 expect 0 "E1 stack up" dc up -d --wait minio iceberg-rest spark-master spark-worker trip-fixture
 expect 0 "E1 airflow up" dc up -d --wait airflow-scheduler airflow-webserver
+# G3 measures the job phase, after intentional isolated provisioning builds.
+image_ids > "$LOG_DIR/images-before.txt" || exit 2
+shared_image_ids > "$LOG_DIR/shared-images-after-setup.txt" || exit 2
+check "G3 setup preserves shared development image IDs" cmp "$LOG_DIR/shared-images-before.txt" "$LOG_DIR/shared-images-after-setup.txt"
 SM_BEFORE=$(docker inspect --format '{{.Id}} {{.State.StartedAt}}' "$(dc ps -q spark-master)")
 expect 0 "E1 dag import" AF dags list-import-errors
 logged "E1 dag import" "No data found"
 expect 0 "E1 dags listed" AF dags list -o plain
-for d in air01_probe air01_probe_airflow_timeout air01_spark_probe air01_silver_crash air01_gate_check \
+for d in air01_probe air01_probe_peer air01_probe_airflow_timeout air01_spark_probe air01_silver_crash air01_gate_check \
          air01_downloader_retry air01_batch_chain; do
   AF dags unpause "$d" >> "$LOG_DIR/unpause.log" 2>&1
   logged "E1 dags listed" "$d"
@@ -195,7 +208,12 @@ expect_run failed "E8 job ignoring SIGTERM is killed after the grace period" air
 save_llog air01_probe E8 probe 1 "E8 launcher log"
 logged "E8 launcher log" "AIR01_PROBE SIGTERM ignored"
 logged "E8 launcher log" '"exit_code": 137'
-check "E8 container killed 34-55 s after start (15 s deadline + 20 s grace)" lifetime_between "$(EV name air01_probe E8 probe 1)" 34 55
+logged "E8 launcher log" "deadline of 15s reached"
+logged "E8 launcher log" '"classification": "TIMEOUT_STOPPED"'
+logged "E8 launcher log" '"launcher_exit": 67'
+check "E8 SIGKILL follows SIGTERM after configured 20 s grace; stopped within 55 s" \
+  EV grace "$EVENTS" "$(EV name air01_probe E8 probe 1)" 20 55
+check "E8 underlying container is stopped" wait_gone "$(EV name air01_probe E8 probe 1)" 5
 expect_run failed "E6b Airflow execution_timeout" air01_probe_airflow_timeout E6b "$EMPTY" 300
 save_llog air01_probe_airflow_timeout E6b probe 1 "E6b launcher log"
 logged "E6b launcher log" "received signal 15"
@@ -314,6 +332,27 @@ check "E17 runs did not overlap" python3 -c "
 import json; r = {x['run_id']: x for x in json.load(open('$LOG_DIR/E17 runs.json'))}
 print(r['E17a'], r['E17b']); assert r['E17b']['start'] >= r['E17a']['end']"
 
+# === E19: two different DAGs at once (review F3) =======================================
+# Per-DAG limits do not serialize them: the launcher's lock + preflight must. Exactly one job
+# runs (stopped at its 30 s deadline); the other is BLOCKED, or (if the scheduler started them
+# more than 30 s apart) both ran one after the other. G1 checks the intervals from docker events.
+AF dags trigger -r E19a -c '{"scenario": "sleep", "deadline": 30}' air01_probe > "$LOG_DIR/trigger-E19a.log" 2>&1 &
+E19A_PID=$!
+AF dags trigger -r E19b -c '{"scenario": "sleep", "deadline": 30}' air01_probe_peer > "$LOG_DIR/trigger-E19b.log" 2>&1 &
+E19B_PID=$!
+wait "$E19A_PID" "$E19B_PID"   # only the triggers: the docker events collectors run until the end
+APY wait-run air01_probe E19a 900 > /dev/null; APY wait-run air01_probe_peer E19b 900 > /dev/null
+save_tlog air01_probe E19a probe 1 "E19a task log"
+save_tlog air01_probe_peer E19b probe 1 "E19b task log"
+check "E19 two DAGs at once: one job ran, the other was BLOCKED (never both at once)" python3 -c "
+import json, sys
+def cls(f):
+    lines = [l for l in open(f) if 'CITIBIKE_RESULT ' in l]
+    return json.loads(lines[-1].split('CITIBIKE_RESULT ', 1)[1])['classification'] if lines else None
+got = sorted([cls('$LOG_DIR/E19a task log.log'), cls('$LOG_DIR/E19b task log.log')])
+print('E19 classifications:', got)
+assert got in (['BLOCKED', 'TIMEOUT_STOPPED'], ['TIMEOUT_STOPPED', 'TIMEOUT_STOPPED']), got"
+
 # === E13: Silver PARTIAL blocks downstream; rerun recovers =============================
 expect_run failed "E13 Silver killed between its two commits" air01_silver_crash E13 "$EMPTY" 2400
 save_tlog air01_silver_crash E13 silver_crash 1 "E13 crash"
@@ -362,6 +401,8 @@ EV intervals "$EVENTS" > "$LOG_DIR/job-intervals.json"
 check "G2 spark-master never recreated or restarted" test "$(docker inspect --format '{{.Id}} {{.State.StartedAt}}' "$(dc ps -q spark-master)")" = "$SM_BEFORE"
 image_ids > "$LOG_DIR/images-after.txt"
 check "G3 job images never rebuilt" cmp "$LOG_DIR/images-before.txt" "$LOG_DIR/images-after.txt"
+shared_image_ids > "$LOG_DIR/shared-images-after.txt"
+check "G3 entire run preserves shared development image IDs" cmp "$LOG_DIR/shared-images-before.txt" "$LOG_DIR/shared-images-after.txt"
 dc exec -T airflow-scheduler sh -c 'grep -h "\] argv: " /opt/airflow/logs/citibike-launcher/*.log' > "$LOG_DIR/launcher-argv.log"
 check "G4 every launch used --no-deps" sh -c "test -s '$LOG_DIR/launcher-argv.log' && ! grep -v -- '\"--no-deps\"' '$LOG_DIR/launcher-argv.log'"
 check "G5 every job container was created in $P" EV single-project "$LOG_DIR/job-creates-all-projects.jsonl" "$P"

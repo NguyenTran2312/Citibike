@@ -10,13 +10,19 @@ It starts one allowlisted Batch job as a one-off container of the Citibike Compo
 Guarantees:
   * no shell anywhere: argv lists only; job, month, project and Compose files are validated
     before any Docker call (exit 64);
-  * single writer: refuses to start while another Batch one-off container or Batch Spark
-    application is active (exit 65). Only a container left by an earlier attempt of the same
-    Airflow task (same dag_id, run_id, task_id) is stopped automatically;
+  * single writer: refuses to start while another Batch one-off container (running or being
+    created) or Batch Spark application is active (exit 65). Only a container left by an earlier
+    attempt of the same Airflow task (same dag_id, run_id, task_id) is stopped automatically.
+    Launches are serialized by a flock lock held from the preflight until the new container is
+    seen running, so two launchers in the same scheduler container cannot both pass the check;
+  * fail closed: Docker state is "running", "absent or stopped" or unknown (daemon error,
+    timeout, malformed or partial output: DockerError). Unknown never counts as absent: it
+    blocks a launch and never confirms a stop;
   * cancellation: SIGTERM (Airflow on_kill: mark failed, clear, execution_timeout) or the
     launcher's own deadline stops the container by name (`docker stop -t <grace>`) and then
     confirms that the container and its Spark application are gone (exit 67; 68 if either
-    cannot be confirmed: an operator must look before anything is rerun);
+    cannot be confirmed: the job may still run, and every later launch stays blocked until an
+    operator or a healthy retry of the same task has made sure it is gone);
   * the job's exit code is read with `docker inspect`, never inferred from the Compose client;
   * the last stdout line is `CITIBIKE_RESULT <json>`, which BashOperator pushes to XCom.
 
@@ -31,6 +37,7 @@ from __future__ import annotations
 import argparse
 import dataclasses
 import datetime as dt
+import fcntl
 import hashlib
 import json
 import os
@@ -76,6 +83,11 @@ GUARDED_SERVICES = frozenset({
 # Spark application names of Batch jobs (batch/jobs/*.py, tests/integration/silver_crash.py).
 BATCH_APP_PREFIX = "citibike-trips-"
 PROBE_SCENARIOS = ("exit0", "exit1", "exit99", "exit137", "sleep", "ignore-term")
+# A container being created by `compose run` is not running yet but is about to: it blocks too.
+STARTING_STATUSES = ("created",)
+START_CONFIRM_SECONDS = 120   # longest wait for `compose run` to start the container
+OPERATOR_ACTION = ("job {name} may still be running: Batch launches stay blocked while it runs. "
+                   "Recovery: docs/air01-job-launch.md section 'Khôi phục khi STOP_UNCONFIRMED'.")
 SPARK_SUBMIT = ("--master", "spark://spark-master:7077", "--deploy-mode", "client",
                 "--conf", "spark.driver.bindAddress=0.0.0.0")
 
@@ -133,6 +145,9 @@ class Config:
     spark_confirm_seconds: int
     enable_test_jobs: bool
     log_dir: Optional[str] = None   # also write launcher output to <log_dir>/<job id>.log
+    docker_timeout: int = 60        # any single docker CLI call, plus the grace for docker stop
+    lock_path: str = "/tmp/citibike-job-launch.lock"
+    lock_wait: int = 120            # longest wait for another launcher's preflight and start
 
 
 def load_config(env: Dict[str, str], check_paths: bool = True) -> Config:
@@ -159,17 +174,25 @@ def load_config(env: Dict[str, str], check_paths: bool = True) -> Config:
     try:
         grace = int(env.get("CITIBIKE_STOP_GRACE_SECONDS", "30"))
         confirm = int(env.get("CITIBIKE_SPARK_CONFIRM_SECONDS", "90"))
+        docker_timeout = int(env.get("CITIBIKE_DOCKER_TIMEOUT_SECONDS", "60"))
+        lock_wait = int(env.get("CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS", "120"))
     except ValueError as exc:
         raise UsageError(f"invalid number: {exc}") from exc
     if not 1 <= grace <= 600 or not 1 <= confirm <= 600:
         raise UsageError("CITIBIKE_STOP_GRACE_SECONDS and CITIBIKE_SPARK_CONFIRM_SECONDS must be 1..600")
+    if not 5 <= docker_timeout <= 600 or not 1 <= lock_wait <= 3600:
+        raise UsageError("CITIBIKE_DOCKER_TIMEOUT_SECONDS must be 5..600, CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS 1..3600")
+    lock_path = env.get("CITIBIKE_LAUNCH_LOCK", "/tmp/citibike-job-launch.lock")
+    if not os.path.isabs(lock_path):
+        raise UsageError("CITIBIKE_LAUNCH_LOCK must be absolute")
     url = env.get("CITIBIKE_SPARK_MASTER_URL", "http://spark-master:8080")
     if not re.match(r"\Ahttps?://[A-Za-z0-9.-]+(:\d+)?\Z", url):
         raise UsageError(f"invalid CITIBIKE_SPARK_MASTER_URL {url!r}")
     log_dir = env.get("CITIBIKE_LAUNCHER_LOG_DIR") or None
     if log_dir is not None and not os.path.isabs(log_dir):
         raise UsageError("CITIBIKE_LAUNCHER_LOG_DIR must be absolute")
-    return Config(repo, project, files, url, grace, confirm, env.get("CITIBIKE_ENABLE_TEST_JOBS") == "1", log_dir)
+    return Config(repo, project, files, url, grace, confirm, env.get("CITIBIKE_ENABLE_TEST_JOBS") == "1", log_dir,
+                  docker_timeout, lock_path, lock_wait)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -340,41 +363,103 @@ def _run(argv: Sequence[str], timeout: float) -> subprocess.CompletedProcess:
     return subprocess.run(list(argv), capture_output=True, text=True, timeout=timeout)
 
 
+class DockerError(Exception):
+    """Docker state could not be established (daemon error, timeout, malformed output).
+
+    Never read as "no container": a preflight that meets it refuses to launch, a stop that
+    meets it is unconfirmed (review F1/F2).
+    """
+
+
+# `docker inspect` names each missing container on stderr; this is the only proof of absence.
+# (With the daemon unreachable it also exits 1 and still prints "[]" on stdout.)
+NOT_FOUND_RE = re.compile(r"No such (?:container|object): (\S+)")
+CONTAINER_ID_RE = re.compile(r"\A[0-9a-f]{64}\Z")
+
+
+def _well_formed(container: object) -> bool:
+    if not isinstance(container, dict):
+        return False
+    state, config = container.get("State"), container.get("Config")
+    return (isinstance(container.get("Id"), str) and isinstance(container.get("Name"), str)
+            and isinstance(state, dict) and isinstance(state.get("Running"), bool)
+            and isinstance(state.get("Status"), str) and isinstance(config, dict)
+            and isinstance(config.get("Labels") or {}, dict))
+
+
 class Docker:
-    def __init__(self, runner: Callable[[Sequence[str], float], subprocess.CompletedProcess] = _run):
+    def __init__(self, runner: Callable[[Sequence[str], float], subprocess.CompletedProcess] = _run,
+                 timeout: int = 60):
         self.run = runner
+        self.timeout = timeout
+
+    def call(self, argv: Sequence[str], timeout: Optional[float] = None) -> subprocess.CompletedProcess:
+        """Run a docker CLI command; transport failures (timeout, CLI not runnable) raise DockerError."""
+        limit = timeout or self.timeout
+        try:
+            return self.run(list(argv), limit)
+        except subprocess.TimeoutExpired as exc:
+            raise DockerError(f"`{' '.join(argv[:2])}` timed out after {limit}s") from exc
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise DockerError(f"`{' '.join(argv[:2])}` could not run: {exc}") from exc
 
     def inspect(self, refs: Sequence[str]) -> List[dict]:
+        """Containers found; a ref is left out only when Docker says it does not exist."""
         if not refs:
             return []
-        proc = self.run(["docker", "inspect", "--type", "container", *refs], 60)
-        if proc.returncode != 0 and not proc.stdout.strip().startswith("["):
-            return []
+        proc = self.call(["docker", "inspect", "--type", "container", *refs])
         try:
-            return json.loads(proc.stdout or "[]")
-        except ValueError:
-            return []
+            data = json.loads(proc.stdout)
+        except ValueError as exc:
+            if proc.returncode != 0:
+                raise DockerError(f"docker inspect exited {proc.returncode}: {proc.stderr.strip()[:300]}") from exc
+            raise DockerError(f"docker inspect returned malformed output: {proc.stdout.strip()[:300]!r}") from exc
+        if not isinstance(data, list) or not all(_well_formed(c) for c in data):
+            raise DockerError("docker inspect returned incomplete container data")
+        found = {c["Id"] for c in data} | {_name(c) for c in data}
+        missing = [r for r in refs if r not in found]
+        absent = set(NOT_FOUND_RE.findall(proc.stderr or ""))
+        if proc.returncode == 0 and not missing:
+            return data
+        if proc.returncode != 0 and missing and all(r in absent for r in missing):
+            return data
+        raise DockerError(f"docker inspect exited {proc.returncode}: {(proc.stderr or '').strip()[:300]}")
 
     def container(self, name: str) -> Optional[dict]:
-        found = self.inspect([name])
+        """The container, or None when Docker confirms it does not exist; DockerError if unknown."""
+        found = [c for c in self.inspect([name]) if _name(c) == name or c["Id"] == name]
         return found[0] if found else None
 
     def oneoff_containers(self, project: str) -> List[dict]:
-        proc = self.run(["docker", "ps", "-a", "-q", "--no-trunc",
-                         "--filter", f"label={COMPOSE_PROJECT_LABEL}={project}",
-                         "--filter", f"label={COMPOSE_ONEOFF_LABEL}=True"], 60)
+        proc = self.call(["docker", "ps", "-a", "-q", "--no-trunc",
+                          "--filter", f"label={COMPOSE_PROJECT_LABEL}={project}",
+                          "--filter", f"label={COMPOSE_ONEOFF_LABEL}=True"])
         if proc.returncode != 0:
-            raise RuntimeError(f"docker ps failed: {proc.stderr.strip()[:500]}")
-        return self.inspect(proc.stdout.split())
+            raise DockerError(f"docker ps exited {proc.returncode}: {proc.stderr.strip()[:300]}")
+        ids = proc.stdout.split()
+        if not all(CONTAINER_ID_RE.match(i) for i in ids):
+            raise DockerError(f"docker ps returned unexpected output: {proc.stdout.strip()[:300]!r}")
+        return self.inspect(ids)
 
     def stop(self, name: str, grace: int) -> subprocess.CompletedProcess:
-        return self.run(["docker", "stop", "-t", str(grace), name], grace + 60)
+        """Never raises: a transport failure is returned as exit -1. Callers verify the state."""
+        argv = ["docker", "stop", "-t", str(grace), name]
+        try:
+            return self.call(argv, grace + self.timeout)
+        except DockerError as exc:
+            return subprocess.CompletedProcess(argv, -1, "", str(exc))
 
     def remove(self, name: str) -> bool:
-        return self.run(["docker", "rm", name], 60).returncode == 0
+        try:
+            return self.call(["docker", "rm", name]).returncode == 0
+        except DockerError:
+            return False
 
     def logs_tail(self, name: str, lines: int = 40) -> str:
-        proc = self.run(["docker", "logs", "--tail", str(lines), name], 60)
+        try:
+            proc = self.call(["docker", "logs", "--tail", str(lines), name])
+        except DockerError as exc:
+            return f"(no logs: {exc})"
         return (proc.stdout + proc.stderr)[-8000:]
 
 
@@ -403,6 +488,10 @@ def _running(container: dict) -> bool:
     return bool(state.get("Running")) or state.get("Status") in ("restarting", "paused")
 
 
+def _starting(container: dict) -> bool:
+    return (container.get("State") or {}).get("Status") in STARTING_STATUSES
+
+
 def same_task(container: dict, ctx: TaskContext) -> bool:
     labels = _labels(container)
     try:
@@ -428,8 +517,8 @@ def describe_container(container: dict) -> str:
 @dataclasses.dataclass
 class PreflightPlan:
     reap: List[dict]        # running containers of earlier attempts of this task: stop them (D5)
-    block: List[dict]       # any other running Batch container: refuse
-    leftovers: List[dict]   # exited containers of earlier attempts of this task: report, then remove
+    block: List[dict]       # any other running or starting Batch container: refuse
+    leftovers: List[dict]   # prior exited/created attempts: require confirmed removal before replacement
     foreign_exited: List[dict]
 
 
@@ -441,6 +530,8 @@ def plan_preflight(containers: Iterable[dict], ctx: Optional[TaskContext]) -> Pr
         own = ctx is not None and same_task(c, ctx)
         if _running(c):
             (plan.reap if own else plan.block).append(c)
+        elif _starting(c) and not own:
+            plan.block.append(c)
         elif own:
             plan.leftovers.append(c)
         elif f"{LABEL}.airflow.dag_id" in _labels(c):
@@ -501,7 +592,7 @@ def wait_spark_idle(cfg: Config, fetch: Callable[[str], dict], seconds: int) -> 
             if not apps:
                 return True, "no Batch Spark application active"
             last = f"active Batch Spark applications: {apps}"
-        except (OSError, ValueError, urllib.error.URLError) as exc:
+        except Exception as exc:  # unknown Spark state is never "idle"
             last = f"Spark master unreachable at {cfg.spark_master_url}: {exc}"
         if time.monotonic() >= deadline:
             return False, last
@@ -514,17 +605,22 @@ def preflight(cfg: Config, ctx: Optional[TaskContext], docker: Docker,
     notes: List[str] = []
     try:
         plan = plan_preflight(docker.oneoff_containers(cfg.project), ctx)
-    except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
-        return False, [f"cannot list containers: {exc}"]
+    except DockerError as exc:
+        return False, [f"Batch container state unknown, refusing to launch: {exc}"]
     if plan.block:
         return False, ["another Batch job is running: " + describe_container(c) for c in plan.block]
     for c in plan.reap:
         name = _name(c)
         log(f"stopping a container left by an earlier attempt of this task: {describe_container(c)}")
-        docker.stop(name, cfg.stop_grace)
-        after = docker.container(name)
+        stopped = docker.stop(name, cfg.stop_grace)
+        if stopped.returncode != 0:
+            notes.append(f"docker stop {name}: {stopped.stderr.strip()[:300]}")
+        try:
+            after = docker.container(name)
+        except DockerError as exc:
+            return False, notes + [f"cannot confirm that the earlier attempt's container {name} stopped: {exc}"]
         if after is not None and _running(after):
-            return False, [f"could not stop the earlier attempt's container {name}"]
+            return False, notes + [f"could not stop the earlier attempt's container {name}"]
         plan.leftovers.append(after or c)
         notes.append(f"stopped earlier attempt {name}")
     for c in plan.leftovers:
@@ -532,14 +628,54 @@ def preflight(cfg: Config, ctx: Optional[TaskContext], docker: Docker,
         state = c.get("State") or {}
         log(f"earlier attempt {name} exited {state.get('ExitCode')} at {state.get('FinishedAt')}; last log lines:")
         OUT.write(docker.logs_tail(name) + "\n")
-        if docker.remove(name):
-            notes.append(f"removed earlier attempt {name} (exit {state.get('ExitCode')})")
+        # A created attempt can start after inspection. Only successful removal
+        # proves it cannot become a writer; failure/timeout must block the retry.
+        if not docker.remove(name):
+            return False, notes + [f"cannot confirm removal of earlier attempt {name}; refusing replacement"]
+        notes.append(f"removed earlier attempt {name} (exit {state.get('ExitCode')})")
     for c in plan.foreign_exited:
         notes.append("exited Airflow container kept for inspection: " + describe_container(c))
     idle, why = wait_spark_idle(cfg, fetch, cfg.spark_confirm_seconds if plan.reap else 0)
     if not idle:
         return False, notes + [why]
     return True, notes
+
+
+class LaunchLock:
+    """Serializes preflight and container start across launcher processes (review F3).
+
+    flock on a file of the scheduler container: every Airflow task of the LocalExecutor runs
+    there. The kernel releases it when the holder exits, killed or not, so there is no stale
+    owner to clean up. os.open descriptors are not inherited: the Compose client never holds it.
+    """
+
+    def __init__(self, path: str) -> None:
+        self.path = path
+        self.fd: Optional[int] = None
+
+    def acquire(self, timeout: float, flag: "StopFlag") -> bool:
+        os.makedirs(os.path.dirname(self.path) or "/", exist_ok=True)
+        fd = os.open(self.path, os.O_RDONLY | os.O_CREAT, 0o644)
+        end = time.monotonic() + timeout
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                self.fd = fd
+                return True
+            except BlockingIOError:
+                pass
+            if flag.reason or time.monotonic() >= end:
+                os.close(fd)
+                return False
+            time.sleep(0.2)
+
+    def release(self) -> None:
+        if self.fd is not None:
+            fd, self.fd = self.fd, None
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            finally:
+                os.close(fd)
 
 
 # --- running a job ---------------------------------------------------------------------
@@ -579,24 +715,39 @@ def _pump(stream, lines: List[str]) -> None:
 
 def stop_job(cfg: Config, docker: Docker, name: str, proc: subprocess.Popen,
              fetch: Callable[[str], dict]) -> Tuple[bool, List[str]]:
-    """Stop the container by name, end the Compose client, confirm container and Spark app are gone."""
-    notes = []
-    log(f"docker stop -t {cfg.stop_grace} {name}")
-    stopped = docker.stop(name, cfg.stop_grace)
-    if stopped.returncode != 0:
-        # Not created yet (Compose still starting it) or already gone: end the client, look again.
-        notes.append(f"docker stop: {stopped.stderr.strip()[:300]}")
-        _end_process(proc, 10)
-        time.sleep(2)
-        if docker.container(name) is not None:
-            docker.stop(name, cfg.stop_grace)
-    _end_process(proc, 30)
-    after = docker.container(name)
-    if after is not None and _running(after):
-        return False, notes + [f"container {name} is still running"]
-    idle, why = wait_spark_idle(cfg, fetch, cfg.spark_confirm_seconds)
-    notes.append(why)
-    return idle, notes
+    """Stop the container by name, end the Compose client, confirm container and Spark app are gone.
+
+    Never raises. True only when Docker confirms the container is not running (or does not
+    exist) and the Spark master lists no Batch application; unknown state is False.
+    """
+    notes: List[str] = []
+    try:
+        log(f"docker stop -t {cfg.stop_grace} {name}")
+        stopped = docker.stop(name, cfg.stop_grace)
+        if stopped.returncode != 0:
+            # Not created yet (Compose still starting it), already gone, or Docker failing:
+            # end the client, look again.
+            notes.append(f"docker stop: {stopped.stderr.strip()[:300]}")
+            _end_process(proc, 10)
+            time.sleep(2)
+            try:
+                if docker.container(name) is not None:
+                    again = docker.stop(name, cfg.stop_grace)
+                    if again.returncode != 0:
+                        notes.append(f"docker stop (again): {again.stderr.strip()[:300]}")
+            except DockerError as exc:
+                notes.append(f"cannot inspect {name}: {exc}")
+        _end_process(proc, 30)
+        try:
+            after = docker.container(name)
+        except DockerError as exc:
+            return False, notes + [f"container {name} state unknown: {exc}"]
+        if after is not None and _running(after):
+            return False, notes + [f"container {name} is still running"]
+        idle, why = wait_spark_idle(cfg, fetch, cfg.spark_confirm_seconds)
+        return idle, notes + [why]
+    except Exception as exc:  # never escape a cancellation (review F2)
+        return False, notes + [f"stop failed: {exc!r}"]
 
 
 def _end_process(proc: subprocess.Popen, seconds: float) -> None:
@@ -608,7 +759,7 @@ def _end_process(proc: subprocess.Popen, seconds: float) -> None:
     for sig in (signal.SIGTERM, signal.SIGKILL):
         try:
             os.killpg(proc.pid, sig)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
             return
         try:
             proc.wait(timeout=10)
@@ -617,65 +768,157 @@ def _end_process(proc: subprocess.Popen, seconds: float) -> None:
             continue
 
 
+def _await_start(docker: Docker, name: str, proc: subprocess.Popen, flag: StopFlag,
+                 seconds: float) -> Optional[str]:
+    """Wait until the container runs (or ran), the client exits or a stop is requested.
+
+    While it waits the launch lock is held, so no other preflight can miss this job. Returns a
+    reason when the start could not be confirmed in time.
+    """
+    end = time.monotonic() + seconds
+    last = ""
+    while flag.reason is None and proc.poll() is None:
+        try:
+            c = docker.container(name)
+            if c is not None and not _starting(c):
+                return None
+        except DockerError as exc:
+            last = f": {exc}"
+        if time.monotonic() >= end:
+            return f"container {name} not confirmed started after {int(seconds)}s{last}"
+        time.sleep(0.2)
+    return None
+
+
+STOP_KINDS = {"timeout": "TIMEOUT_STOPPED", "cancelled": "CANCELLED_STOPPED",
+              "start-unconfirmed": "START_UNCONFIRMED_STOPPED", "error": "LAUNCHER_ERROR_STOPPED",
+              "client-lost": "CLIENT_LOST_STOPPED"}
+
+
+def _stop_outcome(cfg: Config, docker: Docker, name: str, proc: subprocess.Popen, pump: threading.Thread,
+                  fetch: Callable[[str], dict], reason: str, lines: List[str], notes: List[str]) -> Outcome:
+    confirmed, stop_notes = stop_job(cfg, docker, name, proc, fetch)
+    pump.join(timeout=10)
+    notes = notes + stop_notes
+    exit_code, container = None, None
+    try:
+        container = docker.container(name)
+        exit_code = (container.get("State") or {}).get("ExitCode") if container else None
+    except DockerError as exc:
+        notes.append(f"exit code unknown: {exc}")
+    if not confirmed:
+        notes.append(OPERATOR_ACTION.format(name=name))
+        for note in stop_notes + notes[-1:]:
+            log(note)
+        return Outcome(EXIT_STOP_UNCONFIRMED, "STOP_UNCONFIRMED", exit_code, lines, notes)
+    if container is not None:
+        docker.remove(name)
+    return Outcome(EXIT_STOPPED, STOP_KINDS.get(reason, "STOPPED"), exit_code, lines, notes)
+
+
 def run_job(cfg: Config, ctx: TaskContext, job: Job, month: Optional[str], scenario: Optional[str],
             deadline_seconds: int, docker: Docker, flag: StopFlag,
             fetch: Callable[[str], dict] = fetch_master) -> Outcome:
     name = container_name(ctx)
     OUT.open_file(cfg.log_dir, name)
-    ok, notes = preflight(cfg, ctx, docker, fetch)
-    for note in notes:
+    lock = LaunchLock(cfg.lock_path)
+    try:
+        locked = lock.acquire(cfg.lock_wait, flag)
+    except OSError as exc:
+        return Outcome(EXIT_BLOCKED, "BLOCKED", notes=[f"cannot open the launch lock {cfg.lock_path}: {exc}"])
+    if not locked:
+        if flag.reason:
+            return Outcome(EXIT_STOPPED, "CANCELLED_BEFORE_LAUNCH", notes=["cancelled while waiting for the launch lock"])
+        note = f"another job launch held {cfg.lock_path} for {cfg.lock_wait}s"
         log(note)
-    if not ok:
-        return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes)
-    if flag.reason:
-        return Outcome(EXIT_STOPPED, "CANCELLED_BEFORE_LAUNCH", notes=notes)
+        return Outcome(EXIT_BLOCKED, "BLOCKED", notes=[note])
+    try:
+        ok, notes = preflight(cfg, ctx, docker, fetch)
+        for note in notes:
+            log(note)
+        if not ok:
+            return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes)
+        if flag.reason:
+            return Outcome(EXIT_STOPPED, "CANCELLED_BEFORE_LAUNCH", notes=notes)
+        return _launch(cfg, ctx, job, name, month, scenario, deadline_seconds, docker, flag, fetch, notes, lock)
+    finally:
+        lock.release()
+
+
+def _launch(cfg: Config, ctx: TaskContext, job: Job, name: str, month: Optional[str], scenario: Optional[str],
+            deadline_seconds: int, docker: Docker, flag: StopFlag, fetch: Callable[[str], dict],
+            notes: List[str], lock: LaunchLock) -> Outcome:
     argv = build_run_argv(cfg, job, ctx, name, month, scenario)
     log(f"job {job.name}: container {name}, deadline {deadline_seconds}s")
     log("argv: " + json.dumps(argv))
     lines: List[str] = []
+    end = time.monotonic() + deadline_seconds
     # Own session: Airflow's killpg on the task's process group reaches only this launcher,
     # which then stops the container itself; the Compose client is never signalled blindly.
-    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                            bufsize=1, start_new_session=True)
+    try:
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                bufsize=1, start_new_session=True)
+    except OSError as exc:
+        return Outcome(EXIT_LAUNCH_FAILED, "LAUNCH_FAILED", None, lines, notes + [f"cannot run docker compose: {exc}"])
     pump = threading.Thread(target=_pump, args=(proc.stdout, lines), daemon=True)
     pump.start()
-    end = time.monotonic() + deadline_seconds
-    while proc.poll() is None and flag.reason is None:
-        if time.monotonic() >= end:
-            flag.set("timeout")
-            log(f"deadline of {deadline_seconds}s reached")
-            break
-        time.sleep(0.5)
+    try:
+        why = _await_start(docker, name, proc, flag, min(START_CONFIRM_SECONDS, deadline_seconds))
+        if why:
+            log(why)
+            notes.append(why)
+            flag.set("start-unconfirmed")
+        lock.release()   # the job is visible to every other preflight from here on
+        while proc.poll() is None and flag.reason is None:
+            if time.monotonic() >= end:
+                flag.set("timeout")
+                log(f"deadline of {deadline_seconds}s reached")
+                break
+            time.sleep(0.5)
+    except Exception as exc:  # whatever happens, the job is stopped or reported unconfirmed
+        log(f"launcher error while the job runs: {exc!r}")
+        notes.append(f"launcher error: {exc!r}")
+        flag.set("error")
     if flag.reason:
-        confirmed, stop_notes = stop_job(cfg, docker, name, proc, fetch)
-        pump.join(timeout=10)
-        container = docker.container(name)
-        exit_code = (container.get("State") or {}).get("ExitCode") if container else None
-        notes += stop_notes
-        if not confirmed:
-            return Outcome(EXIT_STOP_UNCONFIRMED, "STOP_UNCONFIRMED", exit_code, lines, notes)
-        if container is not None:
-            docker.remove(name)
-        kind = "TIMEOUT_STOPPED" if flag.reason == "timeout" else "CANCELLED_STOPPED"
-        return Outcome(EXIT_STOPPED, kind, exit_code, lines, notes)
+        return _stop_outcome(cfg, docker, name, proc, pump, fetch, flag.reason, lines, notes)
     pump.join(timeout=30)
-    container = docker.container(name)
+    try:
+        container = _settled(docker, name)
+    except DockerError as exc:
+        notes += [f"Compose exited {proc.returncode} but container {name} state is unknown: {exc}",
+                  OPERATOR_ACTION.format(name=name)]
+        for note in notes[-2:]:
+            log(note)
+        return Outcome(EXIT_STOP_UNCONFIRMED, "STATE_UNKNOWN", None, lines, notes)
     if container is None:
         return Outcome(EXIT_LAUNCH_FAILED, "LAUNCH_FAILED", None, lines,
                        notes + [f"Compose exited {proc.returncode}; container {name} was never created"])
-    state = container.get("State") or {}
+    if _starting(container):
+        docker.remove(name)
+        return Outcome(EXIT_LAUNCH_FAILED, "LAUNCH_FAILED", None, lines,
+                       notes + [f"Compose exited {proc.returncode}; container {name} was created but never started"])
     if _running(container):  # the client died but the job did not: treat as a stop
-        confirmed, stop_notes = stop_job(cfg, docker, name, proc, fetch)
-        notes += ["Compose client exited while the container was running"] + stop_notes
-        return Outcome(EXIT_STOPPED if confirmed else EXIT_STOP_UNCONFIRMED,
-                       "CLIENT_LOST_STOPPED" if confirmed else "STOP_UNCONFIRMED",
-                       state.get("ExitCode"), lines, notes)
+        notes.append("Compose client exited while the container was running")
+        return _stop_outcome(cfg, docker, name, proc, pump, fetch, "client-lost", lines, notes)
+    state = container.get("State") or {}
     exit_code = int(state.get("ExitCode", -1))
     if not docker.remove(name):
         notes.append(f"could not remove container {name}")
     if exit_code != 0:
         return Outcome(exit_code if 0 < exit_code < 256 else 1, "FAILED", exit_code, lines, notes)
     return Outcome(EXIT_OK, "SUCCEEDED", 0, lines, notes)
+
+
+def _settled(docker: Docker, name: str, attempts: int = 3) -> Optional[dict]:
+    """Final container state; a transient Docker error is retried before it counts as unknown."""
+    for attempt in range(attempts):
+        try:
+            return docker.container(name)
+        except DockerError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(2)
+    return None
 
 
 def emit(result: dict) -> None:
@@ -723,8 +966,7 @@ def cmd_gate(args, env, docker: Docker, flag: StopFlag) -> int:
     outcome = run_job(cfg, ctx, job, None, None, args.deadline_seconds, docker, flag)
     result = outcome_result(cfg, job, ctx, None, outcome, started)
     result.update(job="gate", expected=expected)
-    if outcome.classification in ("BLOCKED", "LAUNCH_FAILED", "STOP_UNCONFIRMED", "TIMEOUT_STOPPED",
-                                  "CANCELLED_STOPPED", "CANCELLED_BEFORE_LAUNCH", "CLIENT_LOST_STOPPED"):
+    if outcome.classification not in ("SUCCEEDED", "FAILED"):  # the status command did not complete
         result["verdict"] = "NOT_EVALUATED"
         emit(result)
         return outcome.launcher_exit
@@ -783,13 +1025,16 @@ def cmd_check_infra(args, env, docker: Docker, flag: StopFlag) -> int:
         ctx = load_context(env)
     except UsageError:
         pass
-    proc = docker.run(compose_base(cfg) + ["ps", "--format", "json"], 60)
-    problems = [] if proc.returncode == 0 else [f"docker compose ps failed: {proc.stderr.strip()[:300]}"]
-    if proc.returncode == 0:
-        problems += check_services(parse_ps(proc.stdout))
+    try:
+        proc = docker.call(compose_base(cfg) + ["ps", "--format", "json"])
+        problems = [] if proc.returncode == 0 else [f"docker compose ps failed: {proc.stderr.strip()[:300]}"]
+        if proc.returncode == 0:
+            problems += check_services(parse_ps(proc.stdout))
+    except (DockerError, ValueError) as exc:
+        problems = [f"docker compose ps failed: {exc}"]
     try:
         problems += check_spark_capacity(fetch_master(cfg.spark_master_url))
-    except (OSError, ValueError, urllib.error.URLError) as exc:
+    except Exception as exc:
         problems.append(f"Spark master unreachable: {exc}")
     ok, notes = preflight(cfg, ctx, docker) if not problems else (True, [])
     for note in notes:
@@ -804,20 +1049,23 @@ def cmd_check_infra(args, env, docker: Docker, flag: StopFlag) -> int:
 
 
 def cmd_reconcile(args, env, docker: Docker, flag: StopFlag) -> int:
-    """Report Batch one-off containers; with --remove-exited, remove exited ones started by Airflow."""
+    """Report Batch one-off containers; with --remove-exited, remove stopped ones started by Airflow.
+
+    Exit 0 only when Docker and the Spark master both confirm that no Batch job is active.
+    """
     cfg = load_config(env)
-    containers = [c for c in docker.oneoff_containers(cfg.project)
+    containers = [c for c in docker.oneoff_containers(cfg.project)   # DockerError: see main()
                   if _labels(c).get(COMPOSE_SERVICE_LABEL) in GUARDED_SERVICES]
-    running = [c for c in containers if _running(c)]
+    running = [c for c in containers if _running(c) or _starting(c)]
     removed = []
     for c in containers:
-        log(("RUNNING " if _running(c) else "exited  ") + describe_container(c))
+        log(("RUNNING " if _running(c) else "CREATED " if _starting(c) else "exited  ") + describe_container(c))
         if args.remove_exited and not _running(c) and f"{LABEL}.airflow.dag_id" in _labels(c):
             if docker.remove(_name(c)):
                 removed.append(_name(c))
     try:
         apps = batch_apps(fetch_master(cfg.spark_master_url))
-    except (OSError, ValueError, urllib.error.URLError) as exc:
+    except Exception as exc:
         apps = [f"unknown: {exc}"]
     emit({"job": "reconcile", "project": cfg.project, "running": [_name(c) for c in running],
           "removed": removed, "spark_batch_apps": apps,
@@ -855,13 +1103,27 @@ def main(argv: Optional[Sequence[str]] = None, env: Optional[Dict[str, str]] = N
         return EXIT_USAGE if exc.code else EXIT_OK
     flag = StopFlag()
     _signal_stop(flag)
+    job_name = getattr(args, "job", args.command)
     try:
-        return COMMANDS[args.command](args, dict(os.environ if env is None else env), docker or Docker(), flag)
+        values = dict(os.environ if env is None else env)
+        if docker is None:
+            docker = Docker(timeout=load_config(values, check_paths=False).docker_timeout)
+        return COMMANDS[args.command](args, values, docker, flag)
     except UsageError as exc:
         log(f"refused: {exc}")
-        emit({"job": getattr(args, "job", args.command), "launcher_exit": EXIT_USAGE,
+        emit({"job": job_name, "launcher_exit": EXIT_USAGE,
               "classification": "INVALID_ARGUMENTS", "error": str(exc)})
         return EXIT_USAGE
+    except DockerError as exc:   # reconcile, or anything else that never reached a job
+        log(f"Docker state unknown: {exc}")
+        emit({"job": job_name, "launcher_exit": EXIT_BLOCKED, "classification": "DOCKER_STATE_UNKNOWN",
+              "error": str(exc)})
+        return EXIT_BLOCKED
+    except Exception as exc:  # never a bare traceback: run/gate may have started a job
+        log(f"launcher error: {exc!r}")
+        code = EXIT_STOP_UNCONFIRMED if args.command in ("run", "gate") else EXIT_INFRA
+        emit({"job": job_name, "launcher_exit": code, "classification": "LAUNCHER_ERROR", "error": repr(exc)})
+        return code
 
 
 if __name__ == "__main__":

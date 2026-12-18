@@ -39,8 +39,30 @@ def intervals(path):
     return out
 
 
+def verify_grace(path, name, grace, max_lifetime):
+    """Measure Docker's SIGTERM-to-SIGKILL interval, independently of launch startup."""
+    events = [e for e in load(path) if e.get("Actor", {}).get("Attributes", {}).get("name") == name]
+
+    def at(action, signal=None):
+        found = [e["timeNano"] for e in events if e.get("Action") == action and
+                 (signal is None or e["Actor"]["Attributes"].get("signal") == signal)]
+        if len(found) != 1:
+            raise ValueError(f"expected one {action}/{signal} event for {name}, got {len(found)}")
+        return found[0]
+
+    start, term, killed, died = at("start"), at("kill", "15"), at("kill", "9"), at("die")
+    elapsed, lifetime = (killed - term) / 1e9, (died - start) / 1e9
+    terminal = [e for e in events if e.get("Action") == "die"]
+    print(f"{name}: SIGTERM-to-SIGKILL {elapsed:.6f}s; lifetime {lifetime:.6f}s")
+    return (start <= term < killed <= died and grace <= elapsed <= grace + 10
+            and lifetime <= max_lifetime
+            and terminal[0]["Actor"]["Attributes"].get("exitCode") == "137")
+
+
 def main(argv):
-    if argv[0] == "intervals":
+    if argv[0] == "grace":
+        return 0 if verify_grace(argv[1], argv[2], float(argv[3]), float(argv[4])) else 1
+    elif argv[0] == "intervals":
         print(json.dumps(intervals(argv[1]), indent=1, sort_keys=True))
     elif argv[0] == "overlap":
         recs = sorted(((r.get("start"), r.get("die", float("inf")), n) for n, r in intervals(argv[1]).items()

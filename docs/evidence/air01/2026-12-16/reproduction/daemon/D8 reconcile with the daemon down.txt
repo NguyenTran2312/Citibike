@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<scratch>/baseline/citibike_job.py", line 868, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "<scratch>/baseline/citibike_job.py", line 859, in main
+    return COMMANDS[args.command](args, dict(os.environ if env is None else env), docker or Docker(), flag)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/baseline/citibike_job.py", line 809, in cmd_reconcile
+    containers = [c for c in docker.oneoff_containers(cfg.project)
+                             ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "<scratch>/baseline/citibike_job.py", line 367, in oneoff_containers
+    raise RuntimeError(f"docker ps failed: {proc.stderr.strip()[:500]}")
+RuntimeError: docker ps failed: Cannot connect to the Docker daemon at tcp://127.0.0.1:52375. Is the docker daemon running?

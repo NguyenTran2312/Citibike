@@ -443,5 +443,334 @@ class OutputAfterAirflowKill(unittest.TestCase):
             cfg(CITIBIKE_LAUNCHER_LOG_DIR="logs")
 
 
+
+# --- review F1/F2/F3 (2026-12-16). Docker is MOCKED at the CLI-runner level: the real Docker
+# class parses scripted CLI results. Real containers and real Docker faults are exercised by
+# tests/integration/air01_lifecycle_faults.py and air01_daemon_faults.sh. The flock tests use
+# the real kernel lock and real processes.
+
+DAEMON_DOWN = ("failed to connect to the docker API at unix:///var/run/docker.sock; check if the path "
+               "is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file")
+CID = "a" * 64
+
+
+def full(name="c", running=True, status=None, service="spark-batch", labels=None, cid=CID):
+    all_labels = {job.COMPOSE_SERVICE_LABEL: service, job.COMPOSE_ONEOFF_LABEL: "True",
+                  job.COMPOSE_PROJECT_LABEL: "citibike-air01-itest", **(labels or {})}
+    return {"Id": cid, "Name": "/" + name, "Config": {"Labels": all_labels},
+            "State": {"Running": running, "Status": status or ("running" if running else "exited"), "ExitCode": 0}}
+
+
+def scripted(**by_command):
+    """Docker with a runner answering per docker subcommand: a CompletedProcess, an exception
+    instance (raised) or a callable(argv) returning one of those."""
+    calls = []
+
+    def runner(argv, timeout):
+        calls.append(list(argv))
+        answer = by_command.get(argv[1])
+        if callable(answer):
+            answer = answer(argv)
+        if isinstance(answer, BaseException):
+            raise answer
+        if answer is None:
+            raise AssertionError(f"unexpected docker call {argv}")
+        return answer
+    docker = job.Docker(runner)
+    docker.calls = calls
+    return docker
+
+
+def cp(rc=0, out="", err=""):
+    return subprocess.CompletedProcess([], rc, out, err)
+
+
+class FailClosedInspection(unittest.TestCase):
+    def test_confirmed_absence_is_none(self):
+        d = scripted(inspect=cp(1, "[]\n", "Error response from daemon: No such container: gone\n"))
+        self.assertIsNone(d.container("gone"))
+
+    def test_daemon_unreachable_is_unknown_not_absent(self):
+        # Actual Docker 29 behavior: exit 1, "[]" on stdout, connection error on stderr.
+        d = scripted(inspect=cp(1, "[]\n", DAEMON_DOWN))
+        with self.assertRaisesRegex(job.DockerError, "failed to connect"):
+            d.container("job")
+
+    def test_permission_denied_is_unknown(self):
+        d = scripted(inspect=cp(1, "", "permission denied while trying to connect to the docker API"))
+        with self.assertRaises(job.DockerError):
+            d.container("job")
+
+    def test_timeout_and_cli_errors_are_unknown(self):
+        for exc in (subprocess.TimeoutExpired(["docker"], 60), OSError(2, "no docker"), PermissionError(13, "denied")):
+            with self.assertRaises(job.DockerError, msg=repr(exc)):
+                scripted(inspect=exc).container("job")
+
+    def test_malformed_and_partial_output_is_unknown(self):
+        for out in ("{not json", '{"Id": "x"}', "[{}]", '[{"Id": "x", "Name": "/job", "State": {}}]',
+                    '[{"Id": "x", "Name": "/job", "State": {"Running": "yes", "Status": "running"}, "Config": {}}]'):
+            with self.assertRaises(job.DockerError, msg=out):
+                scripted(inspect=cp(0, out)).container("job")
+
+    def test_success_without_the_container_is_unknown(self):
+        with self.assertRaises(job.DockerError):
+            scripted(inspect=cp(0, "[]")).container("job")
+
+    def test_one_of_several_vanished_between_ps_and_inspect(self):
+        other = "b" * 64
+        d = scripted(ps=cp(0, f"{CID}\n{other}\n"),
+                     inspect=cp(1, json.dumps([full()]), f"Error response from daemon: No such container: {other}\n"))
+        self.assertEqual([job._name(c) for c in d.oneoff_containers("p")], ["c"])
+
+    def test_one_missing_without_proof_is_unknown(self):
+        d = scripted(ps=cp(0, f"{CID}\n{'b' * 64}\n"), inspect=cp(1, json.dumps([full()]), DAEMON_DOWN))
+        with self.assertRaises(job.DockerError):
+            d.oneoff_containers("p")
+
+    def test_ps_failure_or_garbage_is_unknown(self):
+        for answer in (cp(1, "", DAEMON_DOWN), cp(0, "WARNING: something\n"), subprocess.TimeoutExpired(["docker"], 60)):
+            with self.assertRaises(job.DockerError, msg=repr(answer)):
+                scripted(ps=answer).oneoff_containers("p")
+
+    def test_stop_and_remove_never_raise(self):
+        d = scripted(stop=subprocess.TimeoutExpired(["docker"], 62), rm=OSError(5, "io"), logs=OSError(5, "io"))
+        self.assertEqual(d.stop("job", 2).returncode, -1)
+        self.assertIn("timed out", d.stop("job", 2).stderr)
+        self.assertFalse(d.remove("job"))
+        self.assertIn("no logs", d.logs_tail("job"))
+
+
+class FailClosedPreflight(unittest.TestCase):
+    idle = staticmethod(lambda url: {"activeapps": []})
+
+    def test_unknown_container_state_blocks_without_stopping_anything(self):
+        d = scripted(ps=cp(0, CID + "\n"), inspect=cp(1, "[]\n", DAEMON_DOWN))
+        ok, notes = job.preflight(cfg(), ctx(), d, self.idle)
+        self.assertFalse(ok)
+        self.assertIn("state unknown", notes[0])
+        self.assertEqual([c[1] for c in d.calls], ["ps", "inspect"])
+
+    def test_earlier_attempt_that_cannot_be_confirmed_stopped_blocks(self):
+        old = full("old", labels=airflow_labels(attempt="1"), service="spark-batch-silver")
+        inspects = iter([cp(0, json.dumps([old])), cp(1, "[]\n", DAEMON_DOWN)])
+        d = scripted(ps=cp(0, CID + "\n"), inspect=lambda argv: next(inspects), stop=cp(1, "", DAEMON_DOWN))
+        ok, notes = job.preflight(cfg(), ctx(), d, self.idle)
+        self.assertFalse(ok)
+        self.assertIn("cannot confirm that the earlier attempt's container old stopped", notes[-1])
+        self.assertNotIn("rm", [c[1] for c in d.calls])
+
+    def test_recovers_when_docker_answers_again(self):
+        broken = scripted(ps=cp(0, CID + "\n"), inspect=cp(1, "[]\n", DAEMON_DOWN))
+        healthy = scripted(ps=cp(0, ""))
+        self.assertFalse(job.preflight(cfg(), ctx(), broken, self.idle)[0])
+        self.assertTrue(job.preflight(cfg(), ctx(), healthy, self.idle)[0])
+
+    def test_a_container_being_created_blocks_other_tasks(self):
+        starting = full("starting", running=False, status="created", labels=airflow_labels(dag="other_dag"))
+        self.assertEqual(len(job.plan_preflight([starting], ctx()).block), 1)
+
+    def test_own_never_started_attempt_is_a_leftover(self):
+        own = full("own", running=False, status="created", labels=airflow_labels(attempt="1"))
+        plan = job.plan_preflight([own], ctx())
+        self.assertEqual((len(plan.block), len(plan.leftovers)), (0, 1))
+
+    def test_created_attempt_starting_during_failed_removal_blocks_retry(self):
+        old = full("old", running=False, status="created", labels=airflow_labels(attempt="1"))
+
+        def start_before_remove(argv):
+            old["State"].update(Running=True, Status="running")
+            return cp(1, "", "container is running: stop the container before attempting removal")
+
+        d = scripted(ps=cp(0, CID + "\n"), inspect=cp(0, json.dumps([old])),
+                     logs=cp(), rm=start_before_remove)
+        ok, notes = job.preflight(cfg(), ctx(), d, self.idle)
+        self.assertTrue(old["State"]["Running"])
+        self.assertFalse(ok, "a running prior attempt must prevent replacement")
+        self.assertIn("cannot confirm removal", notes[-1])
+
+    def test_uncertain_removal_of_created_attempt_blocks_retry(self):
+        old = full("old", running=False, status="created", labels=airflow_labels(attempt="1"))
+        d = scripted(ps=cp(0, CID + "\n"), inspect=cp(0, json.dumps([old])), logs=cp(),
+                     rm=subprocess.TimeoutExpired(["docker", "rm", "old"], 60))
+        self.assertFalse(job.preflight(cfg(), ctx(), d, self.idle)[0])
+
+    def test_failed_cleanup_of_exited_attempt_also_blocks_retry(self):
+        old = full("old", running=False, labels=airflow_labels(attempt="1"))
+        d = scripted(ps=cp(0, CID + "\n"), inspect=cp(0, json.dumps([old])), logs=cp(),
+                     rm=cp(1, "", "daemon unavailable"))
+        self.assertFalse(job.preflight(cfg(), ctx(), d, self.idle)[0])
+
+    def test_unexpected_spark_master_error_is_not_idle(self):
+        def broken(url):
+            raise RuntimeError("weird")
+        ok, notes = job.preflight(cfg(), ctx(), scripted(ps=cp(0, "")), broken)
+        self.assertFalse(ok)
+        self.assertIn("unreachable", notes[-1])
+
+
+class Ended:
+    pid = 0
+
+    def wait(self, timeout=None):
+        return 0
+
+
+class FailClosedStop(unittest.TestCase):
+    idle = staticmethod(lambda url: {"activeapps": []})
+
+    def test_failed_stop_and_unknown_state_is_unconfirmed(self):
+        d = scripted(stop=cp(1, "", DAEMON_DOWN), inspect=cp(1, "[]\n", DAEMON_DOWN))
+        confirmed, notes = job.stop_job(cfg(), d, "job", Ended(), self.idle)
+        self.assertFalse(confirmed)
+        self.assertIn("state unknown", notes[-1])
+
+    def test_stop_timeout_is_unconfirmed_not_raised(self):
+        d = scripted(stop=subprocess.TimeoutExpired(["docker"], 62), inspect=cp(0, json.dumps([full("job")])))
+        confirmed, notes = job.stop_job(cfg(), d, "job", Ended(), self.idle)
+        self.assertFalse(confirmed)
+        self.assertIn("still running", notes[-1])
+
+    def test_confirmed_only_when_docker_and_spark_agree(self):
+        gone = cp(1, "[]\n", "Error response from daemon: No such container: job\n")
+        d = scripted(stop=cp(0, "job\n"), inspect=gone)
+        self.assertTrue(job.stop_job(cfg(), d, "job", Ended(), self.idle)[0])
+        busy = lambda url: {"activeapps": [{"name": "citibike-trips-bronze"}]}  # noqa: E731
+        self.assertFalse(job.stop_job(cfg(CITIBIKE_SPARK_CONFIRM_SECONDS="1"), d, "job", Ended(), busy)[0])
+
+    def test_any_exception_inside_stop_is_contained(self):
+        d = scripted(stop=cp(0, "job\n"), inspect=cp(1, "[]\n", "Error response from daemon: No such container: job\n"))
+        d.container = lambda name: (_ for _ in ()).throw(ValueError("bug"))
+        confirmed, notes = job.stop_job(cfg(), d, "job", Ended(), self.idle)
+        self.assertFalse(confirmed)
+        self.assertIn("stop failed", notes[-1])
+
+    def test_unconfirmed_outcome_carries_identity_and_recovery(self):
+        import threading
+        d = scripted(stop=cp(1, "", DAEMON_DOWN), inspect=cp(1, "[]\n", DAEMON_DOWN))
+        pump = threading.Thread(target=lambda: None)
+        pump.start()
+        out = job._stop_outcome(cfg(), d, "citibike-air-x-t1", Ended(), pump, self.idle, "cancelled", [], [])
+        self.assertEqual((out.launcher_exit, out.classification), (job.EXIT_STOP_UNCONFIRMED, "STOP_UNCONFIRMED"))
+        self.assertIn("citibike-air-x-t1 may still be running", out.notes[-1])
+        self.assertIn("Khôi phục", out.notes[-1])
+
+    def test_final_state_retries_a_transient_error(self):
+        answers = iter([cp(1, "[]\n", DAEMON_DOWN), cp(0, json.dumps([full("job", running=False)]))])
+        d = scripted(inspect=lambda argv: next(answers))
+        saved, job.time.sleep = job.time.sleep, lambda s: None
+        try:
+            self.assertEqual(job._name(job._settled(d, "job")), "job")
+        finally:
+            job.time.sleep = saved
+
+
+class LaunchLockTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.tmp.name, "sub", "launch.lock")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_second_holder_waits_then_gives_up(self):
+        a, b = job.LaunchLock(self.path), job.LaunchLock(self.path)
+        self.assertTrue(a.acquire(1, job.StopFlag()))
+        self.assertFalse(b.acquire(0.5, job.StopFlag()))
+        a.release()
+        self.assertTrue(b.acquire(1, job.StopFlag()))
+        b.release()
+
+    def test_cancel_stops_waiting(self):
+        a, b = job.LaunchLock(self.path), job.LaunchLock(self.path)
+        a.acquire(1, job.StopFlag())
+        flag = job.StopFlag()
+        flag.set("cancelled")
+        self.assertFalse(b.acquire(30, flag))
+        a.release()
+
+    def test_descriptor_is_not_inherited_by_the_compose_client(self):
+        a = job.LaunchLock(self.path)
+        a.acquire(1, job.StopFlag())
+        self.assertFalse(os.get_inheritable(a.fd))
+        a.release()
+
+    def test_killed_holder_releases_the_lock(self):
+        import signal
+        code = ("import importlib.util,sys,time;s=importlib.util.spec_from_file_location('m',sys.argv[1]);"
+                "m=importlib.util.module_from_spec(s);sys.modules['m']=m;s.loader.exec_module(m);"
+                "assert m.LaunchLock(sys.argv[2]).acquire(5,m.StopFlag());print('LOCKED',flush=True);time.sleep(60)")
+        holder = subprocess.Popen([sys.executable, "-c", code, _spec.origin, self.path], stdout=subprocess.PIPE, text=True)
+        try:
+            self.assertEqual(holder.stdout.readline().strip(), "LOCKED")
+            self.assertFalse(job.LaunchLock(self.path).acquire(0.5, job.StopFlag()))
+            holder.send_signal(signal.SIGKILL)
+            holder.wait()
+            b = job.LaunchLock(self.path)
+            self.assertTrue(b.acquire(5, job.StopFlag()))
+            b.release()
+        finally:
+            holder.kill()
+            holder.stdout.close()
+
+    def test_run_job_blocked_while_another_launch_holds_the_lock(self):
+        held = job.LaunchLock(self.path)
+        held.acquire(1, job.StopFlag())
+        try:
+            c = cfg(CITIBIKE_LAUNCH_LOCK=self.path, CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS="1")
+            d = scripted()   # any docker call fails the test
+            out = job.run_job(c, ctx(), job.JOBS["bronze"], "2026-10", None, 60, d, job.StopFlag(), lambda u: {})
+        finally:
+            held.release()
+        self.assertEqual((out.launcher_exit, out.classification), (job.EXIT_BLOCKED, "BLOCKED"))
+        self.assertIn("another job launch held", out.notes[0])
+        self.assertEqual(d.calls, [])
+
+    def test_config(self):
+        self.assertEqual(cfg().lock_path, "/tmp/citibike-job-launch.lock")
+        for bad in ({"CITIBIKE_LAUNCH_LOCK": "rel.lock"}, {"CITIBIKE_DOCKER_TIMEOUT_SECONDS": "1"},
+                    {"CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS": "0"}):
+            with self.assertRaises(job.UsageError, msg=bad):
+                cfg(**bad)
+
+
+LOCAL = {**ENV, "CITIBIKE_HOST_REPO": ROOT}   # load_config checks the Compose files exist
+
+
+class CommandLineFailClosed(unittest.TestCase):
+    def run_main(self, argv, docker, env=LOCAL):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        out = StringIO()
+        with redirect_stdout(out):
+            code = job.main(argv, env, docker)
+        return code, job.parse_result_line(out.getvalue().strip().splitlines()[-1])
+
+    def test_reconcile_with_docker_down_is_not_clean(self):
+        code, result = self.run_main(["reconcile"], scripted(ps=cp(1, "", DAEMON_DOWN)))
+        self.assertEqual((code, result["classification"]), (job.EXIT_BLOCKED, "DOCKER_STATE_UNKNOWN"))
+
+    def test_unexpected_error_in_run_is_structured_68(self):
+        saved = job.run_job
+        job.run_job = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("boom"))
+        try:
+            code, result = self.run_main(["run", "bronze", "--month", "2026-10", "--deadline-seconds", "60"], scripted())
+        finally:
+            job.run_job = saved
+        self.assertEqual((code, result["classification"]), (job.EXIT_STOP_UNCONFIRMED, "LAUNCHER_ERROR"))
+
+    def test_gate_does_not_evaluate_an_unknown_status_run(self):
+        silver = {"job": "silver", "classification": "SUCCEEDED", "launcher_exit": 0,
+                  "silver": {"run_id": RUN_A, "bronze_snapshot_id": "1"}}
+        saved = job.run_job
+        job.run_job = lambda *a, **k: job.Outcome(job.EXIT_STOP_UNCONFIRMED, "STATE_UNKNOWN")
+        try:
+            code, result = self.run_main(["gate", "--deadline-seconds", "60"], scripted(),
+                                         {**LOCAL, "CITIBIKE_SILVER_RESULT": json.dumps(silver)})
+        finally:
+            job.run_job = saved
+        self.assertEqual((code, result["verdict"]), (job.EXIT_STOP_UNCONFIRMED, "NOT_EVALUATED"))
+
+
 if __name__ == "__main__":
     unittest.main()

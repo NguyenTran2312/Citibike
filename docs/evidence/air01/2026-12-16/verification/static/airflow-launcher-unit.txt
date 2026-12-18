@@ -1,0 +1,101 @@
+test_exit_codes_are_distinct_and_nonzero (tests.unit.test_air01_launcher.CommandLine.test_exit_codes_are_distinct_and_nonzero) ... ok
+test_invalid_month_launches_nothing (tests.unit.test_air01_launcher.CommandLine.test_invalid_month_launches_nothing) ... ok
+test_usage_errors_are_64_not_2 (tests.unit.test_air01_launcher.CommandLine.test_usage_errors_are_64_not_2) ... usage: citibike_job.py run [-h] [--month MONTH] [--scenario SCENARIO]
+                           --deadline-seconds DEADLINE_SECONDS
+                           job
+citibike_job.py run: error: the following arguments are required: --deadline-seconds
+ok
+test_gate_does_not_evaluate_an_unknown_status_run (tests.unit.test_air01_launcher.CommandLineFailClosed.test_gate_does_not_evaluate_an_unknown_status_run) ... ok
+test_reconcile_with_docker_down_is_not_clean (tests.unit.test_air01_launcher.CommandLineFailClosed.test_reconcile_with_docker_down_is_not_clean) ... ok
+test_unexpected_error_in_run_is_structured_68 (tests.unit.test_air01_launcher.CommandLineFailClosed.test_unexpected_error_in_run_is_structured_68) ... ok
+test_bronze_and_silver (tests.unit.test_air01_launcher.ComposeArgv.test_bronze_and_silver) ... ok
+test_download_passes_the_month_explicitly (tests.unit.test_air01_launcher.ComposeArgv.test_download_passes_the_month_explicitly) ... ok
+test_job_allowlist (tests.unit.test_air01_launcher.ComposeArgv.test_job_allowlist) ... ok
+test_no_argument_is_split_or_interpreted (tests.unit.test_air01_launcher.ComposeArgv.test_no_argument_is_split_or_interpreted) ... ok
+test_test_jobs_need_the_flag (tests.unit.test_air01_launcher.ComposeArgv.test_test_jobs_need_the_flag) ... ok
+test_compose_files_stay_inside_the_repo (tests.unit.test_air01_launcher.Configuration.test_compose_files_stay_inside_the_repo) ... ok
+test_defaults (tests.unit.test_air01_launcher.Configuration.test_defaults) ... ok
+test_missing_repository_mount_is_refused (tests.unit.test_air01_launcher.Configuration.test_missing_repository_mount_is_refused) ... ok
+test_numbers (tests.unit.test_air01_launcher.Configuration.test_numbers) ... ok
+test_project_allowlist (tests.unit.test_air01_launcher.Configuration.test_project_allowlist) ... ok
+test_repo_must_be_absolute (tests.unit.test_air01_launcher.Configuration.test_repo_must_be_absolute) ... ok
+test_confirmed_absence_is_none (tests.unit.test_air01_launcher.FailClosedInspection.test_confirmed_absence_is_none) ... ok
+test_daemon_unreachable_is_unknown_not_absent (tests.unit.test_air01_launcher.FailClosedInspection.test_daemon_unreachable_is_unknown_not_absent) ... ok
+test_malformed_and_partial_output_is_unknown (tests.unit.test_air01_launcher.FailClosedInspection.test_malformed_and_partial_output_is_unknown) ... ok
+test_one_missing_without_proof_is_unknown (tests.unit.test_air01_launcher.FailClosedInspection.test_one_missing_without_proof_is_unknown) ... ok
+test_one_of_several_vanished_between_ps_and_inspect (tests.unit.test_air01_launcher.FailClosedInspection.test_one_of_several_vanished_between_ps_and_inspect) ... ok
+test_permission_denied_is_unknown (tests.unit.test_air01_launcher.FailClosedInspection.test_permission_denied_is_unknown) ... ok
+test_ps_failure_or_garbage_is_unknown (tests.unit.test_air01_launcher.FailClosedInspection.test_ps_failure_or_garbage_is_unknown) ... ok
+test_stop_and_remove_never_raise (tests.unit.test_air01_launcher.FailClosedInspection.test_stop_and_remove_never_raise) ... ok
+test_success_without_the_container_is_unknown (tests.unit.test_air01_launcher.FailClosedInspection.test_success_without_the_container_is_unknown) ... ok
+test_timeout_and_cli_errors_are_unknown (tests.unit.test_air01_launcher.FailClosedInspection.test_timeout_and_cli_errors_are_unknown) ... ok
+test_a_container_being_created_blocks_other_tasks (tests.unit.test_air01_launcher.FailClosedPreflight.test_a_container_being_created_blocks_other_tasks) ... ok
+test_earlier_attempt_that_cannot_be_confirmed_stopped_blocks (tests.unit.test_air01_launcher.FailClosedPreflight.test_earlier_attempt_that_cannot_be_confirmed_stopped_blocks) ... 2026-12-16T10:51:36+00:00 [citibike-job] stopping a container left by an earlier attempt of this task: old service=spark-batch-silver status=running started=None airflow air01_launcher_poc/spark_silver try 1 run manual__2026-12-15T10:00:00+00:00
+ok
+test_own_never_started_attempt_is_a_leftover (tests.unit.test_air01_launcher.FailClosedPreflight.test_own_never_started_attempt_is_a_leftover) ... ok
+test_recovers_when_docker_answers_again (tests.unit.test_air01_launcher.FailClosedPreflight.test_recovers_when_docker_answers_again) ... ok
+test_unexpected_spark_master_error_is_not_idle (tests.unit.test_air01_launcher.FailClosedPreflight.test_unexpected_spark_master_error_is_not_idle) ... ok
+test_unknown_container_state_blocks_without_stopping_anything (tests.unit.test_air01_launcher.FailClosedPreflight.test_unknown_container_state_blocks_without_stopping_anything) ... ok
+test_any_exception_inside_stop_is_contained (tests.unit.test_air01_launcher.FailClosedStop.test_any_exception_inside_stop_is_contained) ... ok
+test_confirmed_only_when_docker_and_spark_agree (tests.unit.test_air01_launcher.FailClosedStop.test_confirmed_only_when_docker_and_spark_agree) ... 2026-12-16T10:51:36+00:00 [citibike-job] docker stop -t 30 job
+2026-12-16T10:51:36+00:00 [citibike-job] docker stop -t 30 job
+2026-12-16T10:51:36+00:00 [citibike-job] docker stop -t 30 job
+ok
+test_failed_stop_and_unknown_state_is_unconfirmed (tests.unit.test_air01_launcher.FailClosedStop.test_failed_stop_and_unknown_state_is_unconfirmed) ... 2026-12-16T10:51:38+00:00 [citibike-job] docker stop -t 30 job
+2026-12-16T10:51:40+00:00 [citibike-job] docker stop -t 30 job
+ok
+test_final_state_retries_a_transient_error (tests.unit.test_air01_launcher.FailClosedStop.test_final_state_retries_a_transient_error) ... ok
+test_stop_timeout_is_unconfirmed_not_raised (tests.unit.test_air01_launcher.FailClosedStop.test_stop_timeout_is_unconfirmed_not_raised) ... ok
+test_unconfirmed_outcome_carries_identity_and_recovery (tests.unit.test_air01_launcher.FailClosedStop.test_unconfirmed_outcome_carries_identity_and_recovery) ... 2026-12-16T10:51:42+00:00 [citibike-job] docker stop -t 30 citibike-air-x-t1
+ok
+2026-12-16T10:51:44+00:00 [citibike-job] docker stop: failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file
+2026-12-16T10:51:44+00:00 [citibike-job] cannot inspect citibike-air-x-t1: docker inspect exited 1: failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file
+2026-12-16T10:51:44+00:00 [citibike-job] container citibike-air-x-t1 state unknown: docker inspect exited 1: failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file
+2026-12-16T10:51:44+00:00 [citibike-job] job citibike-air-x-t1 may still be running: Batch launches stay blocked while it runs. Recovery: docs/air01-job-launch.md section 'Khôi phục khi STOP_UNCONFIRMED'.
+test_container_name_is_unique_per_run_task_attempt_and_valid (tests.unit.test_air01_launcher.Identity.test_container_name_is_unique_per_run_task_attempt_and_valid) ... ok
+test_context_required (tests.unit.test_air01_launcher.Identity.test_context_required) ... ok
+test_batch_apps (tests.unit.test_air01_launcher.InfraChecks.test_batch_apps) ... ok
+test_compose_ps_both_formats (tests.unit.test_air01_launcher.InfraChecks.test_compose_ps_both_formats) ... ok
+test_services (tests.unit.test_air01_launcher.InfraChecks.test_services) ... ok
+test_spark_capacity (tests.unit.test_air01_launcher.InfraChecks.test_spark_capacity) ... ok
+test_cancel_stops_waiting (tests.unit.test_air01_launcher.LaunchLockTests.test_cancel_stops_waiting) ... ok
+test_config (tests.unit.test_air01_launcher.LaunchLockTests.test_config) ... ok
+test_descriptor_is_not_inherited_by_the_compose_client (tests.unit.test_air01_launcher.LaunchLockTests.test_descriptor_is_not_inherited_by_the_compose_client) ... ok
+test_killed_holder_releases_the_lock (tests.unit.test_air01_launcher.LaunchLockTests.test_killed_holder_releases_the_lock) ... ok
+test_run_job_blocked_while_another_launch_holds_the_lock (tests.unit.test_air01_launcher.LaunchLockTests.test_run_job_blocked_while_another_launch_holds_the_lock) ... ok
+2026-12-16T10:51:46+00:00 [citibike-job] another job launch held /tmp/tmp9y59ag1u/sub/launch.lock for 1s
+test_second_holder_waits_then_gives_up (tests.unit.test_air01_launcher.LaunchLockTests.test_second_holder_waits_then_gives_up) ... ok
+test_accepts_yyyy_mm (tests.unit.test_air01_launcher.MonthValidation.test_accepts_yyyy_mm) ... ok
+test_rejects_everything_else (tests.unit.test_air01_launcher.MonthValidation.test_rejects_everything_else) ... ok
+test_log_dir_must_be_absolute (tests.unit.test_air01_launcher.OutputAfterAirflowKill.test_log_dir_must_be_absolute) ... ok
+test_writes_survive_a_closed_stdout_and_reach_the_file (tests.unit.test_air01_launcher.OutputAfterAirflowKill.test_writes_survive_a_closed_stdout_and_reach_the_file) ... ok
+test_blocked_by_a_manual_run_touches_nothing (tests.unit.test_air01_launcher.Preflight.test_blocked_by_a_manual_run_touches_nothing) ... ok
+test_reaps_only_the_earlier_attempt (tests.unit.test_air01_launcher.Preflight.test_reaps_only_the_earlier_attempt) ... 2026-12-16T10:51:47+00:00 [citibike-job] stopping a container left by an earlier attempt of this task: old service=spark-batch-silver status=running started=None airflow air01_launcher_poc/spark_silver try 1 run manual__2026-12-15T10:00:00+00:00
+2026-12-16T10:51:47+00:00 [citibike-job] earlier attempt old exited 143 at None; last log lines:
+log tail
+
+ok
+test_spark_application_still_active_blocks (tests.unit.test_air01_launcher.Preflight.test_spark_application_still_active_blocks) ... ok
+test_unreachable_spark_master_blocks (tests.unit.test_air01_launcher.Preflight.test_unreachable_spark_master_blocks) ... ok
+test_earlier_attempt_of_the_same_task_is_reaped (tests.unit.test_air01_launcher.PreflightPlan.test_earlier_attempt_of_the_same_task_is_reaped) ... ok
+test_every_guarded_service_blocks (tests.unit.test_air01_launcher.PreflightPlan.test_every_guarded_service_blocks) ... ok
+test_exited_containers (tests.unit.test_air01_launcher.PreflightPlan.test_exited_containers) ... ok
+test_manual_batch_run_blocks (tests.unit.test_air01_launcher.PreflightPlan.test_manual_batch_run_blocks) ... ok
+test_other_services_are_ignored (tests.unit.test_air01_launcher.PreflightPlan.test_other_services_are_ignored) ... ok
+test_other_tasks_runs_or_dags_block (tests.unit.test_air01_launcher.PreflightPlan.test_other_tasks_runs_or_dags_block) ... ok
+test_complete_publication_of_this_run_passes (tests.unit.test_air01_launcher.PublicationGate.test_complete_publication_of_this_run_passes) ... ok
+test_complete_with_failing_exit_code_is_rejected (tests.unit.test_air01_launcher.PublicationGate.test_complete_with_failing_exit_code_is_rejected) ... ok
+test_every_other_state_blocks (tests.unit.test_air01_launcher.PublicationGate.test_every_other_state_blocks) ... ok
+test_expected_comes_only_from_a_successful_silver_run (tests.unit.test_air01_launcher.PublicationGate.test_expected_comes_only_from_a_successful_silver_run) ... ok
+test_missing_snapshot_ids (tests.unit.test_air01_launcher.PublicationGate.test_missing_snapshot_ids) ... ok
+test_other_bronze_snapshot_is_rejected (tests.unit.test_air01_launcher.PublicationGate.test_other_bronze_snapshot_is_rejected) ... ok
+test_stale_complete_publication_is_rejected (tests.unit.test_air01_launcher.PublicationGate.test_stale_complete_publication_is_rejected) ... ok
+test_invalid_ok_lines (tests.unit.test_air01_launcher.SilverOutput.test_invalid_ok_lines) ... ok
+test_ok_line_among_spark_logs (tests.unit.test_air01_launcher.SilverOutput.test_ok_line_among_spark_logs) ... ok
+test_status_line (tests.unit.test_air01_launcher.SilverOutput.test_status_line) ... ok
+test_no_shell_execution (tests.unit.test_air01_launcher.SourceHygiene.test_no_shell_execution) ... ok
+
+----------------------------------------------------------------------
+Ran 76 tests in 10.541s
+
+OK

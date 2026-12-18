@@ -73,7 +73,7 @@ project=citibike-air01-itest logs=/tmp/claude-1000/-home-sua-bien-Citibike/air01
 [PASS] E9 job running
 [PASS] E9 job container survives the scheduler (orphan)
 [PASS] E9 scheduler back (exit 0, expected 0)
-E9: run failed, task try 2, orphan running: 
+E9: run failed, task try 2, orphan running:
 [PASS] E9 retry task log: log contains 'stopping a container left by an earlier attempt of this task: citibike-air-probe-fcdb5b78a5-t1'
 [PASS] E9 reconcile removes exited Airflow containers (exit 0, expected 0)
 [PASS] E9 runs after the orphan is gone (DAG run E9c: success, expected success)

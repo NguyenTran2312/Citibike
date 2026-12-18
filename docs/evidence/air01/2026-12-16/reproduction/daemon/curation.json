@@ -1,0 +1,85 @@
+[
+  {
+    "file": "D1 cancel while frozen.txt",
+    "source": "D1 cancel while frozen.log",
+    "source_sha256": "9d08d5423ab8e1069e68154080039939bbb683cba3c86afc76d4f6a770c79888",
+    "replacements": {
+      "<scratch>": 7,
+      "/home/<user>": 4
+    },
+    "trailing_whitespace_lines_stripped": 2,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D2 launch while frozen.txt",
+    "source": "D2 launch while frozen.log",
+    "source_sha256": "a5def9b1e44eabfe69f7f4aa96f316712fb3da2d68e351e0f7b5a676af8cd667",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D3 other DAG after recovery.txt",
+    "source": "D3 other DAG after recovery.log",
+    "source_sha256": "c08bc653fb298e564427b2246c50054e29eb9d7b76cf6ada02250419894aecc6",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D8 reconcile with the daemon down.txt",
+    "source": "D8 reconcile with the daemon down.log",
+    "source_sha256": "f075129b7fd23bf08b7580fe740b70d18cb565ced431ce333d1ca6893bdf0386",
+    "replacements": {
+      "<scratch>": 4
+    },
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "daemon-faults-results.json",
+    "source": "daemon-faults-results.json",
+    "source_sha256": "5027859d5eaefed398a736bc8892c2b4d55ea592764b00abf9ada911d560420a",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "run.txt",
+    "source": "run.txt",
+    "source_sha256": "e4342029b52d7b11d7e563a83309e357f177fc8cfa50b6d2989abd3e7d146c18",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  }
+]

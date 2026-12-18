@@ -55,12 +55,15 @@ def pipeline_summary(dag_run, ti, **_):
     print("gate result:", ti.xcom_pull(task_ids="verify_silver_publication"))
 
 
-with DAG("air01_probe", params={
-        "scenario": Param("exit0", enum=["exit0", "exit1", "exit99", "exit137", "sleep", "ignore-term"]),
-        "deadline": Param(120, type="integer", minimum=10, maximum=3600)}, **COMMON):
-    launch("probe", 'run probe --deadline-seconds "$AIR01_DEADLINE" --scenario "$AIR01_SCENARIO"',
-           env={"AIR01_SCENARIO": "{{ params.scenario }}", "AIR01_DEADLINE": "{{ params.deadline }}"},
-           execution_timeout=timedelta(minutes=15))
+# air01_probe_peer is the same probe under another DAG id: max_active_* do not serialize two
+# DAGs, so E19 (review F3) shows the launcher itself keeps them from running two jobs at once.
+for probe_dag in ("air01_probe", "air01_probe_peer"):
+    with DAG(probe_dag, params={
+            "scenario": Param("exit0", enum=["exit0", "exit1", "exit99", "exit137", "sleep", "ignore-term"]),
+            "deadline": Param(120, type="integer", minimum=10, maximum=3600)}, **COMMON):
+        launch("probe", 'run probe --deadline-seconds "$AIR01_DEADLINE" --scenario "$AIR01_SCENARIO"',
+               env={"AIR01_SCENARIO": "{{ params.scenario }}", "AIR01_DEADLINE": "{{ params.deadline }}"},
+               execution_timeout=timedelta(minutes=15))
 
 with DAG("air01_probe_airflow_timeout", **COMMON):
     # Launcher deadline far away: Airflow's execution_timeout (on_kill) must stop the container.

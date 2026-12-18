@@ -1,8 +1,8 @@
 # AIR-01 — Cơ chế khởi chạy job từ Airflow (INF-03)
 
 - **Issue:** [#34](https://github.com/NguyenTran2312/Citibike/issues/34) INF-03, work package AIR-01.
-- **Trạng thái:** PoC hoàn tất trên project cô lập; các quyết định D1–D10 đã được Project Owner duyệt ngày 2026-12-15. AIR-02 (DAG Batch thật) **chưa** được duyệt.
-- **Bằng chứng:** [docs/evidence/air01/2026-12-15/](evidence/air01/2026-12-15/README.md).
+- **Trạng thái:** PoC trên project cô lập. Targeted remediation N1–N5 và Gates A/B/C đã hoàn tất cục bộ, **chưa commit**, chờ focused independent acceptance review. D1–D10 theo bản ghi tác giả ngày 2026-12-15; D11–D12 vẫn chờ Project Owner xác nhận. AIR-02 **chưa** được triển khai/duyệt trong công việc này.
+- **Bằng chứng:** [2026-12-18](evidence/air01/2026-12-18/README.md) (targeted remediation và các gate mới); [2026-12-16](evidence/air01/2026-12-16/README.md) (lịch sử remediation đầu); [2026-12-15](evidence/air01/2026-12-15/README.md) (lịch sử, launcher trước remediation).
 - **Baseline:** `main` @ 462259d (sau PR #45–#48).
 
 ## 1. Quyết định
@@ -32,8 +32,10 @@ Lý do: dùng lại nguyên cấu hình Compose (image, env, mount, network, hos
 | D6 | Gate ràng buộc run id qua dòng `OK: {...}` của Silver, không sửa `batch/jobs/trips_silver.py` |
 | D7 | Ràng buộc thêm Bronze snapshot với commit Bronze của run (qua Trino) để sang AIR-02, tùy chọn |
 | D8 | PoC trên worktree `infra/air-01-poc` + project `citibike-air01-itest` |
-| D9 | Không chạy Batch job bằng tay khi DAG đang chạy (giả định vận hành, không dựng lock) |
+| D9 | Không chạy Batch job bằng tay khi DAG đang chạy (giả định vận hành; lock của D11 không bao phủ lệnh chạy tay) |
 | D10 | Retry ban đầu: check-infra 3, downloader 1, Spark và gate 0 |
+| D11 | *(remediation F3)* Khóa `flock` trong container scheduler, giữ từ preflight tới khi container mới đã chạy: các launcher của mọi DAG không thể cùng qua preflight. Không thêm hạ tầng |
+| D12 | *(remediation F1/F2)* Fail closed: trạng thái Docker không xác định không bao giờ được coi là "không có container". Nó chặn launch và không bao giờ xác nhận đã dừng; không lỗi nào thoát ra thành traceback |
 
 ## 2. Interface của launcher
 
@@ -61,17 +63,17 @@ Lý do: dùng lại nguyên cấu hình Compose (image, env, mount, network, hos
 | 0 | Job exit 0 (với `silver`: kèm dòng `OK:` hợp lệ) |
 | 1–255 | Exit code của container, đọc bằng `docker inspect` (không suy từ Compose client) |
 | 64 | Tham số/cấu hình sai; không gọi Docker |
-| 65 | Preflight chặn: có Batch job hoặc Spark app Batch khác, hoặc không kiểm tra được |
+| 65 | Preflight chặn: có Batch job (đang chạy hoặc đang được tạo) hay Spark app Batch khác; trạng thái Docker hoặc Spark không xác định; launcher khác giữ khóa quá `CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS`. Không có gì được chạy |
 | 66 | Container không được tạo |
 | 67 | Timeout/cancel; đã xác nhận container và Spark app đều dừng |
-| 68 | Timeout/cancel; **không** xác nhận được → người vận hành phải xem trước khi chạy lại |
+| 68 | Không xác nhận được job đã dừng: `STOP_UNCONFIRMED` (timeout/cancel), `STATE_UNKNOWN` (Compose đã thoát nhưng không đọc được trạng thái container), `LAUNCHER_ERROR`. Job **có thể vẫn chạy**; mọi launch khác vẫn bị chặn tới khi nó dừng (mục 5.1) |
 | 69 | `check-infra`: hạ tầng chưa sẵn sàng |
 | 70 | Silver exit 0 nhưng không có `OK: {run_id, bronze_snapshot_id}` hợp lệ |
 | 71 | Gate từ chối |
 
 **Kết quả.** Dòng stdout cuối là `CITIBIKE_RESULT {json}` (BashOperator đẩy vào XCom): `job`, `job_id`, `project`, `service`, `month`, `exit_code`, `launcher_exit`, `classification`, `started_at`, `ended_at`, `notes`, và `silver` (run id, Bronze snapshot) hoặc `status`.
 
-**Cấu hình** (env của scheduler): `CITIBIKE_HOST_REPO` (bắt buộc, tuyệt đối), `CITIBIKE_COMPOSE_PROJECT` (`citibike` hoặc `*-itest`), `CITIBIKE_COMPOSE_FILES` (đường dẫn tương đối trong repo, bắt đầu bằng `docker-compose.yml`), `CITIBIKE_STOP_GRACE_SECONDS` (30), `CITIBIKE_SPARK_CONFIRM_SECONDS` (90), `CITIBIKE_SPARK_MASTER_URL`, `CITIBIKE_LAUNCHER_LOG_DIR` (file log riêng cho từng job).
+**Cấu hình** (env của scheduler): `CITIBIKE_HOST_REPO` (bắt buộc, tuyệt đối), `CITIBIKE_COMPOSE_PROJECT` (`citibike` hoặc `*-itest`), `CITIBIKE_COMPOSE_FILES` (đường dẫn tương đối trong repo, bắt đầu bằng `docker-compose.yml`), `CITIBIKE_STOP_GRACE_SECONDS` (30), `CITIBIKE_SPARK_CONFIRM_SECONDS` (90), `CITIBIKE_SPARK_MASTER_URL`, `CITIBIKE_LAUNCHER_LOG_DIR` (file log riêng cho từng job), `CITIBIKE_DOCKER_TIMEOUT_SECONDS` (60; mỗi lệnh docker CLI; `docker stop` được grace + giá trị này), `CITIBIKE_LAUNCH_LOCK` (`/tmp/citibike-job-launch.lock`), `CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS` (120).
 
 **Không có shell.** `bash_command` là hằng; giá trị (month, kết quả XCom) đi qua `env` của BashOperator và được launcher kiểm tra lại (regex ASCII `[0-9]{4}-(0[1-9]|1[0-2])`; downloader tự nó chấp nhận `2026-1`). Launcher chỉ gọi `subprocess` với argv list.
 
@@ -89,12 +91,26 @@ PARTIAL, UNKNOWN, UNMARKED, EMPTY đều chặn. Một COMPLETE cũ (run khác) 
 
 ## 4. Single writer
 
-`max_active_runs=1` chỉ giới hạn trong một DAG. Launcher kiểm tra trước **mỗi** lần chạy:
+`max_active_runs=1` và `max_active_tasks=1` chỉ giới hạn trong **một** DAG; chúng không ngăn hai DAG khác nhau (review F3). Launcher thực hiện, cho **mỗi** lần chạy:
 
-- Container one-off đang chạy của `trip-downloader`, `spark-batch`, `spark-batch-silver`, `dbt` (và service test) trong project → nếu là attempt trước của chính task: `docker stop`, rồi xác nhận; ngược lại → exit 65, ghi rõ container, service, giờ chạy và chủ sở hữu ("not started by Airflow (manual run?)").
-- Spark master `/json/`: còn app tên `citibike-trips-*` → exit 65; master không trả lời → exit 65.
+1. **Khóa launch (D11).** `flock` loại trừ trên `CITIBIKE_LAUNCH_LOCK`, chờ tối đa `CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS`, rồi exit 65. Hết thời gian chờ thì launch bị từ chối, không xếp hàng.
+2. **Preflight**, khi đang giữ khóa:
+   - Container one-off của `trip-downloader`, `spark-batch`, `spark-batch-silver`, `dbt` (và service test) trong project đang **chạy hoặc đang được tạo** (`created`): nếu là attempt trước của chính task và đang chạy thì `docker stop` rồi xác nhận đã dừng. Attempt trước ở trạng thái `created` vẫn có thể bắt đầu chạy: chỉ cho phép replacement sau khi `docker rm` thành công. Mọi lỗi/timeout cleanup đều chặn replacement (N1); retry sau có thể dùng lại đường stop-and-confirm hiện có. Ngược lại exit 65, ghi rõ container, service, giờ chạy và chủ sở hữu ("not started by Airflow (manual run?)").
+   - Trạng thái Docker không xác định (D12) → exit 65.
+   - Spark master `/json/` còn app tên `citibike-trips-*`, hoặc không trả lời → exit 65.
+3. **Chạy** `compose run`, rồi **giữ khóa cho tới khi container đã ở trạng thái chạy** (hoặc đã kết thúc, hoặc client đã thoát; tối đa 120 s). Từ thời điểm đó container hiện ra trong preflight của mọi launcher khác, nên khóa được nhả.
 
-Giới hạn đã chấp nhận: kiểm tra rồi mới chạy (check-then-act) nên vẫn có khe hở nếu ai đó chạy tay **ngay sau** preflight. Theo D9 đây là giả định vận hành. Trước khi chạy tay:
+Khóa do kernel giữ theo tiến trình. Launcher bị giết (kể cả SIGKILL) thì khóa được nhả ngay, nên không có chủ sở hữu "treo" cần dọn (đã kiểm tra: C10). Restart container scheduler cũng xóa khóa. Trạng thái "job có thể còn chạy" không nằm trong khóa: chính container là dấu hiệu bền vững, và preflight luôn thấy nó.
+
+**Ranh giới bảo vệ.**
+
+| Được bảo vệ | Không được bảo vệ (giả định vận hành) |
+|---|---|
+| Mọi lần chạy qua launcher trong **một** container `airflow-scheduler`: task của LocalExecutor ở mọi DAG, `airflow tasks test` chạy qua `docker compose exec airflow-scheduler` | `docker compose run` chạy tay (D9). Preflight vẫn thấy job chạy tay nếu nó đã chạy hoặc đang được tạo, nhưng job chạy tay không tự kiểm tra gì |
+| Retry hay chạy lại tự động của cùng task sau sự cố (D5) | Launcher chạy từ container khác hoặc từ host (dùng file khóa khác) |
+| | Scheduler thứ hai, deployment Airflow thứ hai, hoặc executor nhiều máy trên cùng project (không hỗ trợ) |
+
+Trước khi chạy tay:
 
 ```bash
 docker ps --filter label=com.docker.compose.oneoff=True --filter label=com.docker.compose.project=citibike
@@ -108,11 +124,37 @@ docker ps --filter label=com.docker.compose.oneoff=True --filter label=com.docke
 |---|---|
 | 1. Deadline của launcher | Hết `--deadline-seconds` → `docker stop -t <grace>` (SIGTERM qua tini tới job; SIGKILL sau grace) |
 | 2. `execution_timeout` / mark failed / clear | `on_kill` → SIGTERM tới launcher → cùng chuỗi dừng như trên |
-| 3. Launcher bị giết (scheduler chết) | Container sống tiếp (orphan) → preflight của lần chạy sau phát hiện |
+| 3. Launcher bị giết (scheduler chết) | Container sống tiếp (orphan) → preflight của lần chạy sau phát hiện (đã kiểm tra: E9, C08) |
 
-Xác nhận "đã dừng" = `docker inspect` không còn running **và** Spark master không còn app Batch. Compose client chạy trong session riêng, để SIGTERM của Airflow chỉ tới launcher. Sau `on_kill`, Airflow thoát và đóng pipe stdout trong khi launcher còn đang dừng container; mọi lần ghi của launcher được bọc để không bao giờ ném lỗi, và cùng nội dung được ghi vào `/opt/airflow/logs/citibike-launcher/<job id>.log`.
+**Ba trạng thái (D12).** Mỗi lần đọc trạng thái Docker cho một trong ba kết quả:
+- **đang chạy**;
+- **đã dừng hoặc không tồn tại**: chỉ khi `docker inspect` trả lời đầy đủ, hoặc ghi rõ `No such container: <tên>`;
+- **không xác định** (`DockerError`): mọi trường hợp khác, gồm daemon không trả lời (Docker 29 khi đó vẫn in `[]` ra stdout), timeout, CLI không chạy được, JSON hỏng hoặc thiếu trường, số container không khớp, `docker ps` trả về dữ liệu lạ.
+
+Khi gặp trạng thái không xác định: preflight → exit 65; dừng job → không xác nhận (exit 68). `docker stop` và `docker rm` không bao giờ ném lỗi. `docker stop` cần đọc lại trạng thái để xác nhận; `docker rm` thành công xác nhận container đã bị xóa. Lỗi/timeout remove không được bỏ qua và luôn chặn replacement. Mọi exception trong lúc job chạy hoặc lúc dừng đều thành một kết quả có cấu trúc, không bao giờ thành traceback (review F2).
+
+Xác nhận "đã dừng" = Docker trả lời rõ container không còn chạy **và** Spark master trả lời không còn app Batch. Compose client chạy trong session riêng, để SIGTERM của Airflow chỉ tới launcher. Sau `on_kill`, Airflow thoát và đóng pipe stdout trong khi launcher còn đang dừng container; mọi lần ghi của launcher được bọc để không bao giờ ném lỗi, và cùng nội dung được ghi vào `/opt/airflow/logs/citibike-launcher/<job id>.log`.
+
+**Giới hạn thời gian.** Mọi lệnh Docker đều có timeout. Với mặc định (grace 30 s, Docker 60 s, Spark 90 s), trường hợp xấu nhất của chuỗi dừng (stop, kết thúc client, stop lại, đọc trạng thái, chờ Spark) khoảng 9 phút. Với daemon bị đóng băng thật và grace 2 s, Docker 5 s, Spark 1 s, đo được 34,6 s (D1). Dù vậy, **không thể bảo đảm job bị dừng khi Docker daemon hỏng**. Điều được bảo đảm là: khi chưa chắc chắn, không có writer thứ hai nào được chạy.
 
 Container không chạy với `--rm`: launcher lấy exit code rồi tự `docker rm`, nên một orphan đã dừng vẫn còn exit code và log để điều tra (`reconcile`).
+
+### 5.1 Khôi phục khi STOP_UNCONFIRMED
+
+Exit 68 (`STOP_UNCONFIRMED`, `STATE_UNKNOWN`, `LAUNCHER_ERROR`) nghĩa là job có thể vẫn chạy. An toàn **không** phụ thuộc vào người vận hành: chừng nào container còn chạy hoặc Docker chưa trả lời, mọi launch khác đều exit 65. Để gỡ chặn:
+
+1. Lấy `job_id` (tên container) và `project` từ dòng `CITIBIKE_RESULT` hoặc file `/opt/airflow/logs/citibike-launcher/<job id>.log`.
+2. Bảo đảm Docker trả lời: `docker version`.
+3. Kiểm tra:
+   ```bash
+   docker compose exec -T airflow-scheduler python3 /opt/airflow/launcher/citibike_job.py reconcile
+   ```
+   Exit 0 nghĩa là Docker và Spark master đều xác nhận không còn Batch job, và việc khôi phục xong ở bước này. Exit 65 thì xem danh sách `running` và `spark_batch_apps`.
+4. Nếu container còn chạy, có hai cách:
+   - clear task Airflow đó (attempt mới của **cùng task** tự dừng container cũ theo D5, rồi mới chạy);
+   - hoặc dừng tay: `docker stop -t 30 <job_id>`.
+5. Nếu Spark master vẫn liệt kê app `citibike-trips-*` sau khi container đã dừng: chờ master nhận ra driver đã mất, hoặc kill app trên Spark UI. Sau đó chạy lại `reconcile`.
+6. Với Silver: trạng thái publication có thể là PARTIAL. Chạy lại chuỗi để dựng lại toàn bảng (contract PR #45); gate sẽ từ chối mọi thứ khác COMPLETE.
 
 ## 6. Bảo mật
 
@@ -148,3 +190,18 @@ Phát hiện ảnh hưởng tới AIR-02: sau khi scheduler bị kill, Airflow (
 - Ràng buộc Bronze snapshot với commit Bronze của run (D7).
 - Runtime Data Quality, dbt (chưa có `models/dbt/dbt_project.yml`), maintenance, reconciliation.
 - Khe hở check-then-act với lệnh chạy tay (D9).
+
+### Cô lập image và tái lập các gate (targeted remediation 2026-12-18)
+
+Harness `tests/integration/air01_launcher_e2e.sh` dùng các tag riêng theo project:
+`<project>/python:air01`, `<project>/spark:air01`, `<project>/airflow:air01`.
+Python được tag từ image đã chuẩn bị; Spark/Airflow chỉ build vào tag test. Scheduler truyền
+ba biến `AIR01_*_IMAGE` cho Compose của job. Base development Compose không đổi.
+G3 lưu inventory trước provisioning, lấy baseline job sau provisioning và kiểm tra cả
+image job lẫn ba shared development image ID ở cuối. E8 đo trực tiếp SIGTERM→SIGKILL
+20 s (dung sai trễ tối đa 10 s), giữ lifetime tối đa 55 s, xác nhận timeout/exit và container dừng.
+
+N1 có probe tái lập riêng: `python3 -B tests/integration/air01_retry_race.py --out <fresh-dir>
+--project <unique-name>-itest`. N2 dùng cidfile riêng của lượt chạy; refusal không cleanup,
+partial setup chỉ cleanup đúng container ID do Docker ghi. Không chạy helper daemon nếu có lượt khác đang dùng tên/port đó.
+D11/D12 vẫn chờ Project Owner xác nhận; các kiểm tra kỹ thuật không thay thế quyết định này.
