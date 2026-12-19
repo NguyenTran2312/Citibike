@@ -1,0 +1,43 @@
+2026-12-16T10:43:50+00:00 [citibike-job] job probe: container citibike-air-probe-3fb0c50510-t1, deadline 600s
+2026-12-16T10:43:50+00:00 [citibike-job] argv: ["docker", "compose", "-p", "citibike-air01d-itest", "--project-directory", "/home/<user>/Citibike-air01", "-f", "/home/<user>/Citibike-air01/docker-compose.yml", "-f", "/home/<user>/Citibike-air01/infra/airflow/compose.launcher.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/air01.compose.yml", "--profile", "tools", "run", "--no-deps", "-T", "--name", "citibike-air-probe-3fb0c50510-t1", "--label", "org.citibike.airflow.dag_id=dind_a", "--label", "org.citibike.airflow.run_id=dind", "--label", "org.citibike.airflow.task_id=probe", "--label", "org.citibike.airflow.try_number=1", "--label", "org.citibike.role=writer", "--label", "org.citibike.job=probe", "-e", "CITIBIKE_JOB_ID=citibike-air-probe-3fb0c50510-t1", "-e", "AIR01_SCENARIO=sleep", "air01-probe"]
+ Container citibike-air-probe-3fb0c50510-t1 Creating
+ Container citibike-air-probe-3fb0c50510-t1 Created
+AIR01_PROBE start scenario=sleep job_id=citibike-air-probe-3fb0c50510-t1 pid=7
+AIR01_PROBE heartbeat 0
+AIR01_PROBE stderr line scenario=sleep
+2026-12-16T10:43:51+00:00 [citibike-job] received signal 15: stopping the job
+2026-12-16T10:43:51+00:00 [citibike-job] docker stop -t 2 citibike-air-probe-3fb0c50510-t1
+Traceback (most recent call last):
+  File "<scratch>/baseline/citibike_job.py", line 868, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "<scratch>/baseline/citibike_job.py", line 859, in main
+    return COMMANDS[args.command](args, dict(os.environ if env is None else env), docker or Docker(), flag)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/baseline/citibike_job.py", line 708, in cmd_run
+    outcome = run_job(cfg, ctx, job, args.month, args.scenario, args.deadline_seconds, docker, flag)
+  File "<scratch>/baseline/citibike_job.py", line 650, in run_job
+    confirmed, stop_notes = stop_job(cfg, docker, name, proc, fetch)
+                            ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/baseline/citibike_job.py", line 585, in stop_job
+    stopped = docker.stop(name, cfg.stop_grace)
+  File "<scratch>/baseline/citibike_job.py", line 371, in stop
+    return self.run(["docker", "stop", "-t", str(grace), name], grace + 60)
+           ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<scratch>/baseline/citibike_job.py", line 340, in _run
+    return subprocess.run(list(argv), capture_output=True, text=True, timeout=timeout)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '['docker', 'stop', '-t', '2', 'citibike-air-probe-3fb0c50510-t1']' timed out after 62 seconds

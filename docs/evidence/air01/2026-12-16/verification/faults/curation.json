@@ -1,0 +1,48 @@
+[
+  {
+    "file": "docker-events.jsonl",
+    "source": "docker-events.jsonl",
+    "source_sha256": "b0627d5019f3df6d11ea7adb47860b7194b5d0a2f06a403cede18afa78f8c73f",
+    "replacements": {
+      "/home/<user>": 460
+    },
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "faults-results.json",
+    "source": "faults-results.json",
+    "source_sha256": "c85fa767935bcb5e46856f5eb5ab24d4e73c4a2f4a99f248a4f2edcd5f728ab2",
+    "replacements": {
+      "<tmp>": 1
+    },
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "run.txt",
+    "source": "run.txt",
+    "source_sha256": "811434bc954afe788de2f98ebaf218c906375f016107e8d3619febe0ceed27d6",
+    "replacements": {
+      "<tmp>": 1,
+      "/home/<user>": 13
+    },
+    "trailing_whitespace_lines_stripped": 10,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  }
+]

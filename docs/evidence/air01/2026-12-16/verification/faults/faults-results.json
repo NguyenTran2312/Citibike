@@ -1,0 +1,177 @@
+[
+  {
+    "check": "C01 normal run: exit0 succeeds and leaves nothing",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "classification": "SUCCEEDED"
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect daemon error: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "Batch container state unknown, refusing to launch: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'"
+    ]
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect timeout: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "Batch container state unknown, refusing to launch: `docker inspect` timed out after 60s"
+    ]
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect CLI not runnable: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "Batch container state unknown, refusing to launch: `docker inspect` could not run: [Errno 2] No such file or directory: 'docker'"
+    ]
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect malformed JSON: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "Batch container state unknown, refusing to launch: docker inspect exited 0 with malformed output: '[{\"Id\": \"abc\", \"State\":'"
+    ]
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect partial JSON: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "Batch container state unknown, refusing to launch: docker inspect returned incomplete container data"
+    ]
+  },
+  {
+    "check": "C03 recovery: healthy Docker sees the writer (blocked), then allows once it is gone",
+    "result": "PASS",
+    "blocked_notes": [
+      "another Batch job is running: citibike-air-probe-073df6695d-t1 service=air01-probe status=running started=2026-12-16T10:37:27.127246671Z airflow faults_writer/probe try 1 run faults"
+    ],
+    "allowed": true
+  },
+  {
+    "check": "C04 stop_job when stop and inspect fail: never confirms a running job as stopped",
+    "result": "PASS",
+    "confirmed": false,
+    "writer": "running",
+    "notes": [
+      "cannot inspect citibike-air-probe-073df6695d-t1: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'",
+      "container citibike-air-probe-073df6695d-t1 state unknown: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'"
+    ]
+  },
+  {
+    "check": "C04 stop_job when stop and inspect time out: never confirms a running job as stopped",
+    "result": "PASS",
+    "confirmed": false,
+    "writer": "running",
+    "notes": [
+      "cannot inspect citibike-air-probe-073df6695d-t1: `docker inspect` timed out after 60s",
+      "container citibike-air-probe-073df6695d-t1 state unknown: `docker inspect` timed out after 60s"
+    ]
+  },
+  {
+    "check": "C04 stop_job when stop fails, inspect partial: never confirms a running job as stopped",
+    "result": "PASS",
+    "confirmed": false,
+    "writer": "running",
+    "notes": [
+      "cannot inspect citibike-air-probe-073df6695d-t1: docker inspect returned incomplete container data",
+      "container citibike-air-probe-073df6695d-t1 state unknown: docker inspect returned incomplete container data"
+    ]
+  },
+  {
+    "check": "C05 docker stop times out during cancellation: structured STOP_UNCONFIRMED, no exception",
+    "result": "PASS",
+    "launcher_exit": 68,
+    "classification": "STOP_UNCONFIRMED",
+    "job": "running",
+    "notes": [
+      "docker stop (again): `docker stop` timed out after 62s",
+      "container citibike-air-probe-14f58be193-t1 is still running",
+      "job citibike-air-probe-14f58be193-t1 may still be running: Batch launches stay blocked while it runs. Recovery: docs/air01-job-launch.md section 'Kh\u00f4i ph\u1ee5c khi STOP_UNCONFIRMED'."
+    ]
+  },
+  {
+    "check": "C06 retry while the earlier attempt's state is unknown: refused, no second writer",
+    "result": "PASS",
+    "launcher_exit": 65,
+    "classification": "BLOCKED",
+    "attempt1": "running",
+    "attempt2_created": false,
+    "notes": [
+      "Batch container state unknown, refusing to launch: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'"
+    ]
+  },
+  {
+    "check": "C07 Docker healthy again: the retry stops attempt 1 first, then runs",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "attempt1": "absent",
+    "notes": [
+      "stopped earlier attempt citibike-air-probe-14f58be193-t1",
+      "removed earlier attempt citibike-air-probe-14f58be193-t1 (exit 137)"
+    ]
+  },
+  {
+    "check": "C08 launcher killed (SIGKILL) while its job runs: the orphan blocks others, the retry reaps it",
+    "result": "PASS",
+    "other_exit": 65,
+    "retry_exit": 0,
+    "orphan": "absent",
+    "retry_notes": [
+      "stopped earlier attempt citibike-air-probe-cf4a5fa985-t1",
+      "removed earlier attempt citibike-air-probe-cf4a5fa985-t1 (exit 143)"
+    ]
+  },
+  {
+    "check": "C09 four DAGs launch at once (preflight widened by 2 s): exactly one job runs",
+    "result": "PASS",
+    "exits": [
+      67,
+      65,
+      65,
+      65
+    ],
+    "ran": [
+      "faults_dag_0"
+    ],
+    "blocked_notes": [
+      [
+        "no Batch Spark application active"
+      ],
+      [
+        "another Batch job is running: citibike-air-probe-66efb33a6e-t1 service=air01-probe status=running started=2026-12-16T10:38:00.530967682Z airflow faults_dag_0/probe try 1 run faults"
+      ],
+      [
+        "another Batch job is running: citibike-air-probe-66efb33a6e-t1 service=air01-probe status=running started=2026-12-16T10:38:00.530967682Z airflow faults_dag_0/probe try 1 run faults"
+      ],
+      [
+        "another Batch job is running: citibike-air-probe-66efb33a6e-t1 service=air01-probe status=running started=2026-12-16T10:38:00.530967682Z airflow faults_dag_0/probe try 1 run faults"
+      ]
+    ]
+  },
+  {
+    "check": "C10 lock holder killed: the lock is released by the kernel, the next launch proceeds",
+    "result": "PASS",
+    "while_held": 65,
+    "held_note": [
+      "another job launch held <tmp>/launch.lock for 3s"
+    ],
+    "after_kill": 0
+  },
+  {
+    "check": "G1 no two probe containers ever ran at once",
+    "result": "PASS",
+    "containers": 17,
+    "overlaps": []
+  }
+]

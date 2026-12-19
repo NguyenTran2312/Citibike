@@ -1,0 +1,78 @@
+[
+  {
+    "check": "D0 normal run on the private daemon",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "classification": "SUCCEEDED"
+  },
+  {
+    "check": "D1 cancellation with a frozen daemon ends, bounded, as STOP_UNCONFIRMED (no false stop)",
+    "result": "PASS",
+    "launcher_exit": 68,
+    "classification": "STOP_UNCONFIRMED",
+    "seconds": 34.6,
+    "notes": [
+      "container citibike-air-probe-3fb0c50510-t1 state unknown: `docker inspect` timed out after 5s",
+      "exit code unknown: `docker inspect` timed out after 5s",
+      "job citibike-air-probe-3fb0c50510-t1 may still be running: Batch launches stay blocked while it runs. Recovery: docs/air01-job-launch.md section 'Kh\u00f4i ph\u1ee5c khi STOP_UNCONFIRMED'."
+    ]
+  },
+  {
+    "check": "D2 launch of another DAG with a frozen daemon is refused",
+    "result": "PASS",
+    "launcher_exit": 65,
+    "notes": [
+      "Batch container state unknown, refusing to launch: `docker ps` timed out after 5s"
+    ]
+  },
+  {
+    "check": "D3 daemon back: another DAG is refused while job A still runs (allowed only if A is gone)",
+    "result": "PASS",
+    "job_a": "exited",
+    "launcher_exit": 0,
+    "notes": [
+      "exited Airflow container kept for inspection: citibike-air-probe-3fb0c50510-t1 service=air01-probe status=exited started=2026-12-16T10:45:52.792180792Z airflow dind_a/probe try 1 run dind"
+    ]
+  },
+  {
+    "check": "D4 retry of A stops attempt 1 (if still running), then runs",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "job_a_before": "exited",
+    "notes": [
+      "removed earlier attempt citibike-air-probe-3fb0c50510-t1 (exit 143)"
+    ]
+  },
+  {
+    "check": "D5 the other DAG runs once A is gone",
+    "result": "PASS",
+    "launcher_exit": 0
+  },
+  {
+    "check": "D6 no two probe containers ran at once on the private daemon (D1-D5)",
+    "result": "PASS",
+    "containers": 4,
+    "overlaps": []
+  },
+  {
+    "check": "D7 launch with the daemon down is refused",
+    "result": "PASS",
+    "launcher_exit": 65,
+    "seconds": 0.3,
+    "notes": [
+      "Batch container state unknown, refusing to launch: docker ps exited 1: Cannot connect to the Docker daemon at tcp://127.0.0.1:52375. Is the docker daemon running?"
+    ]
+  },
+  {
+    "check": "D8 reconcile with the daemon down reports unknown, not clean",
+    "result": "PASS",
+    "launcher_exit": 65,
+    "classification": "DOCKER_STATE_UNKNOWN"
+  },
+  {
+    "check": "D9 launch succeeds once the daemon is back",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "notes": []
+  }
+]

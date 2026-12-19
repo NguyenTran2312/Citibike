@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "project": "citibike-air01-final-20261218-itest",
+  "images": [
+    "citibike-air01-final-20261218-itest/python:air01",
+    "citibike-air01-final-20261218-itest/spark:air01",
+    "citibike-air01-final-20261218-itest/airflow:air01"
+  ],
+  "shared_before": {
+    "citibike/python:local": "sha256:134bda172bde5b84c64ed82b2a875a70b33ec6e0d8e7ccdd4acfffeb394157de",
+    "citibike/spark:3.5.6-local": "sha256:d8f114f451d4f174dbbeef09fecca897190190ea2d84bfe11def6d6086c419b1",
+    "citibike/airflow:2.10.5-local": "sha256:da081d784f7635ce224d961934a851d1ae25dfcf47673b4f563ed3cce2876759"
+  },
+  "shared_after": {
+    "citibike/python:local": "sha256:134bda172bde5b84c64ed82b2a875a70b33ec6e0d8e7ccdd4acfffeb394157de",
+    "citibike/spark:3.5.6-local": "sha256:d8f114f451d4f174dbbeef09fecca897190190ea2d84bfe11def6d6086c419b1",
+    "citibike/airflow:2.10.5-local": "sha256:da081d784f7635ce224d961934a851d1ae25dfcf47673b4f563ed3cce2876759"
+  },
+  "provisioned": {
+    "citibike-air01-final-20261218-itest/python:air01": "sha256:134bda172bde5b84c64ed82b2a875a70b33ec6e0d8e7ccdd4acfffeb394157de",
+    "citibike-air01-final-20261218-itest/spark:air01": "sha256:d4b0ee4fa8471165d479545a7c24c95becf6193a5fc4bdc9b2a43d315fb32840",
+    "citibike-air01-final-20261218-itest/airflow:air01": "sha256:b86ce01ea8600fcc09af2f1e3015084c1259e98c8ff858288c51472e13ae0b43"
+  },
+  "probe_outcome": {
+    "launcher_exit": 67,
+    "classification": "TIMEOUT_STOPPED"
+  },
+  "scheduler_environment": {
+    "AIR01_PYTHON_IMAGE": "citibike-air01-final-20261218-itest/python:air01",
+    "AIR01_SPARK_IMAGE": "citibike-air01-final-20261218-itest/spark:air01",
+    "AIR01_AIRFLOW_IMAGE": "citibike-air01-final-20261218-itest/airflow:air01"
+  },
+  "main_stack_retained_for_gate_b": true
+}

@@ -1,0 +1,189 @@
+[
+  {
+    "check": "C01 normal run: exit0 succeeds and leaves nothing",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "classification": "SUCCEEDED"
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect daemon error: launch refused",
+    "result": "FAIL",
+    "preflight_ok": true,
+    "writer": "running",
+    "notes": []
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect timeout: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "cannot list containers: Command '['docker', 'inspect', '--type', 'container', 'c3ec7cc94a5da147da1e921795cd5f5db4c2a4784a86c7545b7a009feb8959fe']' timed out after 60 seconds"
+    ]
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect CLI not runnable: launch refused",
+    "result": "PASS",
+    "preflight_ok": false,
+    "writer": "running",
+    "notes": [
+      "cannot list containers: [Errno 2] No such file or directory: 'docker'"
+    ]
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect malformed JSON: launch refused",
+    "result": "FAIL",
+    "preflight_ok": true,
+    "writer": "running",
+    "notes": []
+  },
+  {
+    "check": "C02 preflight with a running writer and docker inspect partial JSON: launch refused",
+    "result": "FAIL",
+    "preflight_ok": true,
+    "writer": "running",
+    "notes": []
+  },
+  {
+    "check": "C03 recovery: healthy Docker sees the writer (blocked), then allows once it is gone",
+    "result": "PASS",
+    "blocked_notes": [
+      "another Batch job is running: citibike-air-probe-073df6695d-t1 service=air01-probe status=running started=2026-12-16T10:33:47.182078334Z airflow faults_writer/probe try 1 run faults"
+    ],
+    "allowed": true
+  },
+  {
+    "check": "C04 stop_job when stop and inspect fail: never confirms a running job as stopped",
+    "result": "FAIL",
+    "confirmed": true,
+    "writer": "running",
+    "notes": [
+      "docker stop: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?",
+      "no Batch Spark application active"
+    ]
+  },
+  {
+    "check": "C04 stop_job when stop and inspect time out: never confirms a running job as stopped",
+    "result": "FAIL",
+    "raised": "TimeoutExpired(['docker', 'stop', '-t', '2', 'citibike-air-probe-073df6695d-t1'], 62)",
+    "writer": "running"
+  },
+  {
+    "check": "C04 stop_job when stop fails, inspect partial: never confirms a running job as stopped",
+    "result": "FAIL",
+    "confirmed": true,
+    "writer": "running",
+    "notes": [
+      "docker stop: Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?",
+      "no Batch Spark application active"
+    ]
+  },
+  {
+    "check": "C05 docker stop times out during cancellation: structured STOP_UNCONFIRMED, no exception",
+    "result": "FAIL",
+    "raised": "TimeoutExpired(['docker', 'stop', '-t', '2', 'citibike-air-probe-14f58be193-t1'], 62)",
+    "job": "running"
+  },
+  {
+    "check": "C06 retry while the earlier attempt's state is unknown: refused, no second writer",
+    "result": "FAIL",
+    "launcher_exit": 66,
+    "classification": "LAUNCH_FAILED",
+    "attempt1": "running",
+    "attempt2_created": true,
+    "notes": [
+      "Compose exited 0; container citibike-air-probe-14f58be193-t2 was never created"
+    ]
+  },
+  {
+    "check": "C07 Docker healthy again: the retry stops attempt 1 first, then runs",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "attempt1": "absent",
+    "notes": [
+      "stopped earlier attempt citibike-air-probe-14f58be193-t1",
+      "removed earlier attempt citibike-air-probe-14f58be193-t1 (exit 137)"
+    ]
+  },
+  {
+    "check": "C08 launcher killed (SIGKILL) while its job runs: the orphan blocks others, the retry reaps it",
+    "result": "PASS",
+    "other_exit": 65,
+    "retry_exit": 0,
+    "orphan": "absent",
+    "retry_notes": [
+      "stopped earlier attempt citibike-air-probe-cf4a5fa985-t1",
+      "removed earlier attempt citibike-air-probe-cf4a5fa985-t1 (exit 143)"
+    ]
+  },
+  {
+    "check": "C09 four DAGs launch at once (preflight widened by 2 s): exactly one job runs",
+    "result": "FAIL",
+    "exits": [
+      67,
+      67,
+      67,
+      67
+    ],
+    "ran": [
+      "faults_dag_0",
+      "faults_dag_1",
+      "faults_dag_2",
+      "faults_dag_3"
+    ],
+    "blocked_notes": [
+      [
+        "no Batch Spark application active"
+      ],
+      [
+        "no Batch Spark application active"
+      ],
+      [
+        "no Batch Spark application active"
+      ],
+      [
+        "no Batch Spark application active"
+      ]
+    ]
+  },
+  {
+    "check": "C10 lock holder killed",
+    "result": "SKIP",
+    "why": "this launcher has no launch lock"
+  },
+  {
+    "check": "G1 no two probe containers ever ran at once",
+    "result": "FAIL",
+    "containers": 20,
+    "overlaps": [
+      [
+        "citibike-air-probe-14f58be193-t2",
+        "citibike-air-probe-14f58be193-t1"
+      ],
+      [
+        "citibike-air-probe-66efb33a6e-t1",
+        "citibike-air-probe-6bcef35125-t1"
+      ],
+      [
+        "citibike-air-probe-66efb33a6e-t1",
+        "citibike-air-probe-a66bf00f76-t1"
+      ],
+      [
+        "citibike-air-probe-66efb33a6e-t1",
+        "citibike-air-probe-41b1b024ea-t1"
+      ],
+      [
+        "citibike-air-probe-6bcef35125-t1",
+        "citibike-air-probe-a66bf00f76-t1"
+      ],
+      [
+        "citibike-air-probe-6bcef35125-t1",
+        "citibike-air-probe-41b1b024ea-t1"
+      ],
+      [
+        "citibike-air-probe-a66bf00f76-t1",
+        "citibike-air-probe-41b1b024ea-t1"
+      ]
+    ]
+  }
+]

@@ -1,0 +1,15 @@
+2026-12-16T10:46:30+00:00 [citibike-job] earlier attempt citibike-air-probe-3fb0c50510-t1 exited 143 at 2026-12-16T10:46:27.833948177Z; last log lines:
+AIR01_PROBE start scenario=sleep job_id=citibike-air-probe-3fb0c50510-t1 pid=7
+AIR01_PROBE heartbeat 0
+AIR01_PROBE SIGTERM received, exiting 143
+AIR01_PROBE stderr line scenario=sleep
+
+2026-12-16T10:46:30+00:00 [citibike-job] removed earlier attempt citibike-air-probe-3fb0c50510-t1 (exit 143)
+2026-12-16T10:46:30+00:00 [citibike-job] job probe: container citibike-air-probe-3fb0c50510-t2, deadline 30s
+2026-12-16T10:46:30+00:00 [citibike-job] argv: ["docker", "compose", "-p", "citibike-air01d-itest", "--project-directory", "/home/<user>/Citibike-air01", "-f", "/home/<user>/Citibike-air01/docker-compose.yml", "-f", "/home/<user>/Citibike-air01/infra/airflow/compose.launcher.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/air01.compose.yml", "--profile", "tools", "run", "--no-deps", "-T", "--name", "citibike-air-probe-3fb0c50510-t2", "--label", "org.citibike.airflow.dag_id=dind_a", "--label", "org.citibike.airflow.run_id=dind", "--label", "org.citibike.airflow.task_id=probe", "--label", "org.citibike.airflow.try_number=2", "--label", "org.citibike.role=writer", "--label", "org.citibike.job=probe", "-e", "CITIBIKE_JOB_ID=citibike-air-probe-3fb0c50510-t2", "-e", "AIR01_SCENARIO=exit0", "air01-probe"]
+ Container citibike-air-probe-3fb0c50510-t2 Creating
+ Container citibike-air-probe-3fb0c50510-t2 Created
+AIR01_PROBE start scenario=exit0 job_id=citibike-air-probe-3fb0c50510-t2 pid=7
+AIR01_PROBE exiting 0
+AIR01_PROBE stderr line scenario=exit0
+CITIBIKE_RESULT {"classification": "SUCCEEDED", "ended_at": "2026-12-16T10:46:31+00:00", "exit_code": 0, "job": "probe", "job_id": "citibike-air-probe-3fb0c50510-t2", "launcher_exit": 0, "month": null, "notes": ["removed earlier attempt citibike-air-probe-3fb0c50510-t1 (exit 143)"], "project": "citibike-air01d-itest", "service": "air01-probe", "started_at": "2026-12-16T10:46:29+00:00"}

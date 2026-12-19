@@ -1,0 +1,75 @@
+[
+  {
+    "check": "D0 normal run on the private daemon",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "classification": "SUCCEEDED"
+  },
+  {
+    "check": "D1 cancellation with a frozen daemon ends, bounded, as STOP_UNCONFIRMED (no false stop)",
+    "result": "FAIL",
+    "launcher_exit": 1,
+    "classification": null,
+    "seconds": 62.6,
+    "notes": []
+  },
+  {
+    "check": "D2 launch of another DAG with a frozen daemon is refused",
+    "result": "PASS",
+    "launcher_exit": 65,
+    "notes": [
+      "cannot list containers: Command '['docker', 'ps', '-a', '-q', '--no-trunc', '--filter', 'label=com.docker.compose.project=citibike-air01d-itest', '--filter', 'label=com.docker.compose.oneoff=True']' timed out after 60 seconds"
+    ]
+  },
+  {
+    "check": "D3 daemon back: another DAG is refused while job A still runs (allowed only if A is gone)",
+    "result": "PASS",
+    "job_a": "running",
+    "launcher_exit": 65,
+    "notes": [
+      "another Batch job is running: citibike-air-probe-3fb0c50510-t1 service=air01-probe status=running started=2026-12-16T10:43:50.771037587Z airflow dind_a/probe try 1 run dind"
+    ]
+  },
+  {
+    "check": "D4 retry of A stops attempt 1 (if still running), then runs",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "job_a_before": "running",
+    "notes": [
+      "stopped earlier attempt citibike-air-probe-3fb0c50510-t1",
+      "removed earlier attempt citibike-air-probe-3fb0c50510-t1 (exit 143)"
+    ]
+  },
+  {
+    "check": "D5 the other DAG runs once A is gone",
+    "result": "PASS",
+    "launcher_exit": 0
+  },
+  {
+    "check": "D6 no two probe containers ran at once on the private daemon (D1-D5)",
+    "result": "PASS",
+    "containers": 3,
+    "overlaps": []
+  },
+  {
+    "check": "D7 launch with the daemon down is refused",
+    "result": "PASS",
+    "launcher_exit": 65,
+    "seconds": 0.1,
+    "notes": [
+      "cannot list containers: docker ps failed: Cannot connect to the Docker daemon at tcp://127.0.0.1:52375. Is the docker daemon running?"
+    ]
+  },
+  {
+    "check": "D8 reconcile with the daemon down reports unknown, not clean",
+    "result": "FAIL",
+    "launcher_exit": 1,
+    "classification": null
+  },
+  {
+    "check": "D9 launch succeeds once the daemon is back",
+    "result": "PASS",
+    "launcher_exit": 0,
+    "notes": []
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "path": "E8-launcher.txt",
+    "bytes": 2695,
+    "sha256": "7daca8f59b292b85fff111dc3909e4ec26b4eb0bf8fc93c3098bbfb33956cd1b"
+  },
+  {
+    "path": "README.md",
+    "bytes": 5818,
+    "sha256": "72fc5d27cd99a500fc40b9c76bfd2a5c265dd780393e5268eb206077025a555c"
+  },
+  {
+    "path": "curation.json",
+    "bytes": 571,
+    "sha256": "c766fa99d6bcfb751abf316c768d1d239191b533cb823c41829e375073fa3204"
+  },
+  {
+    "path": "image-isolation.json",
+    "bytes": 1776,
+    "sha256": "2685d92304b07f0f26cf725029a29d8c7cfb91728eb06ffb6759c33144c44bbb"
+  },
+  {
+    "path": "independent-checks.json",
+    "bytes": 2747,
+    "sha256": "68d1df46076b0d265f9b738f8d5f2eab42421f71e0ae0b6db03939409413df47"
+  },
+  {
+    "path": "integration-run.txt",
+    "bytes": 8959,
+    "sha256": "d108fe195cb7bf1a991b742e26a8cf1672de382f080dbc31723f0794d8ddbead"
+  },
+  {
+    "path": "integration-summary.json",
+    "bytes": 87,
+    "sha256": "82eea9e7a8e87818a7a2110114b184b4f8575acf1262b19697f2025504425ccb"
+  },
+  {
+    "path": "regression-results.json",
+    "bytes": 1231,
+    "sha256": "3f5f6a2a94f8412efcaf143c1e25fca2d6213ccca883852dfc20a2a5d4b7b68f"
+  },
+  {
+    "path": "retry-race.json",
+    "bytes": 1909,
+    "sha256": "aafd324b55cce15c9a69056efa81792bcaf910ddea6cfa41d14058c4b59e2439"
+  },
+  {
+    "path": "source-identity.json",
+    "bytes": 307,
+    "sha256": "233f8fd8001320d82bf4b7bc5cb453df5dc29730d06479b0e8f3054ce2c6f7e1"
+  }
+]
