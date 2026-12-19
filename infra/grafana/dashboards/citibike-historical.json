@@ -1,0 +1,145 @@
+{
+  "uid": "citibike-historical",
+  "title": "Citi Bike Historical (Silver)",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "time": {
+    "from": "2026-01-01T00:00:00Z",
+    "to": "2026-10-31T23:59:59Z"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Trips valid (trip_validity = OK)",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "trino-datasource",
+        "uid": "citibike-trino"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT count(*) AS trips FROM iceberg.silver.trips WHERE trip_validity = 'OK' AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Ride IDs (approximate, ~2% error)",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "trino-datasource",
+        "uid": "citibike-trino"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT approx_distinct(ride_id) AS rides FROM iceberg.silver.trips WHERE $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Trips by local hour (New York)",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "trino-datasource",
+        "uid": "citibike-trino"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR AS time, count(*) AS trips FROM iceberg.silver.trips WHERE trip_validity = 'OK' AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Trips by day",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "trino-datasource",
+        "uid": "citibike-trino"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "rawSql": "SELECT date_trunc('day', CAST(start_date AS timestamp)) AS time, count(*) AS trips FROM iceberg.silver.trips WHERE trip_validity = 'OK' AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "trip_validity breakdown (whole table)",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "trino-datasource",
+        "uid": "citibike-trino"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT trip_validity, count(*) AS trips FROM iceberg.silver.trips GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Reconciliation by source_month",
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 6
+      },
+      "datasource": {
+        "type": "trino-datasource",
+        "uid": "citibike-trino"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "table",
+          "rawSql": "SELECT source_month, trip_validity, count(*) AS trips FROM iceberg.silver.trips GROUP BY 1, 2 ORDER BY 1, 2"
+        }
+      ]
+    }
+  ]
+}
