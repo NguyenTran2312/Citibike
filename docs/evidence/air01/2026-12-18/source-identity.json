@@ -1,0 +1,7 @@
+{
+  "branch": "infra/air-01-poc",
+  "head": "7a5e65f666f8462b73a461ed1c99a2ad0d156ef3",
+  "code_manifest_sha256": "ac102a7aa3ac392b66a7d3e7e0d08641029ba554359ee94e74e6348d22cf3863",
+  "code_unchanged_during_full_run": true,
+  "exact_external_manifest": "candidate-final.json in external evidence package"
+}

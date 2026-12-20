@@ -1,0 +1,54 @@
+{
+  "captured_at_utc": "2026-12-15T11:47:20+00:00",
+  "base_commit": "462259d6233e2c88098b6d7aee12358cf61bfeca",
+  "branch": "infra/air-01-poc",
+  "git_status": [
+    "M .env.example",
+    " M docker-compose.yml",
+    " M infra/README.md",
+    "?? docs/air01-job-launch.md",
+    "?? docs/evidence/air01/",
+    "?? infra/airflow/Dockerfile",
+    "?? infra/airflow/compose.launcher.yml",
+    "?? infra/airflow/launcher/",
+    "?? tests/integration/air01.compose.yml",
+    "?? tests/integration/air01_af.py",
+    "?? tests/integration/air01_dags/",
+    "?? tests/integration/air01_events.py",
+    "?? tests/integration/air01_launcher_e2e.sh",
+    "?? tests/integration/air01_probe.py",
+    "?? tests/integration/air01_spark_probe.py",
+    "?? tests/unit/test_air01_launcher.py"
+  ],
+  "docker": "client 29.9.2 / server 29.9.2 6.18.58.1-microsoft-standard-WSL2",
+  "docker_desktop": "Docker Desktop cpus=16 mem=8164077568",
+  "host_compose": "5.6.1",
+  "images": {
+    "citibike/airflow:2.10.5-local": "sha256:4078a13eda42cf75a38b59e8c1ee0c73b4ab4dfd85e71bdc928e6277aca157c5",
+    "citibike/python:local": "sha256:134bda172bde5b84c64ed82b2a875a70b33ec6e0d8e7ccdd4acfffeb394157de",
+    "citibike/spark:3.5.6-local": "sha256:36a511a92330b808dce317aff13684143049aea00c3055441abb6adf1b8f7a82",
+    "apache/airflow:2.10.5-python3.11": "sha256:b16e19f925ae0dcabaa2271b37212891ed68bf74e26c2db61f46dddd7d502937",
+    "docker:29.10.2-cli": ""
+  },
+  "compose_project": "citibike-air01-itest",
+  "raw_not_retained": [
+    {
+      "path": "docker-events.jsonl",
+      "bytes": 8746059,
+      "sha256": "7c44971a8ab10433f8020df3957e56af61537d80921230fb37fee670504265e1",
+      "note": "local run directory only; derived: e2e/job-timeline.jsonl, e2e/job-intervals.json"
+    },
+    {
+      "path": "launcher-all.log",
+      "bytes": 2259399,
+      "sha256": "29abfd0e6c9c9c3b251d40dcea820a70a55e75696a75d62ee6d0859b0b4298cc",
+      "note": "local run directory only; derived: e2e/job-timeline.jsonl, e2e/job-intervals.json"
+    },
+    {
+      "path": "job-creates-all-projects.jsonl",
+      "bytes": 122708,
+      "sha256": "2bd567793c11e335a02449a4021a7a9984dbc161ca8fa25f7bd5bcc64b2e79e7",
+      "note": "local run directory only; derived: e2e/job-timeline.jsonl, e2e/job-intervals.json"
+    }
+  ]
+}

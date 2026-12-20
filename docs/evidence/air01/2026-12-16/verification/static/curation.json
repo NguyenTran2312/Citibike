@@ -1,0 +1,67 @@
+[
+  {
+    "file": "airflow-launcher-unit.txt",
+    "source": "airflow-launcher-unit.txt",
+    "source_sha256": "caa119d72f178d73725b66370b69725ff0c4fb4cc3d44fd0441911ff1eda28cd",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "dag-import.txt",
+    "source": "dag-import.txt",
+    "source_sha256": "76d047a2cb6997e39ea24bc0f7f5059ee695261a53dc47e2f3e2b583ebfbc9ba",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "host-launcher-unit.txt",
+    "source": "host-launcher-unit.txt",
+    "source_sha256": "df9322d0a0f2f4d5526dc651e72b305188cdc2e3446e1914ffa912f0fe4549b9",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "ruff.txt",
+    "source": "ruff.txt",
+    "source_sha256": "3b18cd4fd91dcf33740f9d664dd99efdcdd696de6d37477dd08488f17fc78e36",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "unit-regression.txt",
+    "source": "unit-regression.txt",
+    "source_sha256": "1c50545039453dafb709d0ce3dd61b8cd7a53a559d4ebd9d16dcbf826ad41104",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  }
+]

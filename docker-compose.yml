@@ -62,8 +62,12 @@ x-spark: &spark
     - ./tests:/opt/project/tests:ro
     - spark-ivy:/root/.ivy2
 
+# Airflow image = apache/airflow:2.10.5-python3.11 + Docker CLI/Compose (infra/airflow/Dockerfile),
+# built by airflow-init only. Jobs are launched by infra/airflow/launcher/citibike_job.py from
+# airflow-scheduler, the only service with the Docker socket (docs/air01-job-launch.md).
 x-airflow: &airflow
-  image: apache/airflow:2.10.5-python3.11
+  image: citibike/airflow:2.10.5-local
+  pull_policy: never
   profiles: [airflow]
   user: '${AIRFLOW_UID:-50000}:0'
   init: true
@@ -80,6 +84,7 @@ x-airflow: &airflow
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
   volumes:
     - ./infra/airflow/dags:/opt/airflow/dags:ro
+    - ./infra/airflow/launcher:/opt/airflow/launcher:ro
     - airflow-logs:/opt/airflow/logs
 
 services:
@@ -317,6 +322,10 @@ services:
 
   airflow-init:
     <<: *airflow
+    build:
+      context: ./infra/airflow
+      provenance: false
+    pull_policy: build
     restart: 'no'
     depends_on:
       airflow-db: {condition: service_healthy}
@@ -346,6 +355,22 @@ services:
     depends_on:
       airflow-init: {condition: service_completed_successfully}
     command: scheduler
+    # Docker access for the job launcher: root-equivalent on the Docker host (approved for the
+    # local stack, docs/air01-job-launch.md). DOCKER_GID: `stat -c %g /var/run/docker.sock`.
+    # The repository is mounted read-only at its host path so that Compose resolves ./batch,
+    # ./infra/spark ... to paths the Docker daemon can bind (CITIBIKE_HOST_REPO, absolute).
+    group_add: ['${DOCKER_GID:-0}']
+    environment:
+      <<: *airflow-env
+      CITIBIKE_HOST_REPO: ${CITIBIKE_HOST_REPO:-}
+      CITIBIKE_COMPOSE_PROJECT: ${CITIBIKE_COMPOSE_PROJECT:-citibike}
+      CITIBIKE_LAUNCHER_LOG_DIR: /opt/airflow/logs/citibike-launcher
+    volumes:
+      - ./infra/airflow/dags:/opt/airflow/dags:ro
+      - ./infra/airflow/launcher:/opt/airflow/launcher:ro
+      - airflow-logs:/opt/airflow/logs
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CITIBIKE_HOST_REPO:-./infra/airflow/launcher}:${CITIBIKE_HOST_REPO:-/opt/citibike-repo-unset}:ro
     healthcheck:
       test: [CMD, curl, --fail, http://localhost:8974/health]
       interval: 20s

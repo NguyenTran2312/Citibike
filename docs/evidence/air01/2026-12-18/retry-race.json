@@ -1,0 +1,67 @@
+{
+  "project": "citibike-air01r-final-20261218-itest",
+  "start_utc": "2026-12-18T07:42:33.087935+00:00",
+  "model": "controlled completion of a pending prior-attempt start between inspect and rm",
+  "spark_master": "stubbed idle",
+  "old_name": "citibike-air-probe-76cfd95521-t1",
+  "new_name": "citibike-air-probe-76cfd95521-t2",
+  "remove_calls": [
+    {
+      "argv": [
+        "docker",
+        "rm",
+        "citibike-air-probe-76cfd95521-t1"
+      ],
+      "exit": 1,
+      "stderr": "Error response from daemon: cannot remove container \"citibike-air-probe-76cfd95521-t1\": container is running: stop the container before removing or force remove\n"
+    }
+  ],
+  "old_created_state": {
+    "Status": "created",
+    "Running": false,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 0,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "0001-01-01T00:00:00Z",
+    "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "prior_pending_start": {
+    "exit": 0,
+    "stdout": "citibike-air-probe-76cfd95521-t1\n",
+    "stderr": ""
+  },
+  "new_outcome": {
+    "launcher_exit": 65,
+    "classification": "BLOCKED",
+    "notes": [
+      "cannot confirm removal of earlier attempt citibike-air-probe-76cfd95521-t1; refusing replacement"
+    ]
+  },
+  "old_after_new_outcome": {
+    "Status": "running",
+    "Running": true,
+    "Paused": false,
+    "Restarting": false,
+    "OOMKilled": false,
+    "Dead": false,
+    "Pid": 1091,
+    "ExitCode": 0,
+    "Error": "",
+    "StartedAt": "2026-12-18T07:42:34.136799791Z",
+    "FinishedAt": "0001-01-01T00:00:00Z"
+  },
+  "checks": {
+    "created_to_running_transition": true,
+    "real_removal_refused": true,
+    "retry_blocked": true,
+    "no_overlap_observed": true,
+    "prior_still_running": true,
+    "replacement_never_created": true
+  },
+  "end_utc": "2026-12-18T07:42:35.449323+00:00",
+  "safety_status": "PASS"
+}

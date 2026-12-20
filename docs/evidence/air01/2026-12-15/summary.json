@@ -1,0 +1,12 @@
+{
+  "e2e": {
+    "passed": 127,
+    "failed": 0,
+    "exit": 0,
+    "command": "COMPOSE_PROJECT_NAME=citibike-air01-itest bash tests/integration/air01_launcher_e2e.sh"
+  },
+  "unit": {
+    "file": "tests/unit/test_air01_launcher.py",
+    "result": "OK"
+  }
+}

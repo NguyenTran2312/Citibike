@@ -1,0 +1,127 @@
+[
+  {
+    "file": "D1 cancel while frozen.txt",
+    "source": "D1 cancel while frozen.log",
+    "source_sha256": "5dd929e7ad0eb1f0e4210325e6e7543e7e0eef803f2fecc289e63125d2729515",
+    "replacements": {
+      "/home/<user>": 4
+    },
+    "trailing_whitespace_lines_stripped": 2,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D2 launch while frozen.txt",
+    "source": "D2 launch while frozen.log",
+    "source_sha256": "dcaf8cd647fad6f49c8d8c40467a2f9b941d76fa671cb541cd320c49b99ff7a7",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D3 other DAG after recovery.txt",
+    "source": "D3 other DAG after recovery.log",
+    "source_sha256": "d426dc3385b7f3326eafc2e3fe414f30eaec5a6e4c6ecd44a27015ae26d07834",
+    "replacements": {
+      "/home/<user>": 4
+    },
+    "trailing_whitespace_lines_stripped": 2,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D4 retry of A after recovery.txt",
+    "source": "D4 retry of A after recovery.log",
+    "source_sha256": "427b5d3b6dca47f0ac2838cf133af630c204b4a0feed681c56d029e63afdd0e8",
+    "replacements": {
+      "/home/<user>": 4
+    },
+    "trailing_whitespace_lines_stripped": 2,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D7 launch with the daemon down.txt",
+    "source": "D7 launch with the daemon down.log",
+    "source_sha256": "668481abad3cfab983f4b0017629190be4d8000dc46499d38a4bca531f880f93",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D8 reconcile with the daemon down.txt",
+    "source": "D8 reconcile with the daemon down.log",
+    "source_sha256": "aca29e5f358b7dae9abcd063b075d25ae9e9de5eb8e71565dc568226e2db363d",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "D9 launch after the daemon restarts.txt",
+    "source": "D9 launch after the daemon restarts.log",
+    "source_sha256": "83896cce476ccede6114a62c7287230f7566f92151c4d63f9bf1ac39c692717d",
+    "replacements": {
+      "/home/<user>": 4
+    },
+    "trailing_whitespace_lines_stripped": 2,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "daemon-faults-results.json",
+    "source": "daemon-faults-results.json",
+    "source_sha256": "1e5159d0bcc2028d790354d92cd93408dc51196a30b2c1e46fee812ffb64b740",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  },
+  {
+    "file": "run.txt",
+    "source": "run.txt",
+    "source_sha256": "348c5cf1f04b93bf695e4e0b1e6e92de8ac6e8962d35d256997391b1b9359153",
+    "replacements": {},
+    "trailing_whitespace_lines_stripped": 0,
+    "remaining_markers": {
+      "home_path": 0,
+      "username": 0,
+      "credential_assignment": 0,
+      "email": 0
+    }
+  }
+]
