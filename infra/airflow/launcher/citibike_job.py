@@ -182,15 +182,16 @@ def load_config(env: Dict[str, str], check_paths: bool = True) -> Config:
         raise UsageError("CITIBIKE_STOP_GRACE_SECONDS and CITIBIKE_SPARK_CONFIRM_SECONDS must be 1..600")
     if not 5 <= docker_timeout <= 600 or not 1 <= lock_wait <= 3600:
         raise UsageError("CITIBIKE_DOCKER_TIMEOUT_SECONDS must be 5..600, CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS 1..3600")
-    lock_path = env.get("CITIBIKE_LAUNCH_LOCK", "/tmp/citibike-job-launch.lock")
-    if not os.path.isabs(lock_path):
-        raise UsageError("CITIBIKE_LAUNCH_LOCK must be absolute")
     url = env.get("CITIBIKE_SPARK_MASTER_URL", "http://spark-master:8080")
     if not re.match(r"\Ahttps?://[A-Za-z0-9.-]+(:\d+)?\Z", url):
         raise UsageError(f"invalid CITIBIKE_SPARK_MASTER_URL {url!r}")
     log_dir = env.get("CITIBIKE_LAUNCHER_LOG_DIR") or None
     if log_dir is not None and not os.path.isabs(log_dir):
         raise UsageError("CITIBIKE_LAUNCHER_LOG_DIR must be absolute")
+    # Use the scheduler log volume so uncertainty survives container recreation.
+    lock_path = env.get("CITIBIKE_LAUNCH_LOCK", os.path.join(log_dir or "/tmp", "citibike-job-launch.lock"))
+    if not os.path.isabs(lock_path):
+        raise UsageError("CITIBIKE_LAUNCH_LOCK must be absolute")
     return Config(repo, project, files, url, grace, confirm, env.get("CITIBIKE_ENABLE_TEST_JOBS") == "1", log_dir,
                   docker_timeout, lock_path, lock_wait)
 
@@ -603,6 +604,9 @@ def preflight(cfg: Config, ctx: Optional[TaskContext], docker: Docker,
               fetch: Callable[[str], dict] = fetch_master) -> Tuple[bool, List[str]]:
     """(ok, notes). Stops only containers of earlier attempts of the same task."""
     notes: List[str] = []
+    issue = pending_start_issue(cfg)
+    if issue:
+        return False, [issue]
     try:
         plan = plan_preflight(docker.oneoff_containers(cfg.project), ctx)
     except DockerError as exc:
@@ -676,6 +680,124 @@ class LaunchLock:
                 fcntl.flock(fd, fcntl.LOCK_UN)
             finally:
                 os.close(fd)
+
+
+def _docker_start_time(value: object) -> Optional[dt.datetime]:
+    """Strict RFC3339/RFC3339Nano timestamp; reject malformed dates and Docker zero time."""
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(r"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})"
+                         r"(?:\.([0-9]{1,9}))?(Z|[+-][0-9]{2}:[0-9]{2})", value)
+    if match is None:
+        return None
+    base, fraction, zone = match.groups()
+    if zone != "Z" and (int(zone[1:3]) > 23 or int(zone[4:6]) > 59):
+        return None
+    text = base + ("." + fraction[:6] if fraction else "") + ("+00:00" if zone == "Z" else zone)
+    try:
+        started = dt.datetime.fromisoformat(text).astimezone(dt.timezone.utc)
+    except (ValueError, OverflowError):
+        return None
+    return None if started == dt.datetime.min.replace(tzinfo=dt.timezone.utc) else started
+
+
+def _has_started(container: dict) -> bool:
+    state = container.get("State") or {}
+    return _running(container) or (state.get("Status") in ("exited", "dead")
+                                   and _docker_start_time(state.get("StartedAt")) is not None)
+
+
+class StartIntent:
+    """Persist unresolved dispatch before Popen; absence/PID death never proves quiescence."""
+
+    def __init__(self, cfg: Config) -> None:
+        self.cfg = cfg
+        self.path = cfg.lock_path + ".pending"
+
+    def read(self) -> Optional[dict]:
+        try:
+            with open(self.path, encoding="utf-8") as stream:
+                raw = stream.read(8193)
+        except FileNotFoundError:
+            return None
+        except (OSError, UnicodeError) as exc:
+            raise DockerError(f"cannot read unconfirmed start record {self.path}: {exc}") from exc
+        try:
+            data = json.loads(raw)
+            if (len(raw) > 8192 or not isinstance(data, dict) or type(data.get("version")) is not int
+                    or data["version"] != 1 or data.get("project") != self.cfg.project
+                    or data.get("service") not in GUARDED_SERVICES):
+                raise ValueError("invalid record header")
+            c = data["context"]
+            if (not isinstance(c, dict) or set(c) != {"dag_id", "run_id", "task_id", "try_number"}
+                    or type(c["try_number"]) is not int or c["try_number"] < 1
+                    or not all(isinstance(c[k], str) for k in ("dag_id", "run_id", "task_id"))):
+                raise ValueError("invalid task identity")
+            if data["job_id"] != container_name(TaskContext(**c)):
+                raise ValueError("job identity mismatch")
+            return data
+        except (ValueError, KeyError, TypeError) as exc:
+            raise DockerError(f"invalid unconfirmed start record {self.path}: {exc}") from exc
+
+    def pending(self) -> bool:
+        return self.read() is not None
+
+    def create(self, ctx: TaskContext, job: Job) -> None:
+        data = {"version": 1, "project": self.cfg.project, "job_id": container_name(ctx),
+                "service": job.service, "context": dataclasses.asdict(ctx)}
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(data, stream, sort_keys=True)
+            stream.flush()
+            os.fsync(stream.fileno())
+        self._sync_directory()
+
+    def _sync_directory(self) -> None:
+        fd = os.open(os.path.dirname(self.path), os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
+    def clear(self) -> None:
+        try:
+            os.unlink(self.path)
+        except FileNotFoundError:
+            return
+        self._sync_directory()
+
+    def observe(self, container: Optional[dict]) -> bool:
+        data = self.read()
+        if data is None:
+            return True
+        if container is None or not _has_started(container):
+            return False
+        labels = _labels(container)
+        expected = {COMPOSE_PROJECT_LABEL: data["project"], COMPOSE_SERVICE_LABEL: data["service"]}
+        expected.update({f"{LABEL}.airflow.{k}": str(v) for k, v in data["context"].items()})
+        if _name(container) != data["job_id"] or any(labels.get(k) != v for k, v in expected.items()):
+            return False
+        self.clear()
+        return True
+
+    def resolve(self, docker: Docker) -> bool:
+        data = self.read()
+        return data is None or self.observe(docker.container(data["job_id"]))
+
+
+def pending_start_issue(cfg: Config) -> Optional[str]:
+    """Read-only status; corrupt/unreadable evidence blocks instead of resetting it."""
+    intent = StartIntent(cfg)
+    try:
+        data = intent.read()
+    except DockerError as exc:
+        return str(exc)
+    if data is None:
+        return None
+    return (f"unconfirmed start {data['job_id']} recorded in {intent.path}; refusing launch until "
+            "the exact owned container is witnessed started or operator establishes daemon quiescence; "
+            "absence, elapsed time and a dead Compose client are not clearance")
 
 
 # --- running a job ---------------------------------------------------------------------
@@ -769,25 +891,26 @@ def _end_process(proc: subprocess.Popen, seconds: float) -> None:
 
 
 def _await_start(docker: Docker, name: str, proc: subprocess.Popen, flag: StopFlag,
-                 seconds: float) -> Optional[str]:
-    """Wait until the container runs (or ran), the client exits or a stop is requested.
-
-    While it waits the launch lock is held, so no other preflight can miss this job. Returns a
-    reason when the start could not be confirmed in time.
-    """
+                 seconds: float, intent: Optional[StartIntent] = None) -> Optional[str]:
+    """Wait for a witnessed owned start; client exit alone does not establish quiescence."""
     end = time.monotonic() + seconds
     last = ""
-    while flag.reason is None and proc.poll() is None:
+    while True:
         try:
             c = docker.container(name)
-            if c is not None and not _starting(c):
-                return None
+            if c is not None and _has_started(c):
+                if intent is None or intent.observe(c):
+                    return None
+                return f"container {name} does not match the pending launch identity"
         except DockerError as exc:
             last = f": {exc}"
+        if flag.reason:
+            return f"container {name} start not confirmed before {flag.reason}{last}"
+        if proc.poll() is not None:
+            return f"Compose client exited before container {name} start was confirmed{last}"
         if time.monotonic() >= end:
             return f"container {name} not confirmed started after {int(seconds)}s{last}"
         time.sleep(0.2)
-    return None
 
 
 STOP_KINDS = {"timeout": "TIMEOUT_STOPPED", "cancelled": "CANCELLED_STOPPED",
@@ -796,23 +919,57 @@ STOP_KINDS = {"timeout": "TIMEOUT_STOPPED", "cancelled": "CANCELLED_STOPPED",
 
 
 def _stop_outcome(cfg: Config, docker: Docker, name: str, proc: subprocess.Popen, pump: threading.Thread,
-                  fetch: Callable[[str], dict], reason: str, lines: List[str], notes: List[str]) -> Outcome:
+                  fetch: Callable[[str], dict], reason: str, lines: List[str], notes: List[str],
+                  intent: Optional[StartIntent] = None) -> Outcome:
     confirmed, stop_notes = stop_job(cfg, docker, name, proc, fetch)
+    # At most one extra stop attempt after a contradictory late observation. Each Docker call
+    # is bounded; reserve the full stop+inspect+Spark allowance before attempting that recovery.
+    deadline = time.monotonic() + cfg.stop_grace + 3 * cfg.docker_timeout + cfg.spark_confirm_seconds + 10
     pump.join(timeout=10)
     notes = notes + stop_notes
     exit_code, container = None, None
     try:
         container = docker.container(name)
+        if container is not None and (_running(container) or _starting(container)):
+            confirmed = False
+            notes.append("latest container observation contradicts stop confirmation")
+            reserve = cfg.stop_grace + 2 * cfg.docker_timeout + cfg.spark_confirm_seconds + 10
+            if deadline - time.monotonic() >= reserve:
+                stopped = docker.stop(name, cfg.stop_grace)
+                if stopped.returncode != 0:
+                    notes.append(f"late container stop failed: {stopped.stderr.strip()[:300]}")
+                container = docker.container(name)
+                if container is None or not (_running(container) or _starting(container)):
+                    confirmed, why = wait_spark_idle(cfg, fetch, cfg.spark_confirm_seconds)
+                    notes.append(why)
+            else:
+                notes.append("insufficient recovery budget for another stop confirmation")
+        if confirmed and container is not None:
+            if not docker.remove(name):
+                notes.append("container removal failed; rechecking Docker and Spark state")
+                container = docker.container(name)
+                confirmed = container is None or not (_running(container) or _starting(container))
+                if confirmed:
+                    confirmed, why = wait_spark_idle(cfg, fetch, cfg.spark_confirm_seconds)
+                    notes.append(why)
         exit_code = (container.get("State") or {}).get("ExitCode") if container else None
     except DockerError as exc:
-        notes.append(f"exit code unknown: {exc}")
+        confirmed = False
+        notes.append(f"latest container state unknown: {exc}")
+        container = None
+    if intent is not None:
+        try:
+            if not intent.observe(container):
+                confirmed = False
+                notes.append(pending_start_issue(cfg) or "unconfirmed start evidence remains")
+        except (DockerError, OSError) as exc:
+            confirmed = False
+            notes.append(f"cannot clear unconfirmed start evidence: {exc}")
     if not confirmed:
         notes.append(OPERATOR_ACTION.format(name=name))
-        for note in stop_notes + notes[-1:]:
+        for note in notes:
             log(note)
         return Outcome(EXIT_STOP_UNCONFIRMED, "STOP_UNCONFIRMED", exit_code, lines, notes)
-    if container is not None:
-        docker.remove(name)
     return Outcome(EXIT_STOPPED, STOP_KINDS.get(reason, "STOPPED"), exit_code, lines, notes)
 
 
@@ -833,6 +990,11 @@ def run_job(cfg: Config, ctx: TaskContext, job: Job, month: Optional[str], scena
         log(note)
         return Outcome(EXIT_BLOCKED, "BLOCKED", notes=[note])
     try:
+        try:
+            if not StartIntent(cfg).resolve(docker):
+                return Outcome(EXIT_BLOCKED, "BLOCKED", notes=[pending_start_issue(cfg) or "unconfirmed start"])
+        except (DockerError, OSError) as exc:
+            return Outcome(EXIT_BLOCKED, "BLOCKED", notes=[f"unconfirmed start cannot be resolved: {exc}"])
         ok, notes = preflight(cfg, ctx, docker, fetch)
         for note in notes:
             log(note)
@@ -852,6 +1014,11 @@ def _launch(cfg: Config, ctx: TaskContext, job: Job, name: str, month: Optional[
     log(f"job {job.name}: container {name}, deadline {deadline_seconds}s")
     log("argv: " + json.dumps(argv))
     lines: List[str] = []
+    intent = StartIntent(cfg)
+    try:
+        intent.create(ctx, job)
+    except OSError as exc:
+        return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes + [f"cannot record launch intent: {exc}"])
     end = time.monotonic() + deadline_seconds
     # Own session: Airflow's killpg on the task's process group reaches only this launcher,
     # which then stops the container itself; the Compose client is never signalled blindly.
@@ -859,16 +1026,23 @@ def _launch(cfg: Config, ctx: TaskContext, job: Job, name: str, month: Optional[
         proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                 bufsize=1, start_new_session=True)
     except OSError as exc:
+        # No Compose child existed, so it could not dispatch a create/start request.
+        try:
+            intent.clear()
+        except OSError as cleanup:
+            notes.append(f"cannot clear unused launch intent: {cleanup}")
         return Outcome(EXIT_LAUNCH_FAILED, "LAUNCH_FAILED", None, lines, notes + [f"cannot run docker compose: {exc}"])
     pump = threading.Thread(target=_pump, args=(proc.stdout, lines), daemon=True)
     pump.start()
     try:
-        why = _await_start(docker, name, proc, flag, min(START_CONFIRM_SECONDS, deadline_seconds))
+        why = _await_start(docker, name, proc, flag, min(START_CONFIRM_SECONDS, deadline_seconds), intent)
         if why:
             log(why)
             notes.append(why)
             flag.set("start-unconfirmed")
-        lock.release()   # the job is visible to every other preflight from here on
+        if not why and not flag.reason:
+            lock.release()  # exact owned start witnessed; other preflights now see the job
+        # Otherwise keep exclusion through cleanup. Unresolved intent survives lock release.
         while proc.poll() is None and flag.reason is None:
             if time.monotonic() >= end:
                 flag.set("timeout")
@@ -880,7 +1054,7 @@ def _launch(cfg: Config, ctx: TaskContext, job: Job, name: str, month: Optional[
         notes.append(f"launcher error: {exc!r}")
         flag.set("error")
     if flag.reason:
-        return _stop_outcome(cfg, docker, name, proc, pump, fetch, flag.reason, lines, notes)
+        return _stop_outcome(cfg, docker, name, proc, pump, fetch, flag.reason, lines, notes, intent)
     pump.join(timeout=30)
     try:
         container = _settled(docker, name)
@@ -1067,10 +1241,14 @@ def cmd_reconcile(args, env, docker: Docker, flag: StopFlag) -> int:
         apps = batch_apps(fetch_master(cfg.spark_master_url))
     except Exception as exc:
         apps = [f"unknown: {exc}"]
+    issue = pending_start_issue(cfg)
+    if issue:
+        log(issue)
+    code = EXIT_OK if not running and not apps and issue is None else EXIT_BLOCKED
     emit({"job": "reconcile", "project": cfg.project, "running": [_name(c) for c in running],
-          "removed": removed, "spark_batch_apps": apps,
-          "launcher_exit": EXIT_OK if not running and not apps else EXIT_BLOCKED})
-    return EXIT_OK if not running and not apps else EXIT_BLOCKED
+          "removed": removed, "spark_batch_apps": apps, "pending_start": issue,
+          "launcher_exit": code})
+    return code
 
 
 def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
