@@ -1,0 +1,215 @@
+# Owned AIR-02 fixtures only. Required order, with --project-directory at repo root:
+# docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml,
+# tests/integration/bat-fixture.compose.yml,tests/integration/air02.compose.yml
+#
+# The harness must validate AIR02_COMPOSE_PROJECT ends in "-itest", pass the SAME
+# value as -p, and verify the three required existing image content identities.
+# No container_name, external network or external volume is used: all storage and
+# networks inherit that owned Compose project. No image build/pull is permitted.
+# Start an explicit service allowlist; never start all services in profile tools.
+#
+# These limits are fixture candidates, NOT capacity or cancellation acceptance.
+# Spark executor=2g and driver=1g remain the accepted spark-defaults.conf values.
+# Worker advertises 2g/one core, with a separate 128m daemon heap inside its 3g cap.
+# Persistent services + one Spark driver can approach 9.5 GiB of cgroup limits;
+# Webserver 768m follows observed OOM at 384m; limits do not reserve RAM.
+# Host/VM headroom, actual peaks, inode/storage budgets
+# and OOM behavior must be measured at Gate A. A nominal 10 GB host alone is not
+# sufficient evidence. Insufficient capacity must BLOCK, never bypass a gate.
+#
+# Lifecycle source read: stop_job includes up to two Docker stops (G+D each),
+# two inspections (D each), process waits/escalations, and Spark polling (S plus
+# HTTP overshoot). _stop_outcome adds pump join, latest inspect, optional late
+# stop/reconfirmation, removal and failed-removal rechecks, then intent I/O.
+# Defaults here remain G=30/D=60/S=90/lock=120. The 310s F1 allowance is not the
+# whole cleanup path. 1800s core cleanup and 1900s container grace below are
+# PROVISIONAL Gate A candidates, not proven bounds for all Airflow kill paths.
+# Measure actual effective cleanup paths before matrix execution or activation.
+name: ${AIR02_COMPOSE_PROJECT:?Set an owned project ending in -itest}
+
+x-air02-airflow-environment: &air02-airflow-environment
+  AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+  AIRFLOW__CORE__PARALLELISM: '1'
+  AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: '1'
+  AIRFLOW__CORE__KILLED_TASK_CLEANUP_TIME: '1800'
+  AIRFLOW__SCHEDULER__PARSING_PROCESSES: '1'
+  AIRFLOW__SCHEDULER__MAX_TIS_PER_QUERY: '1'
+  AIRFLOW__WEBSERVER__WORKERS: '1'
+
+services:
+  trip-fixture:
+    image: ${AIR02_PYTHON_IMAGE:?Pin the existing AIR02 Python image}
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 64m
+    cpus: 0.25
+
+  trip-downloader:
+    image: ${AIR02_PYTHON_IMAGE:?Pin the existing AIR02 Python image}
+    build: !reset null
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 384m
+    cpus: 0.50
+    environment:
+      # Deployment/harness selectors only; never accepted from DagRun.conf.
+      # Fixture defaults remain internal to the owned project. Gate R can use
+      # official/mirror URLs only after the harness records that source choice.
+      TRIP_LIST_URL: ${AIR02_TRIP_LIST_URL:-http://trip-fixture:8000/listing.xml}
+      TRIP_BASE_URL: ${AIR02_TRIP_BASE_URL:-http://trip-fixture:8000}
+
+  spark-master:
+    image: ${AIR02_SPARK_IMAGE:?Pin the existing AIR02 Spark image}
+    build: !reset null
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 256m
+    cpus: 0.50
+    environment:
+      SPARK_DAEMON_MEMORY: 128m
+    ports: !reset []
+
+  spark-worker:
+    image: ${AIR02_SPARK_IMAGE:?Pin the existing AIR02 Spark image}
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 3g
+    cpus: 1.50
+    environment:
+      SPARK_DAEMON_MEMORY: 128m
+      SPARK_WORKER_CORES: '1'
+      SPARK_WORKER_MEMORY: 2g
+    # List override is intentional: host defaults must not increase fixture RAM.
+    command: [org.apache.spark.deploy.worker.Worker, --cores, '1', --memory, 2g,
+              --webui-port, '8081', 'spark://spark-master:7077']
+    ports: !reset []
+
+  spark-batch:
+    image: ${AIR02_SPARK_IMAGE:?Pin the existing AIR02 Spark image}
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 1536m
+    cpus: 1.00
+
+  spark-batch-silver:
+    image: ${AIR02_SPARK_IMAGE:?Pin the existing AIR02 Spark image}
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 1536m
+    cpus: 1.00
+
+  airflow-init:
+    image: ${AIR02_AIRFLOW_IMAGE:?Pin the existing AIR02 Airflow image}
+    build: !reset null
+    pull_policy: never
+    mem_limit: 768m
+    cpus: 1.00
+    stop_grace_period: 1900s
+    environment:
+      <<: *air02-airflow-environment
+
+  airflow-scheduler:
+    image: ${AIR02_AIRFLOW_IMAGE:?Pin the existing AIR02 Airflow image}
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 768m
+    cpus: 1.00
+    stop_grace_period: 1900s
+    environment:
+      <<: *air02-airflow-environment
+      # Propagate every interpolation used by nested launcher Compose so its
+      # resolved images, fixture source and resource bind match the parent.
+      DOCKER_GID: ${DOCKER_GID:?Set the observed Docker socket group}
+      AIR02_COMPOSE_PROJECT: ${AIR02_COMPOSE_PROJECT:?Set an owned project ending in -itest}
+      AIR02_PYTHON_IMAGE: ${AIR02_PYTHON_IMAGE:?Pin the existing AIR02 Python image}
+      AIR02_SPARK_IMAGE: ${AIR02_SPARK_IMAGE:?Pin the existing AIR02 Spark image}
+      AIR02_AIRFLOW_IMAGE: ${AIR02_AIRFLOW_IMAGE:?Pin the existing AIR02 Airflow image}
+      AIR02_RESOURCE_HOST_DIR: ${AIR02_RESOURCE_HOST_DIR:?Set an existing owned absolute report directory}
+      BAT_FIXTURE_DIR: ${BAT_FIXTURE_DIR:?Set an existing owned absolute fixture directory}
+      AIR02_TRIP_LIST_URL: ${AIR02_TRIP_LIST_URL:-http://trip-fixture:8000/listing.xml}
+      AIR02_TRIP_BASE_URL: ${AIR02_TRIP_BASE_URL:-http://trip-fixture:8000}
+      CITIBIKE_HOST_REPO: ${CITIBIKE_HOST_REPO:?Set the exact absolute owned host repository path}
+      CITIBIKE_COMPOSE_PROJECT: ${AIR02_COMPOSE_PROJECT:?Set an owned project ending in -itest}
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml,tests/integration/bat-fixture.compose.yml,tests/integration/air02.compose.yml
+      CITIBIKE_STOP_GRACE_SECONDS: '30'
+      CITIBIKE_DOCKER_TIMEOUT_SECONDS: '60'
+      CITIBIKE_SPARK_CONFIRM_SECONDS: '90'
+      CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS: '120'
+      CITIBIKE_LAUNCHER_LOG_DIR: /opt/airflow/logs/citibike-launcher
+      CITIBIKE_ENABLE_TEST_JOBS: '0'
+      AIR02_RESOURCE_REPORT: /opt/airflow/air02-resource/attestation.json
+      AIR02_TRINO_ENDPOINT: http://trino:8080
+      AIR02_TRINO_USER: citibike-air02
+
+  airflow-webserver:
+    image: ${AIR02_AIRFLOW_IMAGE:?Pin the existing AIR02 Airflow image}
+    pull_policy: never
+    restart: 'no'
+    mem_limit: 768m
+    cpus: 0.50
+    stop_grace_period: 1900s
+    environment:
+      <<: *air02-airflow-environment
+    ports: !reset []
+
+  airflow-db:
+    restart: 'no'
+    mem_limit: 256m
+    cpus: 0.50
+
+  minio:
+    restart: 'no'
+    mem_limit: 256m
+    cpus: 0.50
+    ports: !reset []
+
+  minio-init:
+    mem_limit: 128m
+    cpus: 0.25
+
+  catalog-volume-init:
+    mem_limit: 32m
+    cpus: 0.25
+
+  iceberg-rest:
+    restart: 'no'
+    mem_limit: 384m
+    cpus: 0.50
+    ports: !reset []
+
+  catalog-init:
+    mem_limit: 64m
+    cpus: 0.25
+
+  trino:
+    restart: 'no'
+    # The unchanged pinned JVM configuration has -Xmx2G; leave native headroom.
+    mem_limit: 2560m
+    cpus: 1.50
+    ports: !reset []
+
+  # Unrelated base services are opt-in and never part of the AIR-02 allowlist.
+  kafka:
+    profiles: !override [air02-excluded]
+    ports: !reset []
+  kafka-init:
+    profiles: !override [air02-excluded]
+  postgres:
+    profiles: !override [air02-excluded]
+    ports: !reset []
+  grafana:
+    profiles: !override [air02-excluded]
+    ports: !reset []
+  gbfs-poller:
+    profiles: !override [air02-excluded]
+  latest-state-consumer:
+    profiles: !override [air02-excluded]
+  spark-streaming:
+    profiles: !override [air02-excluded]
+  latest-state-reconciliation:
+    profiles: !override [air02-excluded]
+  dbt:
+    image: ${AIR02_PYTHON_IMAGE:?Pin the existing AIR02 Python image}
+    build: !reset null
+    pull_policy: never
+    profiles: !override [air02-excluded]

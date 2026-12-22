@@ -211,7 +211,7 @@ Hai bảng là hai commit Iceberg riêng, nên **không có giao dịch giữa h
 4. **`PARTIAL`, `UNMARKED`, `EMPTY` hoặc `UNKNOWN`:** kiểm tra trạng thái exit 1; chạy lại Silver cho tới khi `COMPLETE` rồi mới chạy phía sau.
 5. **Bên đọc trực tiếp trong lúc Silver đang chạy** (Trino, notebook) không được bảo đảm thấy hai bảng nhất quán: giữa commit 1/2 và 2/2 audit đã mới còn `silver.trips` vẫn cũ. Ai cần một cặp nhất quán thì đọc khi trạng thái là `COMPLETE`; output trạng thái có `snapshot_id` của cả hai bảng, có thể dùng `VERSION AS OF` để đọc cố định đúng cặp đó.
 
-Cơ chế hiện có đủ cho hợp đồng này: trạng thái đọc snapshot hiện tại của cả hai bảng, chỉ `COMPLETE` cho exit 0, lỗi khi đọc trạng thái là `UNKNOWN` (exit 1, không bao giờ coi là thành công). Đã kiểm tra bằng test (PARTIAL exit 1 sau khi dừng giữa hai commit, COMPLETE exit 0 sau khi chạy lại, UNKNOWN khi không đọc được) và e2e (SIGKILL driver thật). Việc nối các bước này vào Airflow chưa làm (ngoài phạm vi PR này).
+Cơ chế hiện có đủ cho hợp đồng này: trạng thái đọc snapshot hiện tại của cả hai bảng, chỉ `COMPLETE` cho exit 0, lỗi khi đọc trạng thái là `UNKNOWN` (exit 1, không bao giờ coi là thành công). Đã kiểm tra bằng test (PARTIAL exit 1 sau khi dừng giữa hai commit, COMPLETE exit 0 sau khi chạy lại, UNKNOWN khi không đọc được) và e2e (SIGKILL driver thật). DAG `citibike_batch_pipeline` đã nối các bước này: các bước sau Silver chỉ chạy khi trạng thái là `COMPLETE` của đúng lần chạy đó (xem [docs/air02-operations.md](../docs/air02-operations.md), gồm giới hạn hiện tại).
 
 ### Giới hạn đã biết
 

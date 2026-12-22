@@ -1,7 +1,7 @@
 # AIR-01 — Cơ chế khởi chạy job từ Airflow (INF-03)
 
 - **Issue:** [#34](https://github.com/NguyenTran2312/Citibike/issues/34) INF-03, work package AIR-01.
-- **Trạng thái candidate F1/F2 (2026-12-20):** uncommitted working copy từ accepted `8480626`; xác minh/khắc phục AIR-01 R1 theo quyền Owner. **D11 PENDING; D12 ACCEPTED/CLOSED** theo [Owner decision record](air01-owner-decisions-20261219.md). Chưa có quyền commit/push/merge hoặc tiếp tục AIR-02. Các evidence snapshots bên dưới giữ nguyên trạng thái lịch sử.
+- **Trạng thái:** đã merge qua [PR #51](https://github.com/NguyenTran2312/Citibike/pull/51). **D11 CLOSED** (Owner, 2026-12-20) và **D12 CLOSED** (Owner, 2026-12-19). [Decision record ngày 2026-12-19](air01-owner-decisions-20261219.md) và các evidence snapshots bên dưới giữ nguyên trạng thái lịch sử, nên còn ghi D11 PENDING. Pipeline Batch dùng launcher này: [AIR-02](air02-operations.md).
 - **Bằng chứng:** [2026-12-18](evidence/air01/2026-12-18/README.md) (targeted remediation và các gate mới); [2026-12-16](evidence/air01/2026-12-16/README.md) (lịch sử remediation đầu); [2026-12-15](evidence/air01/2026-12-15/README.md) (lịch sử, launcher trước remediation).
 - **Baseline:** `main` @ 462259d (sau PR #45–#48).
 
@@ -22,7 +22,7 @@ docker compose -p <project> --project-directory <repo> -f docker-compose.yml -f 
 
 Lý do: dùng lại nguyên cấu hình Compose (image, env, mount, network, hostname, tham số `spark-submit`), nên lệnh Airflow chạy và lệnh chạy tay là một; không chép cấu hình Spark/Python vào Airflow. Phương án bị loại: DockerOperator (phải chép network, mount và lệnh `spark-submit` vào DAG), SparkSubmitOperator (phải cài Spark, Java và jar Iceberg vào Airflow; driver chạy trong scheduler; không chạy được Downloader), SSH vào host (quyền rộng hơn socket), sidecar hoặc socket proxy (phức tạp hơn nhưng vẫn phải cho tạo container, tức vẫn root-equivalent).
 
-| # | Quyết định (D11 PENDING; D12 CLOSED theo Owner record) |
+| # | Quyết định (D11, D12 đã CLOSED) |
 |---|---|
 | D1 | Docker socket (rw) **chỉ** mount vào `airflow-scheduler`, kèm `group_add: [DOCKER_GID]` |
 | D2 | Image `citibike/airflow:2.10.5-local` = Airflow 2.10.5 + Docker CLI 29.10.2/Compose 5.8.1 (bản tĩnh, pin digest), chỉ `airflow-init` build |
@@ -30,7 +30,7 @@ Lý do: dùng lại nguyên cấu hình Compose (image, env, mount, network, hos
 | D4 | Mọi lần chạy dùng `--no-deps`; [infra/airflow/compose.launcher.yml](../infra/airflow/compose.launcher.yml) bỏ `build` của `trip-downloader`/`dbt`; `check-infra` chỉ đọc |
 | D5 | Chỉ tự dừng container của **attempt trước của chính task đó** (cùng `dag_id`, `run_id`, `task_id`); mọi Batch job khác đang chạy → từ chối (exit 65) |
 | D6 | Gate ràng buộc run id qua dòng `OK: {...}` của Silver, không sửa `batch/jobs/trips_silver.py` |
-| D7 | Ràng buộc thêm Bronze snapshot với commit Bronze của run (qua Trino) để sang AIR-02, tùy chọn |
+| D7 | Ràng buộc thêm Bronze snapshot với commit Bronze của run: để sang AIR-02, đã làm ở đó bằng receipt của Bronze |
 | D8 | PoC trên worktree `infra/air-01-poc` + project `citibike-air01-itest` |
 | D9 | Không chạy Batch job bằng tay khi DAG đang chạy (giả định vận hành; lock của D11 không bao phủ lệnh chạy tay) |
 | D10 | Retry ban đầu: check-infra 3, downloader 1, Spark và gate 0 |
@@ -186,8 +186,7 @@ Phát hiện ảnh hưởng tới AIR-02: sau khi scheduler bị kill, Airflow (
 
 ## 9. Chưa chứng minh / ngoài phạm vi AIR-01
 
-- DAG Batch thật trong `infra/airflow/dags/` (AIR-02); giá trị timeout thật cho dữ liệu đầy đủ (chưa benchmark).
-- Ràng buộc Bronze snapshot với commit Bronze của run (D7).
+- DAG Batch thật và ràng buộc Bronze snapshot (D7): làm ở AIR-02, xem [air02-operations.md](air02-operations.md). Thời gian chạy thật mới đo cho tháng 1 và 2/2026; timeout chưa phải cận trên đã chứng minh.
 - Runtime Data Quality, dbt (chưa có `models/dbt/dbt_project.yml`), maintenance, reconciliation.
 - Khe hở check-then-act với lệnh chạy tay (D9).
 
@@ -204,9 +203,9 @@ image job lẫn ba shared development image ID ở cuối. E8 đo trực tiếp 
 N1 có probe tái lập riêng: `python3 -B tests/integration/air01_retry_race.py --out <fresh-dir>
 --project <unique-name>-itest`. N2 dùng cidfile riêng của lượt chạy; refusal không cleanup,
 partial setup chỉ cleanup đúng container ID do Docker ghi. Không chạy helper daemon nếu có lượt khác đang dùng tên/port đó.
-D11 vẫn PENDING chờ evidence đạt review và Owner xác nhận; D12 đã được Owner chấp thuận đóng theo decision record ngày 2026-12-19.
+D12 được Owner chấp thuận đóng ngày 2026-12-19; D11 được Owner đóng ngày 2026-12-20 sau review F1/F2.
 
-## R1 — unconfirmed start exclusion (candidate, D11 vẫn PENDING)
+## R1 — unconfirmed start exclusion (D11 CLOSED)
 
 `<CITIBIKE_LAUNCH_LOCK>.pending` được tạo exclusive + fsync trước `Popen`. Intent gắn project/service/job/task/run/attempt; chỉ tự clear khi thấy đúng owned container có start witness. Running/paused/restarting hoặc exited/dead với `StartedAt` RFC3339/RFC3339Nano hợp lệ và khác Docker zero-time là witness; `created`, absent, malformed metadata và Docker unknown không đủ.
 
@@ -223,7 +222,7 @@ Khi start chưa xác nhận, cleanup không được trả STOPPED chỉ dựa v
 
 Đây là availability tradeoff có chủ đích cho tình huống cực đoan: fail closed có thể cần operator recovery. Candidate chưa được duyệt không tự cấp quyền restart shared daemon hoặc xóa shared intent. Existing business jobs, publisher order, test nits và runtime dependency versions giữ nguyên.
 
-### Focused F1/F2 correction (2026-12-20, D11 PENDING)
+### Focused F1/F2 correction (2026-12-20, D11 CLOSED)
 
 `_stop_outcome` không giữ stop confirmation khi observation mới thấy RUNNING/starting hoặc unknown. Khi còn đủ budget, tối đa một lệnh stop bổ sung được thực hiện rồi inspect và xác nhận Spark idle; không chắc chắn trả 68. Sau `docker rm` thất bại, bắt buộc inspect lại và xác nhận Spark; không bỏ qua lỗi remove. Remove thất bại nhưng Docker và Spark xác nhận stopped/idle có thể trả 67, kèm diagnostic, vì stopped không đồng nghĩa removed.
 

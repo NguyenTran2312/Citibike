@@ -226,3 +226,17 @@ push không có hosted PASS. Phạm vi, commands, reconciliation và evidence:
 Latest-state recovery probes dùng IPv4 để khớp listener Compose publish trên
 `127.0.0.1`; cleanup khóa parent rows, xóa child alerts trước stations trong cùng
 transaction, chỉ với prefix của run hiện tại. Không đổi alert policy hoặc schema.
+
+## AIR-02 development validation
+
+Pure contracts, launcher, resource, and HTTP tests remain in `tests/unit`, so the
+existing Python CI unit discovery continues to run without installing Airflow.
+Tests requiring real Airflow 2.10.5 are in `tests/airflow` and run in the separate
+mandatory `air02 / airflow-unit` job. Both suites reject skipped tests; the
+Airflow job also rejects empty discovery. Spark suites and their runtime images
+remain unchanged.
+
+See [AIR-02 Airflow validation](airflow/README.md) for the exact isolated
+container command, temporary SQLite metadata setup, pure unit command, and
+existing Ruff rules. These are development validation commands; runtime and
+real-data acceptance require separate evidence.

@@ -1,0 +1,67 @@
+# Real Airflow tests run separately from the bare Python tests/unit suite.
+# This builds the existing pinned runtime; it does not start a Compose stack.
+name: air02
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'infra/airflow/**'
+      - 'tests/airflow/**'
+      - 'tests/unit/test_air01*.py'
+      - 'tests/unit/test_air02*.py'
+      - '.github/workflows/air02.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/airflow/**'
+      - 'tests/airflow/**'
+      - 'tests/unit/test_air01*.py'
+      - 'tests/unit/test_air02*.py'
+      - '.github/workflows/air02.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: air02-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  airflow-unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the existing pinned Airflow runtime
+        run: docker build -f infra/airflow/Dockerfile -t citibike/airflow:air02-ci .
+      # Existing ci.yml runs Ruff 0.8.4 with E9,F63,F7,F82 over the repository.
+      # Syntax parsing here uses the actual runtime without writing bytecode.
+      - name: Real Airflow tests (nonempty, no skips)
+        run: |
+          docker run --rm -i \
+            --network none --read-only --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+            --memory 2g --cpus 2 \
+            --mount "type=bind,source=${{ github.workspace }},target=/candidate,readonly" \
+            --workdir /candidate \
+            --env PYTHONDONTWRITEBYTECODE=1 \
+            --env PYTHONPATH=/candidate/infra/airflow/launcher:/candidate \
+            --env AIRFLOW_HOME=/tmp/airflow \
+            --env AIRFLOW__CORE__EXECUTOR=SequentialExecutor \
+            --env AIRFLOW__CORE__UNIT_TEST_MODE=True \
+            --env AIRFLOW__CORE__LOAD_EXAMPLES=False \
+            --env AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=sqlite:////tmp/airflow.db \
+            --entrypoint python3 citibike/airflow:air02-ci -B - <<'PY'
+          import ast
+          import pathlib
+          import sys
+          import unittest
+
+          for root in ("infra/airflow", "tests/airflow"):
+              for path in sorted(pathlib.Path(root).rglob("*.py")):
+                  ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.defaultTestLoader.discover("tests/airflow"))
+          print("run:", result.testsRun, "skipped:", len(result.skipped))
+          sys.exit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)
+          PY
