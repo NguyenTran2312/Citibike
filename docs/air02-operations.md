@@ -13,7 +13,7 @@ Gate R: all eight tasks succeeded on the first try in each run. Bronze and Silve
 ## Known limits
 
 - **One host, one pipeline.** Exclusion relies on one scheduler and one persistent launcher log/lock directory. A writer outside the launcher is not excluded.
-- **Not yet run on the default project.** The resource collector accepts exactly `citibike` or a name ending in `-itest`, but every live run so far used an `-itest` stack; `citibike` is covered by unit tests only. The project name no longer keeps this DAG away from shared data. What remains is the paused, manual DAG, the hand-made report, the capacity check and the launcher's single-writer rules. Enabling the DAG there still needs Owner approval and the steps in [Before enabling it on `citibike`](#before-enabling-it-on-citibike).
+- **One month run on the default project.** On 2026-12-22 the DAG ran once on `citibike`, for 2026-01, on an empty stack: all eight tasks succeeded on the first try, and Bronze and Silver each held 1,816,391 rows with no conflicts, the same count as Gate R. Replay, a second month, cancellation and recovery have only been shown on `-itest` stacks. The project name does not keep this DAG away from shared data; what protects it is the paused, manual DAG, the hand-made report, the capacity check and the launcher's single-writer rules. Pause the DAG again after each run, and get Owner approval before the next one.
 - **Overlay required.** With `docker-compose.yml` alone, Airflow shows `ModuleNotFoundError: No module named 'air02_contracts'` for this DAG. No job starts and no data is touched. Start Airflow with the overlays shown in [Starting Airflow](#starting-airflow).
 - **Operator-assisted.** Someone, or a harness, must refresh the resource report during the run. There is no unattended operation and no SLA.
 - **Disk budget.** See [Resource admission](#resource-admission). Redo it before loading more months than the measured two.
@@ -44,11 +44,12 @@ docker compose exec -T airflow-scheduler airflow pools set citibike_batch 1 "AIR
 
 This loads the DAG paused. The isolated test stacks add the overlays listed at the top of `tests/integration/air02.compose.yml`.
 
-### Before enabling it on `citibike`
+### Before running it on `citibike`
 
 - **Put `AIR02_RESOURCE_HOST_DIR` in the repository's `.env`**, with `CITIBIKE_HOST_REPO`, `DOCKER_GID` and any other Compose value you change. The launcher runs Compose again inside the scheduler, which reads `.env` but does not receive variables exported only in your shell; without it, Compose stops with `required variable AIR02_RESOURCE_HOST_DIR is missing a value`.
 - **Start the stack from one checkout.** `docker-compose.yml` names every checkout's project `citibike`, so the project label does not show where a container came from. On `citibike`, the `com.docker.compose.project.working_dir` label of `spark-worker` and `airflow-scheduler`, which mount repository code, must equal the inventory's `repo` (`CITIBIKE_HOST_REPO`). Otherwise the collector reports `NOT_READY` with `ownership/checkout`; run `up -d` again from the right checkout. The worker is checked again at every admission. MinIO is not checked this way, because Compose keeps its container, and the old label, when the checkout changes.
 - **Always include `compose.batch.yml`.** It gives the scheduler the stop times used in the accepted runs: 1800 seconds of Airflow task cleanup and 1900 seconds of container grace. With the Airflow and Docker defaults (60 and 10 seconds), a cancelled task can lose its launcher before the job has stopped. As a result, `docker compose stop` can take up to 1900 seconds while a job is being stopped.
+- **Recreate containers that fail with `error mounting`.** After a branch switch, an old container can keep a dead bind path. Run `up -d --no-deps --force-recreate <service>` with the same overlays; Trino needed this before the first run.
 - **Free enough disk space.** See [Resource admission](#resource-admission).
 
 ## Interfaces and lineage
@@ -69,10 +70,10 @@ Use `infra/airflow/compose.batch.yml` after the base and launcher overlays. Set 
 
 Native Linux requires observable local Docker backing and actual quota proof. Docker Desktop additionally requires `air02_desktop_storage.ps1 -OutputPath <absolute-owned-proof.json>` on Windows. This reads current Desktop settings, configured data VHDX and physical drive available space. The Linux collector accepts that fresh proof with `--desktop-proof`. VM virtual free space alone is insufficient. Existing owned scheduler `/tmp`, MinIO data, Spark `/tmp` and launcher-log mounts supply read-only capacity and permission observations. The driver uses a verified same-image/root-user worker witness for default `/tmp`; custom/external data or temp bindings are unsupported and fail NOT_READY. Image-default users are independently read from the immutable image when Compose does not override them. Metadata attestations are mode 0644 so a different scheduler UID can read the read-only bind; they contain no credentials.
 
-To refresh a report on Docker Desktop, run the Windows proof first, then the collector from the checkout that runs the stack:
+To refresh a report on Docker Desktop, run the Windows proof first, then the collector from the checkout that runs the stack. The runs so far used PowerShell 7 (`pwsh`) and a copy of the script on a Windows drive; Windows PowerShell refuses the script where script execution is disabled.
 
 ```powershell
-powershell -File infra\airflow\tools\air02_desktop_storage.ps1 -OutputPath <absolute-owned-proof.json>
+pwsh -NoProfile -NonInteractive -File <windows-copy>\air02_desktop_storage.ps1 -OutputPath <absolute-owned-proof.json>
 ```
 
 ```bash
