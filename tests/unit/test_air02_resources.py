@@ -179,6 +179,7 @@ class DockerIdentityTests(unittest.TestCase):
         elif argv[:2] == ["docker", "inspect"]:
             name = "minio" if argv[2] == "a" * 64 else "spark-worker"
             value = self.json.dumps({"Config": {"Labels": {"com.docker.compose.project": self.cfg.project,
+                "com.docker.compose.project.working_dir": getattr(self, "working_dir", "/unchecked"),
                 "com.docker.compose.service": name}, "Entrypoint": ["minio"], "Cmd": MINIO_COMMAND},
                 "State": {"Running": True}, "Image": self.image, "Mounts": []})
         elif argv[:2] == ["docker", "exec"] and argv[3] == "python3":
@@ -224,6 +225,46 @@ class DockerIdentityTests(unittest.TestCase):
         with self.assertRaises(resources.ResourceError):
             resources.observe_identity(self.cfg, lambda *a, **k: SimpleNamespace(
                 returncode=1, stdout="", stderr="secret diagnostic"))
+
+
+class SharedProjectOwnershipTests(unittest.TestCase):
+    """Every checkout defaults to the project name citibike: the name alone proves nothing."""
+    def check(self, project, service, directory, repo="/owned"):
+        from types import SimpleNamespace
+        labels = {"com.docker.compose.project": project, "com.docker.compose.service": service}
+        if directory is not None:
+            labels["com.docker.compose.project.working_dir"] = directory
+        return resources.owned_labels(SimpleNamespace(project=project, repo=repo), service, labels)
+
+    def test_shared_code_containers_must_come_from_the_attested_checkout(self):
+        for service in ("spark-worker", "airflow-scheduler"):
+            self.assertTrue(self.check("citibike", service, "/owned"))
+            self.assertTrue(self.check("citibike", service, "/owned", repo="/owned/"))
+            for directory in ("/other", "/owned/nested", "", None):
+                with self.subTest(service=service, directory=directory):
+                    self.assertFalse(self.check("citibike", service, directory))
+
+    def test_minio_and_itest_projects_are_not_bound_to_a_checkout(self):
+        # Compose keeps a container without repository mounts when the checkout changes.
+        self.assertTrue(self.check("citibike", "minio", "/other"))
+        self.assertTrue(self.check("owned-itest", "spark-worker", "/other"))
+
+    def test_project_and_service_labels_must_match_exactly(self):
+        from types import SimpleNamespace
+        cfg = SimpleNamespace(project="citibike", repo="/owned")
+        for project, service in (("citibike-itest", "minio"), ("citibike", "trino"), (None, "minio")):
+            self.assertFalse(resources.owned_labels(cfg, "minio", {
+                "com.docker.compose.project": project, "com.docker.compose.service": service}))
+
+    def test_worker_from_another_checkout_blocks_identity_used_by_admission(self):
+        case = DockerIdentityTests("runner")
+        case.setUp()
+        case.cfg.project = case.config["name"] = "citibike"
+        case.working_dir = "/owned"
+        self.assertEqual(resources.observe_identity(case.cfg, case.runner)["project"], "citibike")
+        case.working_dir = "/other"
+        with self.assertRaisesRegex(resources.ResourceError, "ownership"):
+            resources.observe_identity(case.cfg, case.runner)
 
 
 class CollectorOwnershipTests(unittest.TestCase):
@@ -273,6 +314,35 @@ class CollectorOwnershipTests(unittest.TestCase):
             mutate()
             with self.assertRaises(self.collector.R.ResourceError):
                 self.probe()
+
+    def test_scheduler_from_another_checkout_is_refused_on_the_shared_project(self):
+        self.cfg.project = "citibike"
+        labels = self.data["Config"]["Labels"]
+        labels.update({"com.docker.compose.project": "citibike",
+                       "com.docker.compose.service": "airflow-scheduler",
+                       "com.docker.compose.project.working_dir": "/owned"})
+        self.assertEqual(self.collector._running_container(
+            self.cfg, "airflow-scheduler", self.runner), "a" * 64)
+        labels["com.docker.compose.project.working_dir"] = "/other"
+        with self.assertRaisesRegex(self.collector.R.ResourceError, "ownership"):
+            self.collector._running_container(self.cfg, "airflow-scheduler", self.runner)
+
+    def test_only_the_default_project_and_itest_projects_reach_docker(self):
+        class Reached(Exception):
+            pass
+        def docker(*args, **kwargs):
+            raise Reached
+        def collect(project):
+            self.collector.collect({"inventory_version": 1, "config": {
+                "project": project, "repo": "/owned", "compose_files": ["docker-compose.yml"]}}, docker)
+        for project in ("citibike", "citibike-air02-itest", "owned-itest"):
+            with self.subTest(project=project), self.assertRaises(Reached):
+                collect(project)
+        for project in ("", None, "citibike-dev", "citibike2", "my-citibike", "Citibike", "citibike\n",
+                        " citibike", "citibike -p x", "-itest", "Owned-itest", "itest", "other"):
+            with self.subTest(project=project), self.assertRaisesRegex(
+                    self.collector.R.ResourceError, "collector is restricted"):
+                collect(project)
 
     def test_unobservable_desktop_root_and_foreign_service_are_not_ready(self):
         info = {"DockerRootDir": "/nonexistent/desktop-vm-root"}
@@ -552,6 +622,11 @@ class DesktopResourceTests(unittest.TestCase):
             if self.fault in ("containerd", "unknown-driver", "conflicting-driver"):
                 data["Driver"] = "overlayfs" if self.fault != "unknown-driver" else "unknown"
                 data["GraphDriver"] = None if self.fault != "conflicting-driver" else {"Name": "unknown"}
+            if self.cfg.project == "citibike":
+                data["Config"]["Labels"].update({
+                    "com.docker.compose.project": "citibike",
+                    "com.docker.compose.project.working_dir":
+                        "/other" if self.fault == "checkout:" + name else "/owned"})
             if self.fault == "foreign":
                 data["Config"]["Labels"]["com.docker.compose.project"] = "foreign"
             if self.fault == "bind" and name == "minio":
@@ -571,7 +646,7 @@ class DesktopResourceTests(unittest.TestCase):
             value = json.dumps(runtime)
         elif argv[:3] == ["docker", "network", "inspect"]:
             value = json.dumps({"Name": "owned-itest_citibike", "Labels": {
-                "com.docker.compose.project": "owned-itest"}})
+                "com.docker.compose.project": self.cfg.project}})
         elif argv[:2] == ["docker", "run"]:
             self.assertNotIn("fixture-secret", " ".join(argv))
             quota = {"status": "success", "bucket": argv[-1].split("/")[-1]}
@@ -658,6 +733,19 @@ class DesktopResourceTests(unittest.TestCase):
         self.assertEqual(set(report["domains"]), {"virtual", "physical"})
         self.assertEqual(len(report["evidence"]["observations"]), 6)
         self.assertTrue(self.commands)
+
+    def test_desktop_shared_project_needs_code_containers_from_the_attested_checkout(self):
+        self.desktop_fixture()
+        self.cfg.project = self.identity["project"] = "citibike"
+        report = self.collect_desktop()
+        self.assertEqual(report["identity"]["project"], "citibike")
+        self.fault = "checkout:minio"
+        self.assertEqual(self.collect_desktop()["minio_quota"]["project"], "citibike")
+        for service in ("spark-worker", "airflow-scheduler"):
+            self.fault = "checkout:" + service
+            with self.subTest(service=service), self.assertRaisesRegex(
+                    self.collector.R.ResourceError, "ownership"):
+                self.collect_desktop()
 
     def test_desktop_foreign_container_external_mount_and_driver_bind_fail_closed(self):
         self.desktop_fixture()

@@ -4,6 +4,8 @@
 Trusted inventory schema (never DagRun conf):
   inventory_version: 1
   config: {project, repo, compose_files, docker_timeout: 60}
+    project is citibike or ends in -itest. On citibike, spark-worker and
+    airflow-scheduler must have been started from the checkout in repo.
   month, dataset_months, mappings: {<realm>: <domain>}
   bindings: {<realm>: {kind: docker_root|volume|bind|container_layer,
                        service: <fixed-service>, target: <absolute-container-path>}}
@@ -70,10 +72,9 @@ def _running_container(cfg, service, runner=None, expected_image=None, expected_
     data = R.parse_json(R._run(["docker", "inspect", ids[0], "--format", "{{json .}}"],
                                cfg.docker_timeout, runner))
     labels = data.get("Config", {}).get("Labels", {})
-    R._need(labels.get("com.docker.compose.project") == cfg.project
-            and labels.get("com.docker.compose.service") == service
+    R._need(R.owned_labels(cfg, service, labels)
             and data.get("State", {}).get("Running") is True,
-            "resource container ownership/running state unknown")
+            "resource container ownership/checkout/running state unknown: " + service)
     if expected_image is not None:
         R._need(data.get("Image") == expected_image, "resource container image drifted")
     if expected_user is not None:
@@ -223,15 +224,14 @@ def _desktop_container(cfg, config, identity, name, target, volume=None, runner=
     data = R.parse_json(R._run(["docker", "inspect", ids[0], "--format", "{{json .}}"],
                                cfg.docker_timeout, runner))
     labels = data.get("Config", {}).get("Labels", {})
-    R._need(labels.get("com.docker.compose.project") == cfg.project
-            and labels.get("com.docker.compose.service") == name
+    R._need(R.owned_labels(cfg, name, labels)
             and data.get("State", {}).get("Running") is True
             and data.get("Image") == identity["images"][name]["id"]
             and data.get("Config", {}).get("User", "") == _effective_user(
                 cfg, service, identity["images"][name]["id"], runner)
             and data.get("HostConfig", {}).get("ReadonlyRootfs") is False
             and not data.get("HostConfig", {}).get("StorageOpt"),
-            "Desktop resource witness ownership/image/user/storage state mismatch")
+            "Desktop resource witness ownership/checkout/image/user/storage state mismatch: " + name)
     mounts = data.get("Mounts")
     R._need(isinstance(mounts, list), "Desktop actual mounts unknown")
     covering = [mount for mount in mounts if target == mount.get("Destination")
@@ -487,8 +487,8 @@ def collect(inventory, runner=None, now=None, desktop_proof=None):
     settings = inventory.get("config")
     R._need(isinstance(settings, dict), "trusted Docker config is required")
     R._need(isinstance(settings.get("project"), str) and
-            re.fullmatch(r"[a-z0-9][a-z0-9_-]*-itest", settings["project"]),
-            "collector is restricted to an explicitly owned -itest project")
+            re.fullmatch(R.SHARED_PROJECT + r"|[a-z0-9][a-z0-9_-]*-itest", settings["project"]),
+            "collector is restricted to the citibike project or an owned -itest project")
     R._need(os.path.isabs(settings.get("repo", "")), "absolute trusted repo is required")
     R._need(isinstance(settings.get("compose_files"), list) and settings["compose_files"],
             "trusted Compose files are required")
