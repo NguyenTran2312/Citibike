@@ -13,7 +13,7 @@ Gate R: all eight tasks succeeded on the first try in each run. Bronze and Silve
 ## Known limits
 
 - **One host, one pipeline.** Exclusion relies on one scheduler and one persistent launcher log/lock directory. A writer outside the launcher is not excluded.
-- **Isolated test projects only, for now.** The resource collector (`air02_resource_check.py`) refuses any Compose project whose name does not end in `-itest`. On the default `citibike` project no valid report can be produced, so the DAG stops at `check_infrastructure`. Enabling it there needs a reviewed code change as well as Owner approval.
+- **Not yet run on the default project.** The resource collector accepts exactly `citibike` or a name ending in `-itest`, but every live run so far used an `-itest` stack; `citibike` is covered by unit tests only. The project name no longer keeps this DAG away from shared data. What remains is the paused, manual DAG, the hand-made report, the capacity check and the launcher's single-writer rules. Enabling the DAG there still needs Owner approval and the steps in [Before enabling it on `citibike`](#before-enabling-it-on-citibike).
 - **Overlay required.** With `docker-compose.yml` alone, Airflow shows `ModuleNotFoundError: No module named 'air02_contracts'` for this DAG. No job starts and no data is touched. Start Airflow with the overlays shown in [Starting Airflow](#starting-airflow).
 - **Operator-assisted.** Someone, or a harness, must refresh the resource report during the run. There is no unattended operation and no SLA.
 - **Disk budget.** See [Resource admission](#resource-admission). Redo it before loading more months than the measured two.
@@ -42,7 +42,14 @@ docker compose -f docker-compose.yml -f infra/airflow/compose.launcher.yml -f in
 docker compose exec -T airflow-scheduler airflow pools set citibike_batch 1 "AIR-02 single writer"
 ```
 
-This loads the DAG paused. On the default project it cannot run jobs yet; see [Known limits](#known-limits). The isolated test stacks add the overlays listed at the top of `tests/integration/air02.compose.yml`.
+This loads the DAG paused. The isolated test stacks add the overlays listed at the top of `tests/integration/air02.compose.yml`.
+
+### Before enabling it on `citibike`
+
+- **Put `AIR02_RESOURCE_HOST_DIR` in the repository's `.env`**, with `CITIBIKE_HOST_REPO`, `DOCKER_GID` and any other Compose value you change. The launcher runs Compose again inside the scheduler, which reads `.env` but does not receive variables exported only in your shell; without it, Compose stops with `required variable AIR02_RESOURCE_HOST_DIR is missing a value`.
+- **Start the stack from one checkout.** `docker-compose.yml` names every checkout's project `citibike`, so the project label does not show where a container came from. On `citibike`, the `com.docker.compose.project.working_dir` label of `spark-worker` and `airflow-scheduler`, which mount repository code, must equal the inventory's `repo` (`CITIBIKE_HOST_REPO`). Otherwise the collector reports `NOT_READY` with `ownership/checkout`; run `up -d` again from the right checkout. The worker is checked again at every admission. MinIO is not checked this way, because Compose keeps its container, and the old label, when the checkout changes.
+- **Always include `compose.batch.yml`.** It gives the scheduler the stop times used in the accepted runs: 1800 seconds of Airflow task cleanup and 1900 seconds of container grace. With the Airflow and Docker defaults (60 and 10 seconds), a cancelled task can lose its launcher before the job has stopped. As a result, `docker compose stop` can take up to 1900 seconds while a job is being stopped.
+- **Free enough disk space.** See [Resource admission](#resource-admission).
 
 ## Interfaces and lineage
 
@@ -62,7 +69,17 @@ Use `infra/airflow/compose.batch.yml` after the base and launcher overlays. Set 
 
 Native Linux requires observable local Docker backing and actual quota proof. Docker Desktop additionally requires `air02_desktop_storage.ps1 -OutputPath <absolute-owned-proof.json>` on Windows. This reads current Desktop settings, configured data VHDX and physical drive available space. The Linux collector accepts that fresh proof with `--desktop-proof`. VM virtual free space alone is insufficient. Existing owned scheduler `/tmp`, MinIO data, Spark `/tmp` and launcher-log mounts supply read-only capacity and permission observations. The driver uses a verified same-image/root-user worker witness for default `/tmp`; custom/external data or temp bindings are unsupported and fail NOT_READY. Image-default users are independently read from the immutable image when Compose does not override them. Metadata attestations are mode 0644 so a different scheduler UID can read the read-only bind; they contain no credentials.
 
-Reports expire after 300 seconds (future tolerance 5 seconds). Refresh separately before every writer and gate. There is no daemon, lease, or automatic bypass. A requested-month budget cannot stand in for the full Bronze month union.
+To refresh a report on Docker Desktop, run the Windows proof first, then the collector from the checkout that runs the stack:
+
+```powershell
+powershell -File infra\airflow\tools\air02_desktop_storage.ps1 -OutputPath <absolute-owned-proof.json>
+```
+
+```bash
+python3 -B infra/airflow/tools/air02_resource_check.py --inventory <absolute-inventory.json> --desktop-proof <absolute-owned-proof.json> --output <AIR02_RESOURCE_HOST_DIR>/attestation.json
+```
+
+Reports expire after 300 seconds (future tolerance 5 seconds). Refresh separately before `check_infrastructure`, every writer and the gate. There is no daemon, lease, or automatic bypass. A requested-month budget cannot stand in for the full Bronze month union.
 
 Largest drop in Docker disk free space per stage in Gate R (decimal GB, sampled every few seconds, so true peaks may be higher):
 
@@ -108,7 +125,7 @@ More than two total project one-offs causes refusal before bulk inspect/reap, wi
 
 With G=30, D=60, O=10, S=90 and conditional H=12, the conservative worksheet permits 1592 seconds outside J for download/Bronze/gate and 1713 for Silver, before U. The superseded 1500-second margins did not fit. Current candidate margins of 2100 seconds leave 508/387 seconds respectively for measured residual work. Infrastructure now uses both observation seams: its successful path is conditionally 315 seconds with no project one-offs or 325 with a nonempty accepted set, plus U, inside its 600-second candidate timeout. Infrastructure uses ctx=None, retains stopped foreign leftovers, blocks on active/starting one-offs or pending intent, and performs no writer reap/dispatch. The remaining 285/275 seconds for U is not a measured guarantee.
 
-A conservative cleanup analysis includes two initial stops, two inspections, process waits/escalations and Spark polling overshoot, followed by pump join, final inspection, optional extra stop/reconfirmation and failed-removal rechecks. F1 allowance G+3D+S+10=310 seconds is an eligibility check, not the entire cleanup budget. The owned overlay supplies core killed-task cleanup=1800 seconds and scheduler container grace=1900; the Gate A timing controls exercised them, but they are not proven bounds. Two possible 1800-second reap waits cannot both be promised inside 1900. Execution timeout, framework cleanup and container grace are separate mechanisms; scheduler SIGKILL has no graceful allowance. No host-loss cleanup guarantee follows. Shared deployment remains gated.
+A conservative cleanup analysis includes two initial stops, two inspections, process waits/escalations and Spark polling overshoot, followed by pump join, final inspection, optional extra stop/reconfirmation and failed-removal rechecks. F1 allowance G+3D+S+10=310 seconds is an eligibility check, not the entire cleanup budget. `compose.batch.yml` and the owned test overlay supply core killed-task cleanup=1800 seconds and scheduler container grace=1900; the Gate A timing controls exercised them, but they are not proven bounds. Two possible 1800-second reap waits cannot both be promised inside 1900. Execution timeout, framework cleanup and container grace are separate mechanisms; scheduler SIGKILL has no graceful allowance. No host-loss cleanup guarantee follows. Shared deployment remains gated.
 
 The rest of the timing controls ran for Gate A and were accepted with it; the evidence is outside the repository. The candidate timeouts above are still not proven worst-case bounds. Historical motivation remains valid: the legacy socket-timeout10 fetch took 12.82 seconds in an owned slow-response probe and continued after SIGTERM set its flag. That demonstrated a missing whole-request bound, not writer overlap or corruption; the unchanged legacy default is distinct from the AIR-02 reader.
 

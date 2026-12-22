@@ -12,6 +12,10 @@ from pathlib import Path
 REALMS = ("docker", "minio", "spark_driver", "spark_worker", "launcher_log")
 SERVICES = ("minio", "spark-worker", "spark-batch", "spark-batch-silver",
             "airflow-scheduler", "trip-downloader")
+# docker-compose.yml names every checkout's project "citibike", so on it the services
+# that mount repository code must also come from the checkout being attested.
+SHARED_PROJECT = "citibike"
+CHECKOUT_SERVICES = ("spark-worker", "airflow-scheduler")
 MAX_REPORT = 65536
 MAX_METADATA = 16384
 
@@ -409,6 +413,16 @@ def validate_spark_runtime(proof):
     return True
 
 
+def owned_labels(cfg, service, labels):
+    if (labels.get("com.docker.compose.project") != cfg.project
+            or labels.get("com.docker.compose.service") != service):
+        return False
+    # MinIO is exempt: Compose keeps a container without repository mounts, and its old
+    # working_dir label, when the project is started again from another checkout.
+    return (cfg.project != SHARED_PROJECT or service not in CHECKOUT_SERVICES
+            or labels.get("com.docker.compose.project.working_dir") == cfg.repo.rstrip("/"))
+
+
 def owned_service(cfg, service, expected_image, runner=None):
     ids = _run(compose_argv(cfg) + ["ps", "--all", "--quiet", service],
                cfg.docker_timeout, runner).split()
@@ -417,10 +431,9 @@ def owned_service(cfg, service, expected_image, runner=None):
     data = parse_json(_run(["docker", "inspect", ids[0], "--format", "{{json .}}"],
                            cfg.docker_timeout, runner))
     labels = data.get("Config", {}).get("Labels", {})
-    _need(labels.get("com.docker.compose.project") == cfg.project
-          and labels.get("com.docker.compose.service") == service
+    _need(owned_labels(cfg, service, labels)
           and data.get("State", {}).get("Running") is True and data.get("Image") == expected_image,
-          "actual resource service ownership/image/running state changed")
+          "actual resource service ownership/checkout/image/running state changed: " + service)
     return ids[0], data
 
 

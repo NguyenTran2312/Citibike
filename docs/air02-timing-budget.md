@@ -15,7 +15,7 @@ The inspected source has G=30 seconds, lifecycle Docker timeout D=60 seconds,
 Spark confirmation S=90 seconds, and lock wait L=120 seconds. The DAG has
 95/95/155/50-minute candidate outer execution timeouts for download/Bronze/Silver/publication
 gate, against launcher job deadlines J=3600/3600/7200/900 seconds respectively.
-The owned overlay supplies Airflow core cleanup 1800 seconds and container stop
+`compose.batch.yml` and the owned overlay supply Airflow core cleanup 1800 seconds and container stop
 grace 1900 seconds. These remain provisional.
 
 The implemented minimal remediation distinguishes **read-only observation timeout

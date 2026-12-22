@@ -8,7 +8,11 @@ services:
     environment:
       PYTHONPATH: /opt/airflow/launcher:/app
   airflow-scheduler:
+    # Time for the launcher to stop a cancelled job and confirm it, as in the accepted AIR-02
+    # runs. LocalExecutor tasks run in this container. Not a proven bound (docs/air02-operations.md).
+    stop_grace_period: 1900s
     environment:
+      AIRFLOW__CORE__KILLED_TASK_CLEANUP_TIME: '1800'
       PYTHONPATH: /opt/airflow/launcher:/app
       CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml
       AIR02_RESOURCE_REPORT: /opt/airflow/air02-resource/attestation.json
