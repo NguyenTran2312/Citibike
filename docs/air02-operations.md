@@ -1,6 +1,6 @@
 # AIR-02 Batch orchestration
 
-Status on 2026-12-22: the Owner has accepted Gate A, Gate B and Gate R. Gates B and R were accepted with exceptions, listed under [Known limits](#known-limits). Gate C, the final evidence review, is open. This document does not authorize merging or enabling the DAG on the shared stack. AIR-01 source/evidence and Owner-closed D11/D12 remain unchanged.
+Status on 2026-12-22: the Owner has accepted Gates A, B, R and C. Gates B, R and C were accepted with exceptions, listed under [Known limits](#known-limits). This document does not authorize merging or enabling the DAG on the shared stack. AIR-01 source/evidence and Owner-closed D11/D12 remain unchanged.
 
 | Gate | What ran | Runtime source |
 |---|---|---|
