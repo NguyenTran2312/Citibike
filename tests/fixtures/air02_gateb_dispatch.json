@@ -1,0 +1,753 @@
+{
+  "provenance": "actual isolated Gate B initial March run; source/runtime bindings in external evidence happy-replay-3d2797cd; no credential or raw inspect environment fields",
+  "project": "citibike-air02-gateb-20261221-itest",
+  "snapshot": {
+    "lineage": {
+      "dag_id": "citibike_batch_pipeline",
+      "month": "2026-03",
+      "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+      "verdict": "PASS"
+    },
+    "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+    "state": "success",
+    "tasks": {
+      "check_infrastructure": {
+        "end": "2026-12-21T15:10:42.202630+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "3b79cabd-9459-4604-b7e4-69cf7be069ba",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "check_infrastructure",
+          "ti_start_date": "2026-12-21T15:10:30.546700+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "consumes": {
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "3b79cabd-9459-4604-b7e4-69cf7be069ba",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "check_infrastructure",
+            "ti_start_date": "2026-12-21T15:10:30.546700+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "bronze_domain": {
+              "verdict": "ABSENT_ALLOWED"
+            },
+            "launcher": {
+              "classification": "READY",
+              "job": "check-infra",
+              "launcher_exit": 0,
+              "notes": [],
+              "preflight_ok": true,
+              "problems": [],
+              "project": "citibike-air02-gateb-20261221-itest"
+            },
+            "resource_report": {
+              "observed_at": "2026-12-21T15:09:10.901205+00:00",
+              "report_id": "d5a14411-f634-4c66-9de9-47b61628b92c",
+              "report_sha256": "8df563906cdddf39380ed8d85444bde37318bb74aaa65fd42bde60bcbfa21cd4"
+            },
+            "trino": {
+              "verdict": "PASS"
+            },
+            "verdict": "PASS"
+          }
+        },
+        "start": "2026-12-21T15:10:30.546700+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "check_trino_readiness": {
+        "end": "2026-12-21T15:14:30.770925+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "6130db30-0194-493c-9206-6aa225c4401e",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "check_trino_readiness",
+          "ti_start_date": "2026-12-21T15:14:19.629646+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "consumes": {
+            "spark_bronze": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "spark_bronze",
+                "ti_start_date": "2026-12-21T15:10:54.672899+00:00",
+                "try_number": 1
+              },
+              "sha256": "bf1beffebe9f56d413729cc47e8c861262c823d0de90d1866035f8ffd61c2b9f"
+            },
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            },
+            "verify_silver_publication": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "74afcf2d-aa05-45b0-91f2-fe5ffc853408",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "verify_silver_publication",
+                "ti_start_date": "2026-12-21T15:13:54.859634+00:00",
+                "try_number": 1
+              },
+              "sha256": "069cb21a314f6c27501fed5ad0482c5c61358e1fdfe6dcfba28f7217892a9eda"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "6130db30-0194-493c-9206-6aa225c4401e",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "check_trino_readiness",
+            "ti_start_date": "2026-12-21T15:14:19.629646+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "audit_snapshot_id": "1249492868812544552",
+            "bronze_snapshot_id": "7482588246115955663",
+            "checked_at": "2026-12-21T15:14:30.371505+00:00",
+            "contract_version": 1,
+            "expected_run_id": "39a422738702459188c3cb50d832043d",
+            "query_ids": [
+              "20261221_151422_00010_tg4mu",
+              "20261221_151423_00011_tg4mu",
+              "20261221_151424_00012_tg4mu",
+              "20261221_151424_00013_tg4mu",
+              "20261221_151424_00014_tg4mu",
+              "20261221_151425_00015_tg4mu",
+              "20261221_151427_00016_tg4mu",
+              "20261221_151428_00017_tg4mu",
+              "20261221_151428_00018_tg4mu",
+              "20261221_151429_00019_tg4mu",
+              "20261221_151429_00020_tg4mu",
+              "20261221_151429_00021_tg4mu",
+              "20261221_151430_00022_tg4mu",
+              "20261221_151430_00023_tg4mu"
+            ],
+            "silver_snapshot_id": "3775334893417016490",
+            "verdict": "PASS"
+          }
+        },
+        "start": "2026-12-21T15:14:19.629646+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "download_trip_history": {
+        "end": "2026-12-21T15:10:52.120483+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "9e0aad5e-1b93-4f88-8d6c-fe56acfce9d1",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "download_trip_history",
+          "ti_start_date": "2026-12-21T15:10:44.339876+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "admission": {
+            "checked_at": "2026-12-21T15:10:47.458645+00:00",
+            "observed_at": "2026-12-21T15:09:10.901205+00:00",
+            "report_id": "d5a14411-f634-4c66-9de9-47b61628b92c",
+            "report_sha256": "8df563906cdddf39380ed8d85444bde37318bb74aaa65fd42bde60bcbfa21cd4",
+            "stage": "download_trip_history",
+            "verdict": "PASS"
+          },
+          "consumes": {
+            "check_infrastructure": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "3b79cabd-9459-4604-b7e4-69cf7be069ba",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "check_infrastructure",
+                "ti_start_date": "2026-12-21T15:10:30.546700+00:00",
+                "try_number": 1
+              },
+              "sha256": "9470491a987b4e90af6660f1e1e3c1d4ab97be08649dc50100e6e20b213e9df3"
+            },
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "9e0aad5e-1b93-4f88-8d6c-fe56acfce9d1",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "download_trip_history",
+            "ti_start_date": "2026-12-21T15:10:44.339876+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "classification": "SUCCEEDED",
+            "ended_at": "2026-12-21T15:10:51+00:00",
+            "exit_code": 0,
+            "job": "download",
+            "job_id": "citibike-air-download_trip_history-787a8f4762-t1",
+            "launcher_exit": 0,
+            "month": "2026-03",
+            "notes": [
+              "resource admission PASS report=d5a14411-f634-4c66-9de9-47b61628b92c"
+            ],
+            "project": "citibike-air02-gateb-20261221-itest",
+            "service": "trip-downloader",
+            "started_at": "2026-12-21T15:10:45+00:00"
+          }
+        },
+        "start": "2026-12-21T15:10:44.339876+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "pipeline_summary": {
+        "end": "2026-12-21T15:14:33.808293+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "cfc64d83-d709-48c3-ab45-b90c966b6062",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "pipeline_summary",
+          "ti_start_date": "2026-12-21T15:14:32.271847+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "consumes": {
+            "check_infrastructure": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "3b79cabd-9459-4604-b7e4-69cf7be069ba",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "check_infrastructure",
+                "ti_start_date": "2026-12-21T15:10:30.546700+00:00",
+                "try_number": 1
+              },
+              "sha256": "9470491a987b4e90af6660f1e1e3c1d4ab97be08649dc50100e6e20b213e9df3"
+            },
+            "check_trino_readiness": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "6130db30-0194-493c-9206-6aa225c4401e",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "check_trino_readiness",
+                "ti_start_date": "2026-12-21T15:14:19.629646+00:00",
+                "try_number": 1
+              },
+              "sha256": "984d36f6162a9d71257c523d9305c439dd9bf88f02bc85be420b6fb0d4d5635b"
+            },
+            "download_trip_history": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "9e0aad5e-1b93-4f88-8d6c-fe56acfce9d1",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "download_trip_history",
+                "ti_start_date": "2026-12-21T15:10:44.339876+00:00",
+                "try_number": 1
+              },
+              "sha256": "e5884afd5d8d077d9c69c7cd566525879db5c3fa859bcbd5fbdd3b852ea68f49"
+            },
+            "spark_bronze": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "spark_bronze",
+                "ti_start_date": "2026-12-21T15:10:54.672899+00:00",
+                "try_number": 1
+              },
+              "sha256": "bf1beffebe9f56d413729cc47e8c861262c823d0de90d1866035f8ffd61c2b9f"
+            },
+            "spark_silver": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "75356a26-0381-4578-8559-d02e87bbfc2c",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "spark_silver",
+                "ti_start_date": "2026-12-21T15:12:29.650628+00:00",
+                "try_number": 1
+              },
+              "sha256": "fbe558a931ea8dcbee9e6ca5cc386262be071a2373d087302e3e126c99a85b3d"
+            },
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            },
+            "verify_silver_publication": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "74afcf2d-aa05-45b0-91f2-fe5ffc853408",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "verify_silver_publication",
+                "ti_start_date": "2026-12-21T15:13:54.859634+00:00",
+                "try_number": 1
+              },
+              "sha256": "069cb21a314f6c27501fed5ad0482c5c61358e1fdfe6dcfba28f7217892a9eda"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "cfc64d83-d709-48c3-ab45-b90c966b6062",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "pipeline_summary",
+            "ti_start_date": "2026-12-21T15:14:32.271847+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "month": "2026-03",
+            "tasks": {
+              "check_infrastructure": "success",
+              "check_trino_readiness": "success",
+              "download_trip_history": "success",
+              "spark_bronze": "success",
+              "spark_silver": "success",
+              "validate_parameters": "success",
+              "verify_silver_publication": "success"
+            },
+            "verdict": "PASS"
+          }
+        },
+        "start": "2026-12-21T15:14:32.271847+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "spark_bronze": {
+        "end": "2026-12-21T15:12:27.354380+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "spark_bronze",
+          "ti_start_date": "2026-12-21T15:10:54.672899+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "admission": {
+            "checked_at": "2026-12-21T15:10:59.586870+00:00",
+            "observed_at": "2026-12-21T15:09:10.901205+00:00",
+            "report_id": "d5a14411-f634-4c66-9de9-47b61628b92c",
+            "report_sha256": "8df563906cdddf39380ed8d85444bde37318bb74aaa65fd42bde60bcbfa21cd4",
+            "stage": "spark_bronze",
+            "verdict": "PASS"
+          },
+          "consumes": {
+            "download_trip_history": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "9e0aad5e-1b93-4f88-8d6c-fe56acfce9d1",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "download_trip_history",
+                "ti_start_date": "2026-12-21T15:10:44.339876+00:00",
+                "try_number": 1
+              },
+              "sha256": "e5884afd5d8d077d9c69c7cd566525879db5c3fa859bcbd5fbdd3b852ea68f49"
+            },
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "spark_bronze",
+            "ti_start_date": "2026-12-21T15:10:54.672899+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "bronze": {
+              "archive_sha256": "b5002ffc356e919792e308fa21a404d74790646be7efb7f0fb5f88f97f6d1dad",
+              "before_snapshot_id": null,
+              "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+              "job_id": "citibike-air-spark_bronze-787a8f4762-t1",
+              "month": "2026-03",
+              "operation": "overwrite",
+              "parent_snapshot_id": null,
+              "receipt_version": 2,
+              "ref": "main",
+              "snapshot_id": "7482588246115955663",
+              "staging_generation": "b5002ffc356e9197",
+              "table": "lakehouse.bronze.citibike_trips",
+              "table_uuid": "06b19f3c-970f-4005-a193-d90f8153c880"
+            },
+            "classification": "SUCCEEDED",
+            "ended_at": "2026-12-21T15:12:26+00:00",
+            "exit_code": 0,
+            "job": "bronze-receipt",
+            "job_id": "citibike-air-spark_bronze-787a8f4762-t1",
+            "launcher_exit": 0,
+            "month": "2026-03",
+            "notes": [
+              "resource admission PASS report=d5a14411-f634-4c66-9de9-47b61628b92c"
+            ],
+            "project": "citibike-air02-gateb-20261221-itest",
+            "service": "spark-batch",
+            "started_at": "2026-12-21T15:10:56+00:00"
+          }
+        },
+        "start": "2026-12-21T15:10:54.672899+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "spark_silver": {
+        "end": "2026-12-21T15:13:52.389406+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "75356a26-0381-4578-8559-d02e87bbfc2c",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "spark_silver",
+          "ti_start_date": "2026-12-21T15:12:29.650628+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "admission": {
+            "checked_at": "2026-12-21T15:12:41.289665+00:00",
+            "observed_at": "2026-12-21T15:12:19.978119+00:00",
+            "report_id": "171e1049-c3d3-42d2-b2c8-395b753658e6",
+            "report_sha256": "955a7b0e0f3da0a91522af6f71f245f5dc472f381d867948b66b715220f89589",
+            "stage": "spark_silver",
+            "verdict": "PASS"
+          },
+          "consumes": {
+            "spark_bronze": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "spark_bronze",
+                "ti_start_date": "2026-12-21T15:10:54.672899+00:00",
+                "try_number": 1
+              },
+              "sha256": "bf1beffebe9f56d413729cc47e8c861262c823d0de90d1866035f8ffd61c2b9f"
+            },
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "75356a26-0381-4578-8559-d02e87bbfc2c",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "spark_silver",
+            "ti_start_date": "2026-12-21T15:12:29.650628+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "classification": "SUCCEEDED",
+            "ended_at": "2026-12-21T15:13:51+00:00",
+            "exit_code": 0,
+            "job": "silver-bound",
+            "job_id": "citibike-air-spark_silver-787a8f4762-t1",
+            "launcher_exit": 0,
+            "month": null,
+            "notes": [
+              "resource admission PASS report=171e1049-c3d3-42d2-b2c8-395b753658e6"
+            ],
+            "project": "citibike-air02-gateb-20261221-itest",
+            "service": "spark-batch-silver",
+            "silver": {
+              "bronze_snapshot_id": "7482588246115955663",
+              "run_id": "39a422738702459188c3cb50d832043d"
+            },
+            "started_at": "2026-12-21T15:12:31+00:00"
+          }
+        },
+        "start": "2026-12-21T15:12:29.650628+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "validate_parameters": {
+        "end": "2026-12-21T15:07:16.577158+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "validate_parameters",
+          "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "consumes": {},
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "validate_parameters",
+            "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "dag_id": "citibike_batch_pipeline",
+            "month": "2026-03",
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2"
+          }
+        },
+        "start": "2026-12-21T15:07:15.795353+00:00",
+        "state": "success",
+        "try_number": 1
+      },
+      "verify_silver_publication": {
+        "end": "2026-12-21T15:14:17.199603+00:00",
+        "execution": {
+          "dag_id": "citibike_batch_pipeline",
+          "execution_id": "74afcf2d-aa05-45b0-91f2-fe5ffc853408",
+          "map_index": -1,
+          "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+          "task_id": "verify_silver_publication",
+          "ti_start_date": "2026-12-21T15:13:54.859634+00:00",
+          "try_number": 1
+        },
+        "result": {
+          "admission": {
+            "checked_at": "2026-12-21T15:13:58.270954+00:00",
+            "observed_at": "2026-12-21T15:12:19.978119+00:00",
+            "report_id": "171e1049-c3d3-42d2-b2c8-395b753658e6",
+            "report_sha256": "955a7b0e0f3da0a91522af6f71f245f5dc472f381d867948b66b715220f89589",
+            "stage": "verify_silver_publication",
+            "verdict": "PASS"
+          },
+          "consumes": {
+            "spark_bronze": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "a5943ff8-ae92-41e4-bb46-de96fb4ea1c0",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "spark_bronze",
+                "ti_start_date": "2026-12-21T15:10:54.672899+00:00",
+                "try_number": 1
+              },
+              "sha256": "bf1beffebe9f56d413729cc47e8c861262c823d0de90d1866035f8ffd61c2b9f"
+            },
+            "spark_silver": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "75356a26-0381-4578-8559-d02e87bbfc2c",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "spark_silver",
+                "ti_start_date": "2026-12-21T15:12:29.650628+00:00",
+                "try_number": 1
+              },
+              "sha256": "fbe558a931ea8dcbee9e6ca5cc386262be071a2373d087302e3e126c99a85b3d"
+            },
+            "validate_parameters": {
+              "producer": {
+                "dag_id": "citibike_batch_pipeline",
+                "execution_id": "98f0ae9d-0bdf-494d-a062-8b463b92a564",
+                "map_index": -1,
+                "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+                "task_id": "validate_parameters",
+                "ti_start_date": "2026-12-21T15:07:15.795353+00:00",
+                "try_number": 1
+              },
+              "sha256": "5e7ba745d2df7e684c14d7a60fed9747615cfb037c85be8697be61b903eb2117"
+            }
+          },
+          "contract_version": 2,
+          "producer": {
+            "dag_id": "citibike_batch_pipeline",
+            "execution_id": "74afcf2d-aa05-45b0-91f2-fe5ffc853408",
+            "map_index": -1,
+            "run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+            "task_id": "verify_silver_publication",
+            "ti_start_date": "2026-12-21T15:13:54.859634+00:00",
+            "try_number": 1
+          },
+          "result": {
+            "classification": "GATE_PASSED",
+            "ended_at": "2026-12-21T15:14:16+00:00",
+            "exit_code": 0,
+            "expected": {
+              "bronze_snapshot_id": "7482588246115955663",
+              "run_id": "39a422738702459188c3cb50d832043d"
+            },
+            "job": "gate",
+            "job_id": "citibike-air-verify_silver_publication-787a8f4762-t1",
+            "launcher_exit": 0,
+            "month": null,
+            "notes": [
+              "resource admission PASS report=171e1049-c3d3-42d2-b2c8-395b753658e6"
+            ],
+            "project": "citibike-air02-gateb-20261221-itest",
+            "reason": "COMPLETE publication of the expected Silver run",
+            "service": "spark-batch-silver",
+            "started_at": "2026-12-21T15:13:55+00:00",
+            "status": {
+              "audit": {
+                "bronze_snapshot_id": "7482588246115955663",
+                "run_id": "39a422738702459188c3cb50d832043d",
+                "snapshot_id": 1249492868812544552
+              },
+              "silver": {
+                "bronze_snapshot_id": "7482588246115955663",
+                "run_id": "39a422738702459188c3cb50d832043d",
+                "snapshot_id": 3775334893417016490
+              },
+              "state": "COMPLETE"
+            },
+            "verdict": "PASS"
+          }
+        },
+        "start": "2026-12-21T15:13:54.859634+00:00",
+        "state": "success",
+        "try_number": 1
+      }
+    }
+  },
+  "records": {
+    "citibike-air-download_trip_history-787a8f4762-t1": {
+      "attrs": {
+        "com.docker.compose.oneoff": "True",
+        "com.docker.compose.project": "citibike-air02-gateb-20261221-itest",
+        "com.docker.compose.service": "trip-downloader",
+        "name": "citibike-air-download_trip_history-787a8f4762-t1",
+        "org.citibike.airflow.dag_id": "citibike_batch_pipeline",
+        "org.citibike.airflow.run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+        "org.citibike.airflow.task_id": "download_trip_history",
+        "org.citibike.airflow.try_number": "1"
+      },
+      "events": {
+        "create": 1797865848239726186,
+        "start": 1797865848555579396,
+        "die": 1797865851203442952
+      }
+    },
+    "citibike-air-spark_bronze-787a8f4762-t1": {
+      "attrs": {
+        "com.docker.compose.oneoff": "True",
+        "com.docker.compose.project": "citibike-air02-gateb-20261221-itest",
+        "com.docker.compose.service": "spark-batch",
+        "name": "citibike-air-spark_bronze-787a8f4762-t1",
+        "org.citibike.airflow.dag_id": "citibike_batch_pipeline",
+        "org.citibike.airflow.run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+        "org.citibike.airflow.task_id": "spark_bronze",
+        "org.citibike.airflow.try_number": "1"
+      },
+      "events": {
+        "create": 1797865860595687380,
+        "start": 1797865861212868418,
+        "die": 1797865946505240359
+      }
+    },
+    "citibike-air-spark_silver-787a8f4762-t1": {
+      "attrs": {
+        "com.docker.compose.oneoff": "True",
+        "com.docker.compose.project": "citibike-air02-gateb-20261221-itest",
+        "com.docker.compose.service": "spark-batch-silver",
+        "name": "citibike-air-spark_silver-787a8f4762-t1",
+        "org.citibike.airflow.dag_id": "citibike_batch_pipeline",
+        "org.citibike.airflow.run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+        "org.citibike.airflow.task_id": "spark_silver",
+        "org.citibike.airflow.try_number": "1"
+      },
+      "events": {
+        "create": 1797865962022465669,
+        "start": 1797865962404189230,
+        "die": 1797866031300258389
+      }
+    },
+    "citibike-air-verify_silver_publication-787a8f4762-t1": {
+      "attrs": {
+        "com.docker.compose.oneoff": "True",
+        "com.docker.compose.project": "citibike-air02-gateb-20261221-itest",
+        "com.docker.compose.service": "spark-batch-silver",
+        "name": "citibike-air-verify_silver_publication-787a8f4762-t1",
+        "org.citibike.airflow.dag_id": "citibike_batch_pipeline",
+        "org.citibike.airflow.run_id": "manual__air02_matrix_gateb_bc4965f86768423eb0d7acee3ba8aef2",
+        "org.citibike.airflow.task_id": "verify_silver_publication",
+        "org.citibike.airflow.try_number": "1"
+      },
+      "events": {
+        "create": 1797866038877704046,
+        "start": 1797866039292051095,
+        "die": 1797866056299179005
+      }
+    }
+  }
+}

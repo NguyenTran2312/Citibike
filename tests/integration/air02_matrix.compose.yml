@@ -1,0 +1,26 @@
+# Fixed generic fixture readiness overlay, AFTER tests/integration/air02.compose.yml.
+# All services already exist. No image builds, new service or DAG activation.
+# Parent places reviewed Gate A proof as gate-a.json with checkpoint artifacts
+# and exact scenario_plans in this existing owned host directory.
+services:
+  airflow-init:
+    environment:
+      AIR02_MATRIX_SCENARIO: ${AIR02_MATRIX_SCENARIO:-happy-replay}
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+  airflow-webserver:
+    environment:
+      AIR02_MATRIX_SCENARIO: ${AIR02_MATRIX_SCENARIO:-happy-replay}
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+  airflow-scheduler:
+    environment:
+      AIR02_MATRIX_SCENARIO: ${AIR02_MATRIX_SCENARIO:-happy-replay}
+      AIR02_MATRIX_AUTH_HOST_DIR: ${AIR02_MATRIX_AUTH_HOST_DIR:?Set the existing absolute owned Gate A directory}
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml,tests/integration/bat-fixture.compose.yml,tests/integration/air02.compose.yml,tests/integration/air02_matrix.compose.yml
+    volumes:
+      - type: bind
+        source: ${AIR02_MATRIX_AUTH_HOST_DIR:?Set the existing absolute owned Gate A directory}
+        target: /opt/airflow/air02-matrix-authorization
+        read_only: true
+        bind:
+          create_host_path: false

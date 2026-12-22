@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import importlib.util
 import datetime as dt
 import fcntl
 import hashlib
@@ -112,6 +113,12 @@ JOBS: Dict[str, Job] = {j.name: j for j in (
     Job("download", "trip-downloader", "writer", month=True),
     Job("bronze", "spark-batch", "writer", month=True),
     Job("silver", "spark-batch-silver", "writer", parse="silver-ok"),
+    Job("bronze-receipt", "spark-batch", "writer", month=True, parse="bronze-receipt",
+        env=(("AIR02_RUNTIME_GUARD", "1"),),
+        command=_spark_command("spark-batch", "/opt/project/airflow_jobs/air02_batch.py", "bronze")),
+    Job("silver-bound", "spark-batch-silver", "writer", parse="silver-ok",
+        env=(("AIR02_RUNTIME_GUARD", "1"),),
+        command=_spark_command("spark-batch-silver", "/opt/project/airflow_jobs/air02_batch.py", "silver")),
     Job("silver-status", "spark-batch-silver", "reader", env=(("SILVER_STATUS_ONLY", "1"),),
         parse="silver-status"),
     # AIR-01 experiments only (CITIBIKE_ENABLE_TEST_JOBS=1).
@@ -322,15 +329,24 @@ def parse_result_line(text: str) -> dict:
     return value
 
 
-def expected_publication(silver_result: dict) -> dict:
+def expected_publication(silver_result: dict, expected_bronze_id=None) -> dict:
     """What the gate must find: the run id and Bronze snapshot of this DAG run's Silver job."""
-    if silver_result.get("job") != "silver" or silver_result.get("classification") != "SUCCEEDED" \
+    if silver_result.get("job") not in ("silver", "silver-bound") or silver_result.get("classification") != "SUCCEEDED" \
             or silver_result.get("launcher_exit") != 0:
         raise UsageError("the silver task did not report a successful Silver run")
     silver = silver_result.get("silver")
     if not isinstance(silver, dict) or not SILVER_RUN_ID_RE.match(str(silver.get("run_id", ""))) \
             or not re.match(r"\A-?[0-9]+\Z", str(silver.get("bronze_snapshot_id", ""))):
         raise UsageError("the silver task result has no valid run_id / bronze_snapshot_id")
+    if silver_result.get("job") == "silver-bound" and expected_bronze_id is None:
+        raise UsageError("silver-bound requires its expected Bronze receipt snapshot")
+    if expected_bronze_id is not None:
+        try:
+            contracts = _air02_support("air02_contracts")
+            if contracts.snapshot_id(silver["bronze_snapshot_id"]) != contracts.snapshot_id(expected_bronze_id):
+                raise UsageError("Silver did not consume the expected Bronze receipt snapshot")
+        except ValueError as exc:
+            raise UsageError(str(exc)) from exc
     return {"run_id": silver["run_id"], "bronze_snapshot_id": str(silver["bronze_snapshot_id"])}
 
 
@@ -975,7 +991,8 @@ def _stop_outcome(cfg: Config, docker: Docker, name: str, proc: subprocess.Popen
 
 def run_job(cfg: Config, ctx: TaskContext, job: Job, month: Optional[str], scenario: Optional[str],
             deadline_seconds: int, docker: Docker, flag: StopFlag,
-            fetch: Callable[[str], dict] = fetch_master) -> Outcome:
+            fetch: Callable[[str], dict] = fetch_master,
+            before_dispatch: Optional[Callable[[], Tuple[bool, List[str]]]] = None) -> Outcome:
     name = container_name(ctx)
     OUT.open_file(cfg.log_dir, name)
     lock = LaunchLock(cfg.lock_path)
@@ -1002,6 +1019,23 @@ def run_job(cfg: Config, ctx: TaskContext, job: Job, month: Optional[str], scena
             return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes)
         if flag.reason:
             return Outcome(EXIT_STOPPED, "CANCELLED_BEFORE_LAUNCH", notes=notes)
+        # RD1: retain the existing exclusion across opt-in read-only admission.
+        if before_dispatch is not None:
+            try:
+                ready, admission_notes = before_dispatch()
+                if type(ready) is not bool or not isinstance(admission_notes, list):
+                    raise ValueError("admission callback returned an invalid verdict")
+                notes.extend(str(note) for note in admission_notes)
+            except Exception as exc:
+                return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes + [f"resource admission unavailable: {exc}"])
+            if not ready:
+                return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes)
+            if flag.reason:
+                return Outcome(EXIT_STOPPED, "CANCELLED_BEFORE_LAUNCH", notes=notes)
+        guard = getattr(before_dispatch, "dispatch_guard", None)
+        if guard is not None:
+            return _launch(cfg, ctx, job, name, month, scenario, deadline_seconds, docker, flag,
+                           fetch, notes, lock, dispatch_guard=guard)
         return _launch(cfg, ctx, job, name, month, scenario, deadline_seconds, docker, flag, fetch, notes, lock)
     finally:
         lock.release()
@@ -1009,16 +1043,38 @@ def run_job(cfg: Config, ctx: TaskContext, job: Job, month: Optional[str], scena
 
 def _launch(cfg: Config, ctx: TaskContext, job: Job, name: str, month: Optional[str], scenario: Optional[str],
             deadline_seconds: int, docker: Docker, flag: StopFlag, fetch: Callable[[str], dict],
-            notes: List[str], lock: LaunchLock) -> Outcome:
+            notes: List[str], lock: LaunchLock,
+            dispatch_guard: Optional[Callable[[], bool]] = None) -> Outcome:
     argv = build_run_argv(cfg, job, ctx, name, month, scenario)
     log(f"job {job.name}: container {name}, deadline {deadline_seconds}s")
     log("argv: " + json.dumps(argv))
     lines: List[str] = []
+    if dispatch_guard is not None:
+        try:
+            if dispatch_guard() is not True:
+                raise ValueError("resource dispatch guard did not pass")
+        except Exception as exc:
+            return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes + [f"resource admission expired: {exc}"])
+        if flag.reason:
+            return Outcome(EXIT_STOPPED, "CANCELLED_BEFORE_LAUNCH", notes=notes)
     intent = StartIntent(cfg)
     try:
         intent.create(ctx, job)
     except OSError as exc:
         return Outcome(EXIT_BLOCKED, "BLOCKED", notes=notes + [f"cannot record launch intent: {exc}"])
+    if dispatch_guard is not None:
+        try:
+            if flag.reason or dispatch_guard() is not True:
+                raise ValueError("cancelled or resource admission expired during intent persistence")
+        except Exception as exc:
+            # This exact intent was created under our lock; no Compose child exists yet.
+            try:
+                intent.clear()
+            except OSError as cleanup:
+                notes.append(f"cannot clear unused launch intent: {cleanup}")
+            code = EXIT_STOPPED if flag.reason else EXIT_BLOCKED
+            kind = "CANCELLED_BEFORE_LAUNCH" if flag.reason else "BLOCKED"
+            return Outcome(code, kind, notes=notes + [f"not dispatched: {exc}"])
     end = time.monotonic() + deadline_seconds
     # Own session: Airflow's killpg on the task's process group reaches only this launcher,
     # which then stops the container itself; the Compose client is never signalled blindly.
@@ -1113,17 +1169,83 @@ def outcome_result(cfg: Config, job: Job, ctx: TaskContext, month: Optional[str]
         result["silver"] = parse_silver_ok(outcome.lines)
     elif job.parse == "silver-status":
         result["status"] = parse_status(outcome.lines)
+    elif job.parse == "bronze-receipt":
+        try:
+            result["bronze"] = _air02_support("air02_contracts").parse_bronze_receipt(
+                outcome.lines, container_name(ctx), month, dict(job.env)["AIR02_EXECUTION_ID"])
+        except (ValueError, KeyError):
+            result["bronze"] = None
     return result
+
+
+def _air02_support(name):
+    """Lazy fixed sibling modules; no AIR-02 dependency on the legacy path."""
+    if name not in ("air02_contracts", "air02_resources", "air02_trino", "air02_launch", "air02_docker", "air02_spark_reader"):
+        raise UsageError("unknown AIR-02 support module")
+    key = "_citibike_" + name
+    if key not in sys.modules:
+        spec = importlib.util.spec_from_file_location(key, os.path.join(os.path.dirname(__file__), name + ".py"))
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[key] = module
+        try:
+            spec.loader.exec_module(module)
+        except Exception:
+            sys.modules.pop(key, None)
+            raise
+    return sys.modules[key]
+
+
+def prepare_air02_job(job, expected_bronze_id, execution_id):
+    try:
+        return _air02_support("air02_launch").prepare_job(job, expected_bronze_id, execution_id, _air02_support)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
+
+
+def _resource_admission(cfg, ctx, env, month):
+    if env.get("AIR02_RESOURCE_REQUIRED", "0") == "0":
+        return None, {}
+    try:
+        return _air02_support("air02_launch").resource_admission(cfg, ctx, env, month, _air02_support)
+    except ValueError as exc:
+        raise UsageError(str(exc)) from exc
 
 
 # --- commands --------------------------------------------------------------------------
 
+def _air02_execution(docker):
+    # Existing Docker/fetch seams; accepted safety routines stay untouched.
+    observed = _air02_support("air02_docker").wrap(sys.modules[__name__], docker)
+    reader = _air02_support("air02_spark_reader").bounded_fetch
+    return observed, reader
+
+
 def cmd_run(args, env, docker: Docker, flag: StopFlag) -> int:
     cfg, ctx = load_config(env), load_context(env)
     job = resolve_job(cfg, args.job, args.month, args.scenario)
+    expected_id = getattr(args, "expected_bronze_snapshot_id", None)
+    if job.name in ("bronze-receipt", "silver-bound"):
+        job = prepare_air02_job(job, expected_id, env.get("AIR02_EXECUTION_ID"))
+        if job.name == "bronze-receipt":
+            try:
+                _air02_support("air02_contracts").validate_run_conf({"month": args.month}, ctx.dag_id, ctx.run_id)
+            except ValueError as exc:
+                raise UsageError(str(exc)) from exc
+    elif expected_id is not None:
+        raise UsageError("expected Bronze snapshot only belongs to silver-bound or gate")
+    admission, proof = _resource_admission(cfg, ctx, env, args.month)
     started = _now()
-    outcome = run_job(cfg, ctx, job, args.month, args.scenario, args.deadline_seconds, docker, flag)
+    if admission is None:
+        outcome = run_job(cfg, ctx, job, args.month, args.scenario, args.deadline_seconds, docker, flag)
+    else:
+        observed, reader = _air02_execution(docker)
+        outcome = run_job(cfg, ctx, job, args.month, args.scenario, args.deadline_seconds, observed, flag,
+                          fetch=reader, before_dispatch=admission)
     result = outcome_result(cfg, job, ctx, args.month, outcome, started)
+    if proof:
+        result["air02_admission"] = proof
+    if job.parse == "bronze-receipt" and outcome.launcher_exit == EXIT_OK and result["bronze"] is None:
+        result.update(launcher_exit=EXIT_CONTRACT, classification="CONTRACT_VIOLATION")
     if job.parse == "silver-ok" and outcome.launcher_exit == EXIT_OK and result["silver"] is None:
         log("Silver exited 0 without a valid `OK: {...}` line (run_id, bronze_snapshot_id)")
         result.update(launcher_exit=EXIT_CONTRACT, classification="CONTRACT_VIOLATION")
@@ -1133,12 +1255,21 @@ def cmd_run(args, env, docker: Docker, flag: StopFlag) -> int:
 
 def cmd_gate(args, env, docker: Docker, flag: StopFlag) -> int:
     cfg, ctx = load_config(env), load_context(env)
-    expected = expected_publication(parse_result_line(env.get("CITIBIKE_SILVER_RESULT", "")))
+    expected = expected_publication(parse_result_line(env.get("CITIBIKE_SILVER_RESULT", "")),
+                                    getattr(args, "expected_bronze_snapshot_id", None))
     log(f"expecting Silver run {expected['run_id']} on Bronze snapshot {expected['bronze_snapshot_id']}")
     job = JOBS["silver-status"]
     started = _now()
-    outcome = run_job(cfg, ctx, job, None, None, args.deadline_seconds, docker, flag)
+    admission, proof = _resource_admission(cfg, ctx, env, None)
+    if admission is None:
+        outcome = run_job(cfg, ctx, job, None, None, args.deadline_seconds, docker, flag)
+    else:
+        observed, reader = _air02_execution(docker)
+        outcome = run_job(cfg, ctx, job, None, None, args.deadline_seconds, observed, flag,
+                          fetch=reader, before_dispatch=admission)
     result = outcome_result(cfg, job, ctx, None, outcome, started)
+    if proof:
+        result["air02_admission"] = proof
     result.update(job="gate", expected=expected)
     if outcome.classification not in ("SUCCEEDED", "FAILED"):  # the status command did not complete
         result["verdict"] = "NOT_EVALUATED"
@@ -1191,7 +1322,7 @@ def parse_ps(text: str) -> List[dict]:
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
-def cmd_check_infra(args, env, docker: Docker, flag: StopFlag) -> int:
+def cmd_check_infra(args, env, docker: Docker, flag: StopFlag, *, fetch=None) -> int:
     """Read-only: never starts, recreates or builds anything."""
     cfg = load_config(env)
     ctx = None
@@ -1207,10 +1338,15 @@ def cmd_check_infra(args, env, docker: Docker, flag: StopFlag) -> int:
     except (DockerError, ValueError) as exc:
         problems = [f"docker compose ps failed: {exc}"]
     try:
-        problems += check_spark_capacity(fetch_master(cfg.spark_master_url))
+        problems += check_spark_capacity((fetch or fetch_master)(cfg.spark_master_url))
     except Exception as exc:
         problems.append(f"Spark master unreachable: {exc}")
-    ok, notes = preflight(cfg, ctx, docker) if not problems else (True, [])
+    if problems:
+        ok, notes = True, []
+    elif fetch is None:
+        ok, notes = preflight(cfg, ctx, docker)
+    else:
+        ok, notes = preflight(cfg, ctx, docker, fetch)
     for note in notes:
         log(note)
     status = EXIT_OK if not problems and ok else (EXIT_BLOCKED if not problems else EXIT_INFRA)
@@ -1257,10 +1393,12 @@ def parse_args(argv: Optional[Sequence[str]]) -> argparse.Namespace:
     run = sub.add_parser("run")
     run.add_argument("job")
     run.add_argument("--month")
+    run.add_argument("--expected-bronze-snapshot-id")
     run.add_argument("--scenario")
     run.add_argument("--deadline-seconds", type=int, required=True)
     gate = sub.add_parser("gate")
     gate.add_argument("--deadline-seconds", type=int, required=True)
+    gate.add_argument("--expected-bronze-snapshot-id")
     sub.add_parser("check-infra")
     rec = sub.add_parser("reconcile")
     rec.add_argument("--remove-exited", action="store_true")

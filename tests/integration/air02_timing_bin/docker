@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""Owned test-only start-witness delay; all other calls exec the real CLI."""
+import hashlib,json,os,sys,time
+from pathlib import Path
+args=sys.argv[1:]
+dag=os.environ.get("AIRFLOW_CTX_DAG_ID","")
+run=os.environ.get("AIRFLOW_CTX_DAG_RUN_ID","")
+if (dag in ("air02_timing_scheduler_term_recreate","air02_timing_scheduler_kill_recreate")
+        and run.startswith("manual__air02_timing_") and args[:1]==["inspect"]
+        and any(x.startswith("citibike-air-download_trip_history-") for x in args)):
+    root=Path("/opt/airflow/logs/citibike-launcher")
+    token=hashlib.sha256(run.encode()).hexdigest()
+    job=next(x for x in args if x.startswith("citibike-air-download_trip_history-"))
+    cancelled=False
+    try:
+        with (root/(job+".log")).open("rb") as stream:
+            stream.seek(0,2); size=stream.tell(); stream.seek(max(0,size-8192))
+            cancelled=b"received signal" in stream.read(8192)
+    except OSError:
+        pass
+    # Delay start witnessing only. Never suppress the accepted launcher's
+    # post-SIGTERM stop-confirmation observations on the graceful path.
+    if not cancelled and not (root/("timing-release-"+token+".json")).exists():
+        root.mkdir(parents=True,exist_ok=True)
+        (root/("timing-witness-delay-"+token+".json")).write_text(
+            json.dumps({"pid":os.getpid(),"pgid":os.getpgid(0),"run_id":run,"observed_ns":time.time_ns()}))
+        time.sleep(30)
+os.execv("/usr/local/bin/docker",["docker"]+args)
