@@ -9,6 +9,10 @@ on:
         description: "Also run tests/integration/test_spark_recovery.py (~30 min)"
         type: boolean
         default: false
+      ha_recovery:
+        description: "Also run tests/integration/test_ha_recovery.py (separate job)"
+        type: boolean
+        default: false
   schedule:
     - cron: "0 19 * * *"   # 02:00 Asia/Ho_Chi_Minh
 
@@ -77,5 +81,38 @@ jobs:
         if: always()
         with:
           name: integration-diagnostics
+          path: diagnostics/
+          if-no-files-found: warn
+
+  # Manual only; its own runner, so it neither shares data nor memory with the job above.
+  ha-recovery:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.ha_recovery }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a  # v2.4.0
+        with:
+          version: v5.6.1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r infra/python/requirements.txt
+      - name: Data loss and duplicates (INF-04)
+        env:
+          HA_KEEP: "1"   # for the diagnostics below; the runner is thrown away
+        run: python -m unittest tests.integration.test_ha_recovery -v
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          mkdir -p diagnostics
+          docker ps -a > diagnostics/ps.txt || true
+          for c in $(docker ps -aq); do
+            docker logs --timestamps "$c" > "diagnostics/$(docker inspect -f '{{.Name}}' "$c" | tr -d /).log" 2>&1 || true
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ha-recovery-diagnostics
           path: diagnostics/
           if-no-files-found: warn
