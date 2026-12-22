@@ -13,9 +13,12 @@ Gate R: all eight tasks succeeded on the first try in each run. Bronze and Silve
 ## Known limits
 
 - **One host, one pipeline.** Exclusion relies on one scheduler and one persistent launcher log/lock directory. A writer outside the launcher is not excluded.
+- **Isolated test projects only, for now.** The resource collector (`air02_resource_check.py`) refuses any Compose project whose name does not end in `-itest`. On the default `citibike` project no valid report can be produced, so the DAG stops at `check_infrastructure`. Enabling it there needs a reviewed code change as well as Owner approval.
+- **Overlay required.** With `docker-compose.yml` alone, Airflow shows `ModuleNotFoundError: No module named 'air02_contracts'` for this DAG. No job starts and no data is touched. Start Airflow with the overlays shown in [Starting Airflow](#starting-airflow).
 - **Operator-assisted.** Someone, or a harness, must refresh the resource report during the run. There is no unattended operation and no SLA.
 - **Disk budget.** See [Resource admission](#resource-admission). Redo it before loading more months than the measured two.
 - **Conflicts on real data.** The two real months contain no conflicting `ride_id`. Conflict handling is tested on fixtures only, and Silver collects all conflict records in a 1 GiB driver.
+- **Unit tests only.** Refusing Bronze data that already holds months outside `2026-01` to `2026-10`, and refusing a snapshot that is missing from Iceberg metadata, have not been shown on a live stack.
 - **Accepted exceptions (not coverage).** Inside a DagRun, the gate task was not shown refusing PARTIAL, EMPTY or UNMARKED, and no whole run published an empty COMPLETE. An expired report was exercised before Silver, not before Bronze. Docker, MinIO and Spark storage were never physically filled. The recovery drill was not repeated in Gate R; it relies on earlier fixture evidence.
 
 ## Entry points and execution scope
@@ -29,6 +32,17 @@ python3 /opt/airflow/launcher/air02_tasks.py backfill-plan --months 2026-03,2026
 ```
 
 Validate the entire list first, then trigger one month at a time with distinct run IDs. Wait for terminal success and verify current lineage before the next trigger. Do not clear successful historical tasks merely to implement backfill. The harness must use fresh owned project/output identities and explicit fixture versus full-archive provenance.
+
+## Starting Airflow
+
+Set `CITIBIKE_HOST_REPO`, `DOCKER_GID` and `AIR02_RESOURCE_HOST_DIR` (an existing absolute directory) first, then:
+
+```bash
+docker compose -f docker-compose.yml -f infra/airflow/compose.launcher.yml -f infra/airflow/compose.batch.yml --profile airflow up -d --build
+docker compose exec -T airflow-scheduler airflow pools set citibike_batch 1 "AIR-02 single writer"
+```
+
+This loads the DAG paused. On the default project it cannot run jobs yet; see [Known limits](#known-limits). The isolated test stacks add the overlays listed at the top of `tests/integration/air02.compose.yml`.
 
 ## Interfaces and lineage
 
@@ -52,9 +66,9 @@ Reports expire after 300 seconds (future tolerance 5 seconds). Refresh separatel
 
 Largest drop in Docker disk free space per stage in Gate R (decimal GB, sampled every few seconds, so true peaks may be higher):
 
-| Stage | January + February loaded |
+| Stage | Largest drop in the three runs |
 |---|---|
-| Download | 1.4 |
+| Download (one month, January) | 1.4 |
 | Bronze | 2.1 |
 | Silver | 4.2 |
 | Publication gate | 0.7 |
@@ -76,7 +90,7 @@ Writers and gate have zero Airflow retries. Infrastructure has 3 retries/30 seco
 - 65: launch blocked. Inspect current guard diagnostics, resource freshness, lock and pending intent. No automatic writer retry; resolve the cause and rerun deliberately.
 - 67: cancellation/timeout with latest owned container and Spark stop evidence, or cancellation before dispatch. The task still fails. Recheck current publication and downstream lineage before rerun.
 - 68: stop/start state remains unconfirmed. Block replacement writers. Inspect exact owned container identity and Spark applications; do not treat daemon errors, two absent observations, or an exited Compose client as quiescence.
-- Bronze failed without a receipt: the commit may still have happened. Confirm the stack is idle, refresh the resource report and start a new run for the same month. Bronze overwrites the whole month, so the rerun does not add duplicates. This path has component tests but has not been drilled through Airflow.
+- Bronze failed without a receipt: the commit may still have happened. Run `citibike_job.py reconcile` first. If it reports a running job, a leftover container or a pending start intent, follow [AIR-01 recovery](air01-job-launch.md) before anything else: a new run is refused until that is resolved, and only a retry of the same task can resolve a witnessed intent. Once `reconcile` exits 0, refresh the resource report and start a new run for the same month. Bronze overwrites the whole month, so the rerun does not add duplicates. A component test shows that a lost acknowledgement prints no receipt; the rerun itself has not been drilled through Airflow.
 
 The persistent start-intent file is created and fsynced before Compose dispatch beneath the launcher log/lock directory, and survives launcher/scheduler recreation. An exact owned witnessed start resolves it. Terminal exited/dead states require a valid nonzero Docker StartedAt timestamp; missing/whitespace/malformed/impossible dates provide no start evidence. A created/absent/unknown container cannot silently discard pending intent. Preserve ambiguous intent and apply the accepted AIR-01 operator recovery procedure; never delete it solely to unblock a retry.
 
@@ -94,7 +108,7 @@ More than two total project one-offs causes refusal before bulk inspect/reap, wi
 
 With G=30, D=60, O=10, S=90 and conditional H=12, the conservative worksheet permits 1592 seconds outside J for download/Bronze/gate and 1713 for Silver, before U. The superseded 1500-second margins did not fit. Current candidate margins of 2100 seconds leave 508/387 seconds respectively for measured residual work. Infrastructure now uses both observation seams: its successful path is conditionally 315 seconds with no project one-offs or 325 with a nonempty accepted set, plus U, inside its 600-second candidate timeout. Infrastructure uses ctx=None, retains stopped foreign leftovers, blocks on active/starting one-offs or pending intent, and performs no writer reap/dispatch. The remaining 285/275 seconds for U is not a measured guarantee.
 
-A conservative cleanup analysis includes two initial stops, two inspections, process waits/escalations and Spark polling overshoot, followed by pump join, final inspection, optional extra stop/reconfirmation and failed-removal rechecks. F1 allowance G+3D+S+10=310 seconds is an eligibility check, not the entire cleanup budget. The owned overlay supplies core killed-task cleanup=1800 seconds and scheduler container grace=1900; their adequacy remains provisional until actual kill paths are measured. Two possible 1800-second reap waits cannot both be promised inside 1900. Execution timeout, framework cleanup and container grace are separate mechanisms; scheduler SIGKILL has no graceful allowance. No host-loss cleanup guarantee follows. Shared deployment and the full acceptance scheduler matrix remain gated; the approved targeted owned timing controls supply evidence for this checkpoint.
+A conservative cleanup analysis includes two initial stops, two inspections, process waits/escalations and Spark polling overshoot, followed by pump join, final inspection, optional extra stop/reconfirmation and failed-removal rechecks. F1 allowance G+3D+S+10=310 seconds is an eligibility check, not the entire cleanup budget. The owned overlay supplies core killed-task cleanup=1800 seconds and scheduler container grace=1900; the Gate A timing controls exercised them, but they are not proven bounds. Two possible 1800-second reap waits cannot both be promised inside 1900. Execution timeout, framework cleanup and container grace are separate mechanisms; scheduler SIGKILL has no graceful allowance. No host-loss cleanup guarantee follows. Shared deployment remains gated.
 
 The rest of the timing controls ran for Gate A and were accepted with it; the evidence is outside the repository. The candidate timeouts above are still not proven worst-case bounds. Historical motivation remains valid: the legacy socket-timeout10 fetch took 12.82 seconds in an owned slow-response probe and continued after SIGTERM set its flag. That demonstrated a missing whole-request bound, not writer overlap or corruption; the unchanged legacy default is distinct from the AIR-02 reader.
 
@@ -133,4 +147,4 @@ docker exec <verified-owned-scheduler-id> python3 -B \
 
 The command verifies the read-only scope, current source/config, all owned DAGs paused, no other active run, actual physical/process quiescence, and exactly eight unmapped expected TIs. It marks only `None` rows with no PID/job/start/queue history as failed, then marks that canceled DagRun failed. Active, unknown or previously started nonterminal rows are refused. Already terminal task outcomes are preserved. It never clears a task, deletes an intent or issues a Docker lifecycle command. It then rereads actual state and requires full physical/process plus terminal-metadata postconditions. Keep the original failed run/evidence; this step does not relabel a failed pipeline PASS. If any observation is unknown, remain paused and stop.
 
-After the explicit manual step, repeat cleanup/full owned-state verification before any new run or unpause. Actual queued/all-None and mixed scheduled/never-started controls exercise the same command and ensure no Batch task or container is started. The broader Gate B recovery matrix and real archive acceptance remain separate.
+After the explicit manual step, repeat cleanup/full owned-state verification before any new run or unpause. Actual queued/all-None and mixed scheduled/never-started controls exercise the same command and ensure no Batch task or container is started.
