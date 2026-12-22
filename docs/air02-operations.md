@@ -1,6 +1,22 @@
-# AIR-02 Batch orchestration: development candidate
+# AIR-02 Batch orchestration
 
-Status: implementation under verification. This document does not authorize shared deployment or establish acceptance. AIR-01 source/evidence and Owner-closed D11/D12 remain unchanged. The reviewed AIR-02 specification/plan, Owner approval of RD1 and subsequent CONDITIONAL GO for minimal AIR-02 timing remediation govern this candidate. Gate A remains open.
+Status on 2026-12-22: the Owner has accepted Gate A, Gate B and Gate R. Gates B and R were accepted with exceptions, listed under [Known limits](#known-limits). Gate C, the final evidence review, is open. This document does not authorize merging or enabling the DAG on the shared stack. AIR-01 source/evidence and Owner-closed D11/D12 remain unchanged.
+
+| Gate | What ran | Runtime source |
+|---|---|---|
+| A | Lifecycle, admission, timing and cancellation controls on fixtures; full AIR-01 regression | Same runtime files as `c4714b8` |
+| B | March/October fixture through the scheduler: success, replay, stage failures, clear/retry, Trino outage, lock/intent/storage faults | Content of `c4714b8`, before it was committed |
+| R | Full official 2026-01, 2026-02, then 2026-01 again | `c4714b8` |
+
+Gate R: all eight tasks succeeded on the first try in each run. Bronze and Silver held 1,816,391 rows after the first run and 3,035,835 after the second and third. A two-way comparison of the tables before and after the January rerun found no differences outside the processing timestamps, and February kept its 1,219,444 rows. The comparison tool was fixed during the gate (`7d936a8`): it now reads pinned snapshots with `VERSION AS OF`, because the REST catalog rejects the reader option it used before.
+
+## Known limits
+
+- **One host, one pipeline.** Exclusion relies on one scheduler and one persistent launcher log/lock directory. A writer outside the launcher is not excluded.
+- **Operator-assisted.** Someone, or a harness, must refresh the resource report during the run. There is no unattended operation and no SLA.
+- **Disk budget.** See [Resource admission](#resource-admission). Redo it before loading more months than the measured two.
+- **Conflicts on real data.** The two real months contain no conflicting `ride_id`. Conflict handling is tested on fixtures only, and Silver collects all conflict records in a 1 GiB driver.
+- **Accepted exceptions (not coverage).** Inside a DagRun, the gate task was not shown refusing PARTIAL, EMPTY or UNMARKED, and no whole run published an empty COMPLETE. An expired report was exercised before Silver, not before Bronze. Docker, MinIO and Spark storage were never physically filled. The recovery drill was not repeated in Gate R; it relies on earlier fixture evidence.
 
 ## Entry points and execution scope
 
@@ -32,7 +48,20 @@ Use `infra/airflow/compose.batch.yml` after the base and launcher overlays. Set 
 
 Native Linux requires observable local Docker backing and actual quota proof. Docker Desktop additionally requires `air02_desktop_storage.ps1 -OutputPath <absolute-owned-proof.json>` on Windows. This reads current Desktop settings, configured data VHDX and physical drive available space. The Linux collector accepts that fresh proof with `--desktop-proof`. VM virtual free space alone is insufficient. Existing owned scheduler `/tmp`, MinIO data, Spark `/tmp` and launcher-log mounts supply read-only capacity and permission observations. The driver uses a verified same-image/root-user worker witness for default `/tmp`; custom/external data or temp bindings are unsupported and fail NOT_READY. Image-default users are independently read from the immutable image when Compose does not override them. Metadata attestations are mode 0644 so a different scheduler UID can read the read-only bind; they contain no credentials.
 
-Reports expire after 300 seconds (future tolerance 5 seconds). Refresh separately before every writer and gate. There is no daemon, lease, or automatic bypass. A requested-month budget cannot stand in for the full Bronze month union. RD1 runs admission after accepted intent resolution/preflight/reap, under the same flock before new intent/dispatch. Cached cheap checks run before intent creation and after its fsync; monotonic expiry prevents a backward wall-clock adjustment extending validity. A report is a measurement, not a storage reservation.
+Reports expire after 300 seconds (future tolerance 5 seconds). Refresh separately before every writer and gate. There is no daemon, lease, or automatic bypass. A requested-month budget cannot stand in for the full Bronze month union.
+
+Largest drop in Docker disk free space per stage in Gate R (decimal GB, sampled every few seconds, so true peaks may be higher):
+
+| Stage | January + February loaded |
+|---|---|
+| Download | 1.4 |
+| Bronze | 2.1 |
+| Silver | 4.2 |
+| Publication gate | 0.7 |
+
+The estimate made before the run was 3.04 GB for Silver, which was too low, and the declared 4.29 GB left about 3% of margin. Do not reuse that budget for a larger dataset: Silver rereads every loaded month, so its demand grows with the total, not with the month being added. Old Iceberg snapshots and copied Spark jars (about 0.4 GB per application) also stay on disk. On Docker Desktop the virtual disk grows on the physical drive and does not shrink by itself; the drive lost 2.6 GB during Gate R.
+
+RD1 runs admission after accepted intent resolution/preflight/reap, under the same flock before new intent/dispatch. Cached cheap checks run before intent creation and after its fsync; monotonic expiry prevents a backward wall-clock adjustment extending validity. A report is a measurement, not a storage reservation.
 
 Docker socket access uses the actual observed socket group (`stat -c %g /var/run/docker.sock`) via existing `DOCKER_GID`/group_add. Keep the scheduler user unchanged. Propagate all trusted Compose interpolation into the scheduler so nested launcher configuration matches host attestation.
 
@@ -47,6 +76,7 @@ Writers and gate have zero Airflow retries. Infrastructure has 3 retries/30 seco
 - 65: launch blocked. Inspect current guard diagnostics, resource freshness, lock and pending intent. No automatic writer retry; resolve the cause and rerun deliberately.
 - 67: cancellation/timeout with latest owned container and Spark stop evidence, or cancellation before dispatch. The task still fails. Recheck current publication and downstream lineage before rerun.
 - 68: stop/start state remains unconfirmed. Block replacement writers. Inspect exact owned container identity and Spark applications; do not treat daemon errors, two absent observations, or an exited Compose client as quiescence.
+- Bronze failed without a receipt: the commit may still have happened. Confirm the stack is idle, refresh the resource report and start a new run for the same month. Bronze overwrites the whole month, so the rerun does not add duplicates. This path has component tests but has not been drilled through Airflow.
 
 The persistent start-intent file is created and fsynced before Compose dispatch beneath the launcher log/lock directory, and survives launcher/scheduler recreation. An exact owned witnessed start resolves it. Terminal exited/dead states require a valid nonzero Docker StartedAt timestamp; missing/whitespace/malformed/impossible dates provide no start evidence. A created/absent/unknown container cannot silently discard pending intent. Preserve ambiguous intent and apply the accepted AIR-01 operator recovery procedure; never delete it solely to unblock a retry.
 
@@ -66,16 +96,15 @@ With G=30, D=60, O=10, S=90 and conditional H=12, the conservative worksheet per
 
 A conservative cleanup analysis includes two initial stops, two inspections, process waits/escalations and Spark polling overshoot, followed by pump join, final inspection, optional extra stop/reconfirmation and failed-removal rechecks. F1 allowance G+3D+S+10=310 seconds is an eligibility check, not the entire cleanup budget. The owned overlay supplies core killed-task cleanup=1800 seconds and scheduler container grace=1900; their adequacy remains provisional until actual kill paths are measured. Two possible 1800-second reap waits cannot both be promised inside 1900. Execution timeout, framework cleanup and container grace are separate mechanisms; scheduler SIGKILL has no graceful allowance. No host-loss cleanup guarantee follows. Shared deployment and the full acceptance scheduler matrix remain gated; the approved targeted owned timing controls supply evidence for this checkpoint.
 
-The verification snapshot records **443 pure unit tests and 31 Airflow tests passing**. Only the earlier actual owned **inner-deadline** timing control is recorded here as PASS, for its recorded source identity. No other cancellation/recovery case, full timing matrix or later source identity is claimed PASS. Historical motivation remains valid: the legacy socket-timeout10 fetch took 12.82 seconds in an owned slow-response probe and continued after SIGTERM set its flag. That demonstrated a missing whole-request bound, not writer overlap or corruption; the unchanged legacy default is distinct from the AIR-02 reader.
+The rest of the timing controls ran for Gate A and were accepted with it; the evidence is outside the repository. The candidate timeouts above are still not proven worst-case bounds. Historical motivation remains valid: the legacy socket-timeout10 fetch took 12.82 seconds in an owned slow-response probe and continued after SIGTERM set its flag. That demonstrated a missing whole-request bound, not writer overlap or corruption; the unchanged legacy default is distinct from the AIR-02 reader.
 
-External evidence is at `D:\Citibike\air02-implementation-20261220` (`/mnt/d/Citibike/air02-implementation-20261220` in WSL). Conditional authority is recorded by `timing-extension-approval-state.json` and `timing-matrix-60711f3f/owner-timing-approval.txt`; these record the conversation and do not self-approve acceptance. The snapshot is in `timing-frozen-pure-a04f91.{json,txt}`, `timing-frozen-airflow-f205f5.{json,txt}` and `timing-case-inner-deadline-5ff2a465/summary.json`. Later outputs require separate source/image/config binding and review.
+External evidence is at `D:\Citibike\air02-implementation-20261220` (`/mnt/d/Citibike/air02-implementation-20261220` in WSL). Conditional authority is recorded by `timing-extension-approval-state.json` and `timing-matrix-60711f3f/owner-timing-approval.txt`; these record the conversation and do not self-approve acceptance. Gate B evidence is in `D:\Citibike\air02-gateb-20261221` and Gate R evidence in `D:\Citibike\air02-gater-20261222`. These folders are local to the operator's machine.
 
 Gate A requires actual pinned-engine compatibility, applicable targeted lifecycle/admission/receipt controls, capacity, grounded timing, no false idle, no introduced overlapping writers, and **full unchanged AIR-01 regression PASS before claiming Gate A**. Run AIR-01 serially with other job/fault probes because G5 observes labeled creates globally. Gate B requires the complete actual-scheduler fixture/failure/clear/recovery matrix; AIR-01 evidence must also remain applicable to the final candidate. The broader timing worksheet proposes additional coverage; it does not independently expand Owner authorization or make every proposed row a new mandatory gate. Missing evidence for an applicable approved requirement remains non-PASS.
 
 Gate R requires two full real NYC months M1<M2 in scope and M1 replay, exact distributed before/after business-multiset comparison and current COMPLETE lineage. The comparison helper drops only the three documented processing timestamps, binds AFTER to current heads/COMPLETE, and verifies actual Iceberg ancestry. A fixture or header/partial archive is not real-data acceptance. Gate C requires all applicable unit/Batch/Streaming suites, lint/syntax/Compose checks, independent review and evidence tied to exact final bytes. FAIL/BLOCKED/INCONCLUSIVE/skips are non-PASS.
 
 No dbt Gold, maintenance, reconciliation, business-transform rewrite or architectural expansion is included. No shared-stack DAG activation, commit, push or merge is authorized by this documentation.
-
 
 ## Gate A evidence verification and cancellation metadata
 
@@ -87,7 +116,7 @@ bash tests/integration/air02_batch_e2e.sh --gate feasibility \
   --evidence-index <absolute-evidence-index.json>
 ```
 
-The trusted index identifies the exact final source manifest, immutable runtime images and raw evidence files by SHA256. The verifier checks the actual eight-task lineage/event/publication chain, archived resource admissions, D7 refusal, real admission-expiry and declared-demand controls, both metadata cleanup controls, supported timing/Owner-A paths, unchanged AIR-01/N1 regression, and final-candidate tests/quality. Missing/corrupt/mismatched/incomplete evidence stays nonzero. JSON duplicate keys, nonfinite values and escaping artifact paths are rejected. The shell writes per-case results and an aggregate summary. The `fixtures`, `recovery` and `regression` selectors take a separate Gate B `--evidence-index` and recompute their verdicts from pinned raw evidence with `air02_matrix_evidence.py`; without an index, or with any missing case, they stay BLOCKED. `real` (Gate R) is always BLOCKED. A technical PASS does not set `approved_for_scheduler_matrix` and does not authorize deployment or Gate B.
+The trusted index identifies the exact final source manifest, immutable runtime images and raw evidence files by SHA256. The verifier checks the actual eight-task lineage/event/publication chain, archived resource admissions, D7 refusal, real admission-expiry and declared-demand controls, both metadata cleanup controls, supported timing/Owner-A paths, unchanged AIR-01/N1 regression, and final-candidate tests/quality. Missing/corrupt/mismatched/incomplete evidence stays nonzero. JSON duplicate keys, nonfinite values and escaping artifact paths are rejected. The shell writes per-case results and an aggregate summary. The `fixtures`, `recovery` and `regression` selectors take a separate Gate B `--evidence-index` and recompute their verdicts from pinned raw evidence with `air02_matrix_evidence.py`; without an index, or with any missing case, they stay BLOCKED. `real` is always BLOCKED: Gate R was run by a separate driver kept with its evidence, using `air02_real_check.py` for the comparison. A technical PASS does not set `approved_for_scheduler_matrix` and does not authorize deployment or Gate B.
 
 The entry point obtains current deployment identity and a separate actual paused/quiescent observation before verification. The latter must remain within120seconds when checked; this is only a test-readiness observation window. The accepted300second resource-report admission contract and all launcher/Airflow timing semantics are unchanged. Historical admissions are evaluated at their recorded check time against the archived raw report, not against the later review clock.
 

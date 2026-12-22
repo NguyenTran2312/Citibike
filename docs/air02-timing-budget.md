@@ -1,15 +1,15 @@
 # AIR-02 timing budget and verification status
 
-Status: **IMPLEMENTED CANDIDATE UNDER VERIFICATION — Gate A remains OPEN.**
-Owner CONDITIONALLY APPROVED the minimal AIR-02-only timing remediation and owned
-cancellation/recovery/regression tests. Documentation and conditional arithmetic
-establish neither acceptance, a complete-work/cancellation guarantee nor an SLA.
+Status on 2026-12-22: **the Owner accepted Gate A with the timing evidence collected
+for it.** The arithmetic below was written before those runs and is kept as the
+worksheet behind the chosen timeouts. It is not a complete-work or cancellation
+guarantee, and there is no SLA. For the current gate status and known limits see
+[AIR-02 operations](air02-operations.md).
 
-The recorded verification snapshot has 443 pure unit tests and 31 Airflow tests
-passing. Only the earlier actual owned **inner-deadline** timing case is recorded
-here as PASS; no other cancellation/recovery case or full matrix is claimed PASS.
-That result covers its recorded source identity, not every later candidate.
-The full unchanged AIR-01 regression must pass before Gate A can be claimed.
+Measured in Gate R, on the full official January and February 2026 archives (task
+seconds): download 275 to 731 when fetching and 13 when the archive was unchanged,
+Bronze 104 to 171, Silver 328 to 462, publication gate 32 to 46. These are normal
+runs on one machine; they do not measure the cancellation paths.
 
 The inspected source has G=30 seconds, lifecycle Docker timeout D=60 seconds,
 Spark confirmation S=90 seconds, and lock wait L=120 seconds. The DAG has
@@ -387,6 +387,5 @@ timeout, elapsed time/overshoot, exit/exception, owned IDs, signal and state.
 Report per-case expected/actual outcomes, test counts, unexpected skips, complete
 lifecycle spans, resource peaks and unsupported/unmeasurable cases. Unsupported
 filesystem/DB/OS behavior or missing events is BLOCKED/INCONCLUSIVE, never PASS.
-Gate A remains open until the applicable approved evidence is established on the
-final candidate, including the full unchanged AIR-01 regression. The snapshot
-above is limited evidence, not complete timing acceptance or activation authority.
+Acceptance of Gate A does not turn the candidate timeouts into proven bounds, and it
+does not authorize enabling the DAG on the shared stack.
