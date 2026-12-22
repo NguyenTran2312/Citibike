@@ -140,6 +140,7 @@ class Polls:
     def _read_kafka(self):
         reader = Consumer({
             "bootstrap.servers": KAFKA,
+            "broker.address.family": "v4",   # localhost may be ::1; Compose publishes on 127.0.0.1
             "group.id": f"itest-shutdown-{time.time_ns()}",
             "enable.auto.commit": False,
             "enable.partition.eof": True,

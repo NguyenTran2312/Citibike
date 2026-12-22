@@ -44,7 +44,7 @@ for name, value in {"KAFKA_PORT": "59092", "MINIO_API_PORT": "59000", "MINIO_CON
 os.environ["KAFKA_BOOTSTRAP_SERVERS"] = f"127.0.0.1:{os.environ['KAFKA_PORT']}"
 
 # These read the settings above when they are imported.
-from confluent_kafka import Consumer, TopicPartition  # noqa: E402
+from confluent_kafka import Consumer, KafkaError, KafkaException, TopicPartition  # noqa: E402
 from tests.integration.ha_oracle import differences  # noqa: E402
 from tests.integration.test_poller_shutdown import FEEDS, TOPICS, Polls, compose, exit_code  # noqa: E402
 
@@ -65,10 +65,21 @@ def psql(sql):
                    'psql -U "$POSTGRES_USER" -d citibike -v ON_ERROR_STOP=1 -XAtc "$1"', "sh", sql).stdout
 
 
-def kafka_messages(topic):
+def kafka_messages(topic, attempts=5):
     """Every message of the topic's log: (partition, offset, timestamp ms, value)."""
+    for left in reversed(range(attempts)):
+        try:
+            return read_log(topic)
+        except KafkaException as error:   # the client's connection, not the data: read again
+            if not left or error.args[0].code() not in (KafkaError._TRANSPORT, KafkaError._DESTROY_BROKER):
+                raise
+            time.sleep(1)
+
+
+def read_log(topic):
+    # v4: the broker advertises localhost, which may be ::1, and Compose publishes on 127.0.0.1.
     reader = Consumer({"bootstrap.servers": os.environ["KAFKA_BOOTSTRAP_SERVERS"],
-                       "group.id": "ha-oracle", "enable.auto.commit": False})
+                       "broker.address.family": "v4", "group.id": "ha-oracle", "enable.auto.commit": False})
     messages = []
     try:
         for partition in reader.list_topics(topic, timeout=30).topics[topic].partitions:
