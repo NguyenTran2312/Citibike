@@ -84,7 +84,9 @@ docker compose --profile tools run --rm dbt debug --profiles-dir /app/profiles
 docker compose --profile tools run --rm dbt build --profiles-dir /app/profiles
 ```
 
-Lần đầu chạy, image Python (`citibike/python:local`) được build từ [python/requirements.txt](python/requirements.txt); Spark tải jar Iceberg/Kafka/S3A từ Maven ở lần `spark-submit` đầu và cache vào volume `spark-ivy`.
+Lần đầu chạy, image Python (`citibike/python:local`) được build từ [python/requirements.txt](python/requirements.txt); jar Iceberg/Kafka/S3A của Spark được tải từ Maven Central và kiểm SHA-256 ngay lúc build image ([spark/Dockerfile](spark/Dockerfile), thêm khoảng 450 MB), nằm ở `/root/.m2/repository`. `spark-submit` vẫn chạy Ivy như trước (`spark.jars.packages`, cache trong volume `spark-ivy`) nhưng lấy jar từ đó, nên job khởi động được khi không có Internet, kể cả khi `spark-ivy` trống. Trường hợp chậm duy nhất: `spark-ivy` trống và DNS bị treo (không trả lời) thì Ivy vẫn thử tìm 13 POM cha trên mạng, mất vài phút rồi chạy tiếp.
+
+Image build trước thay đổi này vẫn chạy như cũ (tải từ Maven); build lại bằng `docker compose build spark-master` để có jar sẵn. Khi đổi version trong `spark.jars.packages`, phải cập nhật [spark/connectors.sha256](spark/connectors.sha256) (mỗi dòng: SHA-256 và đường dẫn trên Maven Central của một jar hoặc POM): chạy một `spark-submit` có mạng với `spark-ivy` trống, danh sách cần có là các file `*.jar` và `ivy-*.xml.original` (POM) trong `/root/.ivy2/cache`. Nếu quên, Ivy tải phần thiếu từ mạng như trước. `air02_runtime.py` và `air02_resources.py` cũng khóa SHA-256 của `spark-defaults.conf`.
 
 Truy vấn nhanh để kiểm tra kết quả:
 
