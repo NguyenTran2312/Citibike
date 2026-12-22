@@ -182,6 +182,29 @@ thái nào khác.
 Thời gian chạy khoảng 2,5 phút. Trước khi sửa, `test_2` (dừng sau ~92 s) và `test_5`
 (mất thư mục giữ lại) đều fail.
 
+### Mất hoặc trùng dữ liệu sau sự cố (INF-04)
+
+`test_ha_recovery.py` dựng pipeline thật với GBFS giả lập trong một Compose project
+riêng (`ha.compose.yml`: image, subnet và cổng riêng; chạy cạnh stack dev được nếu còn
+khoảng 7 GB RAM), rồi đối chiếu bằng cách đọc thẳng Kafka, Iceberg (qua Trino) và
+PostgreSQL, không dùng số đếm của job. Cần `infra/python/requirements.txt` trên host.
+
+```bash
+export COMPOSE_PROJECT_NAME=citibike-ha-itest   # tên khác *-itest bị từ chối
+python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project và volume khi xong; HA_KEEP=1 để giữ lại
+```
+
+| Kiểm tra | Nội dung |
+|---|---|
+| Không mất | Mỗi lần polling có `raw.json` đã hoàn tất hoặc được giữ lại (như `test_poller_shutdown.py`); mọi message trong log Kafka có trong Bronze, đúng vị trí, timestamp và nội dung |
+| Không trùng | Bronze không lặp vị trí Kafka, Silver không lặp `(station_id, poll_id)` và có đúng các khóa trong Kafka; PostgreSQL bằng Silver mới nhất (`latest_state_reconcile.sh`) |
+
+`test_1` chạy không có sự cố. `test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng
+Bronze/Silver, sửa một dòng PostgreSQL và yêu cầu từng lỗi phải bị báo. Các kịch bản sự cố
+(HA-02 trở đi) thêm vào giữa bằng `self.scenario(fault=...)`. Phần so sánh và việc từ chối
+project khác được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Trên GitHub:
+workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm).
+
 ## BAT-12 Silver Data Quality
 
 Chạy toàn bộ `tests/batch` trong một process bằng lệnh ở trên để có Bronze/Silver
