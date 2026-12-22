@@ -157,8 +157,9 @@ def _frame(spark, name, record):
     if name != BRONZE:
         _need(_marks(snapshot, name) == record["publication"],
               name + " captured publication differs from pinned snapshot summary")
-    # Fixed table name and validated option: no arbitrary SQL/identifier interpolation.
-    frame = (spark.read.format("iceberg").option("snapshot-id", record["snapshot_id"]).load(name))
+    # Same pinned read as trips_silver.prepare: the REST catalog rejects the path-based
+    # "snapshot-id" reader option. Name is allowlisted, the ID is a validated decimal.
+    frame = spark.sql("SELECT * FROM " + name + " VERSION AS OF " + _snapshot_id(record["snapshot_id"]))
     actual = [(field.name, field.dataType.simpleString(), field.nullable)
               for field in frame.schema.fields]
     _need(actual == _expected_schema(name), name + " has an unknown schema")
