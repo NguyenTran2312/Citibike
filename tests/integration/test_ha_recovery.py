@@ -211,13 +211,13 @@ class HaRecoveryTest(unittest.TestCase):
         self.assertFresh("consumer", start, collected_after)
         self.assertFresh("Spark", start, collected_after)
 
-    def kept_polls(self, start):
+    def kept_polls(self, start, required=True):
         """The polls the outage left for --replay, once REPLAY takes them all."""
         time.sleep(max(0, start + 200 - time.time()))
         polls = Polls(self.since)
         kept = [f"/app/data/gbfs/{f}/{p}" for f in FEEDS for p in polls.polls[f] if polls.state(f, p) == "kept"]
         print(f"    kept: {kept}")
-        self.assertTrue(kept, "no poll met the outage: this run proves nothing")
+        self.assertTrue(kept or not required, "no poll met the outage: this run proves nothing")
         return kept
 
     def replay(self):
@@ -280,7 +280,8 @@ class HaRecoveryTest(unittest.TestCase):
         self.scenario()
 
     def test_2_kafka_crash(self):
-        """The broker process dies while a poll is sent: Docker restarts it, nobody intervenes."""
+        """The broker process dies while a poll is sent and Docker restarts it. The producer gives
+        up after 30 s (message.timeout.ms); a slower restart leaves that poll for the replay."""
         def fault():
             kafka = container("kafka")
             before = inspect(kafka)
@@ -298,6 +299,8 @@ class HaRecoveryTest(unittest.TestCase):
             since = datetime.fromtimestamp(start, timezone.utc).isoformat()
             self.assertIn("citibike-gbfs-producer", compose("logs", "--since", since, "gbfs-poller").stdout,
                           "the poll was not being sent when the broker died: run again")
+            if self.kept_polls(restarted, required=False):
+                self.replay()
         self.scenario(fault)
 
     def test_3_kafka_down_for_90_seconds(self):
@@ -351,8 +354,10 @@ class HaRecoveryTest(unittest.TestCase):
         """Last: needs the data of the scenarios above, and nothing may write to it."""
         compose("stop", "gbfs-poller", "spark-streaming", "latest-state-consumer")
         self.assertEqual(problems(), [], "the data must be sound before it is damaged")
-        station, poll = trino("SELECT station_id, poll_id FROM iceberg.silver.gbfs_status LIMIT 1")[0]
         bronze, silver = "iceberg.bronze.gbfs_status", "iceberg.silver.gbfs_status"
+        # Sent once: a replayed poll is in Bronze several times, at different Kafka positions.
+        station, poll = trino(f"SELECT station_id, poll_id FROM {bronze} WHERE dq_is_valid "
+                              "GROUP BY station_id, poll_id HAVING count(*) = 1 LIMIT 1")[0]
         row = f"station_id = '{station}' AND poll_id = '{poll}'"
         for table, sql, expected in (
                 (bronze, f"DELETE FROM {bronze} WHERE {row}", {"bronze.gbfs_status: 1 missing"}),

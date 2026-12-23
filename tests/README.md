@@ -202,7 +202,7 @@ python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project v
 | Kịch bản | Sự cố | Kết quả phải đạt |
 |---|---|---|
 | `test_1` | Không có | Không mất, không trùng, không lần polling nào bị giữ lại |
-| `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên, không cần người vận hành làm gì |
+| `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên. Kafka trở lại trong 30 giây (`message.timeout.ms` của producer) thì không cần làm gì; chậm hơn thì lần polling đang gửi được giữ lại và cần lệnh replay dưới đây |
 | `test_3` | Kafka bị kill giữa một lần polling, dừng 90 giây rồi được chạy lại (`docker compose start kafka`) | Ít nhất một lần polling được giữ lại; một lệnh replay (dưới đây) đưa tất cả về hoàn tất trong khi poller vẫn chạy. Test còn giả lập một lần replay chết ngay sau khi Kafka xác nhận, để mọi message của các lần polling đó được gửi hai lần; sau đó vẫn như trên |
 | `test_4` | MinIO bị kill, dừng 90 giây rồi được chạy lại | PostgreSQL vẫn nhận dữ liệu mới trong lúc MinIO mất; Spark tự chạy tiếp; cùng lệnh replay đó đưa file raw còn thiếu lên MinIO |
 | `test_5` | MinIO treo 180 giây (`docker compose pause`): nhận kết nối nhưng không trả lời | Như `test_4` |
