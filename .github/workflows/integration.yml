@@ -97,6 +97,8 @@ jobs:
             tests: -k test_1_ -k _kafka_ -k test_9_
           - part: storage
             tests: -k _minio_ -k _catalog_ -k test_9_
+          - part: spark
+            tests: -k _spark_ -k test_9_
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a  # v2.4.0

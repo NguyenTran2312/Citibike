@@ -12,8 +12,8 @@ and asks problems(), which reads each system directly and never the counters of 
        exactly the keys that are in Kafka, PostgreSQL equals the latest Silver observations.
 
 test_1 runs without a fault, test_2 and test_3 with a Kafka outage, test_4 to test_6 with a MinIO
-or catalog outage. test_9 damages the stored data on purpose and shows that problems() reports
-each damage. Further fault scenarios go before it as `self.scenario(fault=...)`; the workflow
+or catalog outage, test_7 and test_8 with a crash of the Spark cluster under the running job.
+test_9 damages the stored data on purpose and shows that problems() reports each damage. Further fault scenarios go before it as `self.scenario(fault=...)`; the workflow
 selects the tests by name (.github/workflows/integration.yml, job ha-recovery).
 
   AC3  measured from outside the jobs, from the moment the fault command is issued (crash) or
@@ -51,7 +51,7 @@ os.environ["KAFKA_BOOTSTRAP_SERVERS"] = f"127.0.0.1:{os.environ['KAFKA_PORT']}"
 
 # These read the settings above when they are imported.
 from confluent_kafka import Consumer, KafkaError, KafkaException, Producer, TopicPartition  # noqa: E402
-from tests.integration.crash_helper import inspect  # noqa: E402
+from tests.integration.crash_helper import crash_process, inspect  # noqa: E402
 from tests.integration.ha_oracle import differences  # noqa: E402
 from tests.integration.test_poller_shutdown import (  # noqa: E402
     CONTROL, FEEDS, STATIONS, TOPICS, Polls, compose, exit_code)
@@ -240,6 +240,16 @@ class HaRecoveryTest(unittest.TestCase):
         self.assertFlowing(start)
         return start
 
+    def spark_crash(self, service, process):
+        """The daemon dies and Docker restarts it; Spark must get new data into Silver without help."""
+        spark, start = container(service), time.time()
+        crash_process(spark, process)
+        while inspect(spark).status != "running":
+            self.assertLess(time.time() - start, 30, f"Docker did not restart {service}")
+            time.sleep(0.1)
+        print(f"\n    {service} crashed and restarted", flush=True)
+        self.assertFlowing(start)
+
     def scenario(self, fault=None):
         """Run the pipeline, call `fault()` while data flows (it must return with the dependency
         available again), stop the poller and wait until problems() finds nothing."""
@@ -349,6 +359,15 @@ class HaRecoveryTest(unittest.TestCase):
         """Spark stops and Docker restarts it until the catalog is back; no poll needs the catalog.
         So nothing is left to do after the start."""
         self.scenario(lambda: self.storage_outage("iceberg-rest", "kill", OUTAGE_SECONDS, "start"))
+
+    def test_7_spark_worker_crash(self):
+        """The worker takes the executor of the running job with it."""
+        self.scenario(lambda: self.spark_crash("spark-worker", "org.apache.spark.deploy.worker.Worker"))
+
+    def test_8_spark_master_crash(self):
+        """The restarted master must take the running job back from its recovery directory
+        (SPARK_MASTER_OPTS in docker-compose.yml); otherwise the job waits for it forever."""
+        self.scenario(lambda: self.spark_crash("spark-master", "org.apache.spark.deploy.master.Master"))
 
     def test_9_damaged_data_is_reported(self):
         """Last: needs the data of the scenarios above, and nothing may write to it."""
