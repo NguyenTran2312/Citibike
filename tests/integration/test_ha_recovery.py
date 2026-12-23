@@ -11,9 +11,10 @@ and asks problems(), which reads each system directly and never the counters of 
   AC2  no Kafka position twice in Bronze, no (station_id, poll_id) twice in Silver, Silver has
        exactly the keys that are in Kafka, PostgreSQL equals the latest Silver observations.
 
-test_1 runs without a fault, test_2 and test_3 with a Kafka outage. test_9 damages the stored
-data on purpose and shows that problems() reports each damage. Further fault scenarios go
-between them as `self.scenario(fault=...)`.
+test_1 runs without a fault, test_2 and test_3 with a Kafka outage, test_4 to test_6 with a MinIO
+or catalog outage. test_9 damages the stored data on purpose and shows that problems() reports
+each damage. Further fault scenarios go before it as `self.scenario(fault=...)`; the workflow
+selects the tests by name (.github/workflows/integration.yml, job ha-recovery).
 
   AC3  measured from outside the jobs, from the moment the fault command is issued (crash) or
        the start command is issued (outage): Kafka confirms a write of this test, PostgreSQL
@@ -189,20 +190,55 @@ class HaRecoveryTest(unittest.TestCase):
         print(f"    {what}: {elapsed:.1f} s (limit {LIMITS[what]} s)", flush=True)
         self.assertTrue(done and elapsed <= LIMITS[what], f"AC3: {what} not back in {LIMITS[what]} s")
 
-    def assertFlowing(self, start, collected_after=None):
-        """An observation collected after `start` (or later) reaches PostgreSQL and Silver in time."""
+    def assertFresh(self, what, start, collected_after=None):
+        """An observation collected after `start` (or later) reaches the target of `what` in time."""
         moment = datetime.fromtimestamp(collected_after or start, timezone.utc)
         after = f"collected_at > {{}} '{moment:%Y-%m-%d %H:%M:%S.%f} UTC'"
-        self.wait_until("consumer", start, lambda: psql(
-            f"SELECT count(*) FROM station_status_latest WHERE {after.format('timestamptz')}").strip() != "0")
+
+        def in_postgres():
+            return psql("SELECT count(*) FROM station_status_latest "
+                        f"WHERE {after.format('timestamptz')}").strip() != "0"
 
         def in_silver():
             try:
                 return trino("SELECT count(*) FROM iceberg.silver.gbfs_status "
                              f"WHERE {after.format('timestamp')}") != [["0"]]
-            except RuntimeError:   # the table is created by the first Spark start
+            except RuntimeError:   # no table before the first Spark start, or storage not back yet
                 return False
-        self.wait_until("Spark", start, in_silver)
+        self.wait_until(what, start, {"consumer": in_postgres, "Spark": in_silver}[what])
+
+    def assertFlowing(self, start, collected_after=None):
+        self.assertFresh("consumer", start, collected_after)
+        self.assertFresh("Spark", start, collected_after)
+
+    def kept_polls(self, start):
+        """The polls the outage left for --replay, once REPLAY takes them all."""
+        time.sleep(max(0, start + 200 - time.time()))
+        polls = Polls(self.since)
+        kept = [f"/app/data/gbfs/{f}/{p}" for f in FEEDS for p in polls.polls[f] if polls.state(f, p) == "kept"]
+        print(f"    kept: {kept}")
+        self.assertTrue(kept, "no poll met the outage: this run proves nothing")
+        return kept
+
+    def replay(self):
+        run = compose("exec", "-T", "gbfs-poller", "sh", "-c", REPLAY, check=False)
+        self.assertEqual(run.returncode, 0, run.stderr[-2000:])
+
+    def storage_outage(self, service, down, seconds, up):
+        """`service` is lost for `seconds`; meanwhile PostgreSQL still gets new observations.
+        Returns once Spark works again without help, with the time the service was started."""
+        next_status_poll()
+        lost = time.time()
+        compose(down, service)
+        print(f"\n    {service}: {down}", flush=True)
+        self.assertFresh("consumer", lost)
+        time.sleep(max(0, lost + seconds - time.time()))
+        self.assertNotEqual(inspect(container(service)).status, "running", f"{service} came back by itself")
+        start = time.time()
+        compose(up, service)
+        print(f"    {service}: {up} after {start - lost:.0f} s", flush=True)
+        self.assertFlowing(start)
+        return start
 
     def scenario(self, fault=None):
         """Run the pipeline, call `fault()` while data flows (it must return with the dependency
@@ -277,22 +313,39 @@ class HaRecoveryTest(unittest.TestCase):
             compose("start", "kafka")
             self.wait_until("Kafka write", start, kafka_accepts_a_write)
             self.assertFlowing(start)
-            time.sleep(max(0, start + 200 - time.time()))   # until REPLAY takes every kept poll
-            polls = Polls(self.since)
-            kept = [f"/app/data/gbfs/{f}/{p}" for f in FEEDS for p in polls.polls[f] if polls.state(f, p) == "kept"]
-            print(f"    kept: {kept}")
-            self.assertTrue(kept, "no poll met the outage: this run proves nothing")
+            kept = self.kept_polls(start)
             # A first replay that dies after Kafka confirmed a poll, before it noted that down:
             # the documented command then sends every message of the poll a second time.
             compose("exec", "-T", "-e", "GBFS_KEEP_LOCAL=true", "gbfs-poller", "sh", "-c", REPLAY)
             compose("exec", "-T", "gbfs-poller", "rm", *(f"{poll}/kafka_delivery.json" for poll in kept))
-            replay = compose("exec", "-T", "gbfs-poller", "sh", "-c", REPLAY, check=False)
-            self.assertEqual(replay.returncode, 0, replay.stderr[-2000:])
+            self.replay()
             sent = [json.loads(value)["poll_id"] for feed in FEEDS for *_, value in kafka_messages(TOPICS[feed])]
             copies = sum(sent.count(poll.split("/")[-1]) for poll in kept)
             print(f"    messages of the kept polls in Kafka: {copies}")
             self.assertGreaterEqual(copies, 2 * STATIONS * len(kept), "no duplicate sent: AC2 is not tested")
         self.scenario(fault)
+
+    def test_4_minio_down_for_90_seconds(self):
+        """MinIO holds the tables, the checkpoints and the raw archive. Kafka has the messages, so
+        only the archive needs the replay command."""
+        def fault():
+            start = self.storage_outage("minio", "kill", OUTAGE_SECONDS, "start")
+            self.kept_polls(start)
+            self.replay()
+        self.scenario(fault)
+
+    def test_5_minio_frozen_for_180_seconds(self):
+        """MinIO accepts connections and never answers: requests hang instead of failing."""
+        def fault():
+            start = self.storage_outage("minio", "pause", 2 * OUTAGE_SECONDS, "unpause")
+            self.kept_polls(start)
+            self.replay()
+        self.scenario(fault)
+
+    def test_6_catalog_down_for_90_seconds(self):
+        """Spark stops and Docker restarts it until the catalog is back; no poll needs the catalog.
+        So nothing is left to do after the start."""
+        self.scenario(lambda: self.storage_outage("iceberg-rest", "kill", OUTAGE_SECONDS, "start"))
 
     def test_9_damaged_data_is_reported(self):
         """Last: needs the data of the scenarios above, and nothing may write to it."""

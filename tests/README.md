@@ -204,10 +204,13 @@ python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project v
 | `test_1` | Không có | Không mất, không trùng, không lần polling nào bị giữ lại |
 | `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên, không cần người vận hành làm gì |
 | `test_3` | Kafka bị kill giữa một lần polling, dừng 90 giây rồi được chạy lại (`docker compose start kafka`) | Ít nhất một lần polling được giữ lại; một lệnh replay (dưới đây) đưa tất cả về hoàn tất trong khi poller vẫn chạy. Test còn giả lập một lần replay chết ngay sau khi Kafka xác nhận, để mọi message của các lần polling đó được gửi hai lần; sau đó vẫn như trên |
+| `test_4` | MinIO bị kill, dừng 90 giây rồi được chạy lại | PostgreSQL vẫn nhận dữ liệu mới trong lúc MinIO mất; Spark tự chạy tiếp; cùng lệnh replay đó đưa file raw còn thiếu lên MinIO |
+| `test_5` | MinIO treo 180 giây (`docker compose pause`): nhận kết nối nhưng không trả lời | Như `test_4` |
+| `test_6` | Iceberg catalog bị kill, dừng 90 giây rồi được chạy lại | Spark dừng, Docker restart nó đến khi catalog trở lại; không cần lệnh nào sau khi catalog chạy lại |
 
 Sau sự cố, test đo từ ngoài và in ra: Kafka xác nhận một lần ghi trong 60 giây, PostgreSQL
 có dữ liệu mới thu thập từ khi broker chạy lại trong 240 giây, Silver trong 10 phút. Đồng
-hồ tính từ lúc phát lệnh kill (`test_2`) hoặc lệnh `start` (`test_3`); hai số sau gồm cả
+hồ tính từ lúc phát lệnh kill (`test_2`) hoặc lệnh `start`/`unpause` (các test sau); hai số sau gồm cả
 thời gian chờ lần polling kế tiếp (tối đa 60 giây).
 
 Lệnh gửi lại mọi lần polling bị giữ lại, cũ trước mới sau, chạy được khi poller đang chạy:
@@ -217,14 +220,15 @@ docker compose --profile pipeline exec gbfs-poller sh -c "find /app/data/gbfs -n
 ```
 
 `-mmin +3` bỏ qua lần polling đang xử lý (dưới 2 phút), nên chờ hơn 3 phút sau khi Kafka
-chạy lại rồi mới chạy lệnh. Mỗi thư mục một process: thư mục không replay được (feed lỗi)
+hoặc MinIO chạy lại rồi mới chạy lệnh. Mỗi thư mục một process: thư mục không replay được (feed lỗi)
 không chặn các thư mục sau, và lệnh thoát với mã khác 0. Không chạy hai lệnh này cùng lúc.
 
 `test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng Bronze/Silver, sửa một dòng
-PostgreSQL và yêu cầu từng lỗi phải bị báo. Kịch bản sự cố mới (HA-03 trở đi) thêm vào
+PostgreSQL và yêu cầu từng lỗi phải bị báo. Kịch bản sự cố mới (HA-04 trở đi) thêm vào
 trước `test_9` bằng `self.scenario(fault=...)`. Phần so sánh và việc từ chối project khác
-được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Cả bộ mất khoảng 20 phút.
-Trên GitHub: workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm).
+được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Cả bộ mất khoảng 45 phút.
+Trên GitHub: workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm), chia
+hai job song song `kafka` và `storage` theo tên test.
 
 ## BAT-12 Silver Data Quality
 
