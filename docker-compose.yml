@@ -239,6 +239,14 @@ services:
     pull_policy: build
     hostname: spark-master
     restart: unless-stopped
+    environment:
+      <<: *spark-env
+      # A restarted master must still know the running applications: without this the
+      # streaming job waits for it forever (tests/integration/test_ha_recovery.py, test_8).
+      # The directory survives a container restart, not a recreated container.
+      SPARK_MASTER_OPTS: >-
+        -Dspark.deploy.recoveryMode=FILESYSTEM
+        -Dspark.deploy.recoveryDirectory=/tmp/spark-recovery
     entrypoint: [/opt/spark/bin/spark-class]
     command: [org.apache.spark.deploy.master.Master, --host, spark-master, --port, '7077', --webui-port, '8080']
     ports: ['127.0.0.1:${SPARK_UI_PORT:-8081}:8080']
