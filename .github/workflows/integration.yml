@@ -89,6 +89,14 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.ha_recovery }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:   # about 20 minutes each; -k selects by test name, a new scenario must match one
+        include:
+          - part: kafka
+            tests: -k test_1_ -k _kafka_ -k test_9_
+          - part: storage
+            tests: -k _minio_ -k _catalog_ -k test_9_
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-compose-action@54042514f505b273907334ae2b9cdbb9a0213c1a  # v2.4.0
@@ -101,7 +109,7 @@ jobs:
       - name: Data loss and duplicates (INF-04)
         env:
           HA_KEEP: "1"   # for the diagnostics below; the runner is thrown away
-        run: python -m unittest tests.integration.test_ha_recovery -v
+        run: python -m unittest tests.integration.test_ha_recovery -v ${{ matrix.tests }}
       - name: Collect diagnostics
         if: always()
         run: |
@@ -113,6 +121,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ha-recovery-diagnostics
+          name: ha-recovery-diagnostics-${{ matrix.part }}
           path: diagnostics/
           if-no-files-found: warn
