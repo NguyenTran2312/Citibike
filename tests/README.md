@@ -199,11 +199,32 @@ python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project v
 | Không mất | Mỗi lần polling có `raw.json` đã hoàn tất hoặc được giữ lại (như `test_poller_shutdown.py`); mọi message trong log Kafka có trong Bronze, đúng vị trí, timestamp và nội dung |
 | Không trùng | Bronze không lặp vị trí Kafka, Silver không lặp `(station_id, poll_id)` và có đúng các khóa trong Kafka; PostgreSQL bằng Silver mới nhất (`latest_state_reconcile.sh`) |
 
-`test_1` chạy không có sự cố. `test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng
-Bronze/Silver, sửa một dòng PostgreSQL và yêu cầu từng lỗi phải bị báo. Các kịch bản sự cố
-(HA-02 trở đi) thêm vào giữa bằng `self.scenario(fault=...)`. Phần so sánh và việc từ chối
-project khác được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Trên GitHub:
-workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm).
+| Kịch bản | Sự cố | Kết quả phải đạt |
+|---|---|---|
+| `test_1` | Không có | Không mất, không trùng, không lần polling nào bị giữ lại |
+| `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên, không cần người vận hành làm gì |
+| `test_3` | Kafka bị kill giữa một lần polling, dừng 90 giây rồi được chạy lại (`docker compose start kafka`) | Ít nhất một lần polling được giữ lại; một lệnh replay (dưới đây) đưa tất cả về hoàn tất trong khi poller vẫn chạy. Test còn giả lập một lần replay chết ngay sau khi Kafka xác nhận, để mọi message của các lần polling đó được gửi hai lần; sau đó vẫn như trên |
+
+Sau sự cố, test đo từ ngoài và in ra: Kafka xác nhận một lần ghi trong 60 giây, PostgreSQL
+có dữ liệu mới thu thập từ khi broker chạy lại trong 240 giây, Silver trong 10 phút. Đồng
+hồ tính từ lúc phát lệnh kill (`test_2`) hoặc lệnh `start` (`test_3`); hai số sau gồm cả
+thời gian chờ lần polling kế tiếp (tối đa 60 giây).
+
+Lệnh gửi lại mọi lần polling bị giữ lại, cũ trước mới sau, chạy được khi poller đang chạy:
+
+```bash
+docker compose --profile pipeline exec gbfs-poller sh -c "find /app/data/gbfs -name raw.json -mmin +3 -printf '%T@ %h\n' | sort -n | cut -d' ' -f2 | xargs -r -n 1 python -m ingestion.gbfs.poller --replay"
+```
+
+`-mmin +3` bỏ qua lần polling đang xử lý (dưới 2 phút), nên chờ hơn 3 phút sau khi Kafka
+chạy lại rồi mới chạy lệnh. Mỗi thư mục một process: thư mục không replay được (feed lỗi)
+không chặn các thư mục sau, và lệnh thoát với mã khác 0. Không chạy hai lệnh này cùng lúc.
+
+`test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng Bronze/Silver, sửa một dòng
+PostgreSQL và yêu cầu từng lỗi phải bị báo. Kịch bản sự cố mới (HA-03 trở đi) thêm vào
+trước `test_9` bằng `self.scenario(fault=...)`. Phần so sánh và việc từ chối project khác
+được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Cả bộ mất khoảng 20 phút.
+Trên GitHub: workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm).
 
 ## BAT-12 Silver Data Quality
 

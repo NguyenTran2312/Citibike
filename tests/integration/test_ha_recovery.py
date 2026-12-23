@@ -11,9 +11,14 @@ and asks problems(), which reads each system directly and never the counters of 
   AC2  no Kafka position twice in Bronze, no (station_id, poll_id) twice in Silver, Silver has
        exactly the keys that are in Kafka, PostgreSQL equals the latest Silver observations.
 
-test_1 runs without a fault. test_9 damages the stored data on purpose and shows that
-problems() reports each damage. HA-02: add the fault scenarios between them as
-`self.scenario(fault=...)`.
+test_1 runs without a fault, test_2 and test_3 with a Kafka outage. test_9 damages the stored
+data on purpose and shows that problems() reports each damage. Further fault scenarios go
+between them as `self.scenario(fault=...)`.
+
+  AC3  measured from outside the jobs, from the moment the fault command is issued (crash) or
+       the start command is issued (outage): Kafka confirms a write of this test, PostgreSQL
+       and Silver hold an observation collected since the broker restarted (so both times
+       include the wait for the next poll, up to 60 s).
 
 It only runs on a Compose project of its own, named *-itest, next to the dev stack if memory
 allows (about 7 GB). From the repository root, with infra/python/requirements.txt installed:
@@ -44,13 +49,23 @@ for name, value in {"KAFKA_PORT": "59092", "MINIO_API_PORT": "59000", "MINIO_CON
 os.environ["KAFKA_BOOTSTRAP_SERVERS"] = f"127.0.0.1:{os.environ['KAFKA_PORT']}"
 
 # These read the settings above when they are imported.
-from confluent_kafka import Consumer, KafkaError, KafkaException, TopicPartition  # noqa: E402
+from confluent_kafka import Consumer, KafkaError, KafkaException, Producer, TopicPartition  # noqa: E402
+from tests.integration.crash_helper import inspect  # noqa: E402
 from tests.integration.ha_oracle import differences  # noqa: E402
-from tests.integration.test_poller_shutdown import FEEDS, TOPICS, Polls, compose, exit_code  # noqa: E402
+from tests.integration.test_poller_shutdown import (  # noqa: E402
+    CONTROL, FEEDS, STATIONS, TOPICS, Polls, compose, exit_code)
 
 TABLES = {"station_status": "gbfs_status", "station_information": "gbfs_station_information"}
 RUN_SECONDS = int(os.getenv("HA_RUN_SECONDS", "240"))   # status is polled every 60 s
 CATCHUP_SECONDS = int(os.getenv("HA_CATCHUP_SECONDS", "600"))
+OUTAGE_SECONDS = 90     # longer than a poll interval, so at least one poll meets the outage
+LIMITS = {"Kafka write": 60, "consumer": 240, "Spark": 600}   # AC3, seconds
+PROBE_TOPIC = "ha.probe"
+# The one operator command after an outage (tests/README.md), safe while the poller runs: a poll
+# is in progress for less than 2 minutes, so raw.json older than 3 belongs to a kept one. Oldest
+# first, one process each: a poll that cannot be replayed does not stop the ones after it.
+REPLAY = """find /app/data/gbfs -name raw.json -mmin +3 -printf '%T@ %h\\n' | sort -n | cut -d' ' -f2 \\
+  | xargs -r -n 1 python -m ingestion.gbfs.poller --replay"""
 
 
 def trino(sql):
@@ -129,6 +144,30 @@ def problems():
     return found + postgres_problems()
 
 
+def container(service):
+    return compose("ps", "-a", "-q", service).stdout.strip()
+
+
+def kafka_accepts_a_write():
+    acknowledged = []
+    producer = Producer({"bootstrap.servers": os.environ["KAFKA_BOOTSTRAP_SERVERS"], "acks": "all",
+                         "broker.address.family": "v4", "message.timeout.ms": 2000, "log_level": 0})
+    producer.produce(PROBE_TOPIC, b"probe", on_delivery=lambda error, _: acknowledged.append(not error))
+    producer.flush(3)
+    return acknowledged == [True]
+
+
+def next_status_poll(timeout=90):
+    """Return when the poller asks for the next station_status: it is about to use Kafka."""
+    def requests():
+        return (CONTROL / "requests.log").read_text().count("station_status")
+    seen, deadline = requests(), time.monotonic() + timeout
+    while requests() == seen:
+        if time.monotonic() > deadline:
+            raise TimeoutError(f"no station_status request in {timeout} s")
+        time.sleep(0.05)
+
+
 class HaRecoveryTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -140,22 +179,52 @@ class HaRecoveryTest(unittest.TestCase):
                      check=False)
         if up.returncode != 0:
             raise RuntimeError(f"docker compose up failed:\n{up.stderr[-2000:]}")
+        compose("exec", "-T", "kafka", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:29092",
+                "--create", "--if-not-exists", "--topic", PROBE_TOPIC)
+
+    def wait_until(self, what, start, check):
+        while not (done := check()) and time.time() - start <= LIMITS[what]:
+            time.sleep(0.5)
+        elapsed = time.time() - start
+        print(f"    {what}: {elapsed:.1f} s (limit {LIMITS[what]} s)", flush=True)
+        self.assertTrue(done and elapsed <= LIMITS[what], f"AC3: {what} not back in {LIMITS[what]} s")
+
+    def assertFlowing(self, start, collected_after=None):
+        """An observation collected after `start` (or later) reaches PostgreSQL and Silver in time."""
+        moment = datetime.fromtimestamp(collected_after or start, timezone.utc)
+        after = f"collected_at > {{}} '{moment:%Y-%m-%d %H:%M:%S.%f} UTC'"
+        self.wait_until("consumer", start, lambda: psql(
+            f"SELECT count(*) FROM station_status_latest WHERE {after.format('timestamptz')}").strip() != "0")
+
+        def in_silver():
+            try:
+                return trino("SELECT count(*) FROM iceberg.silver.gbfs_status "
+                             f"WHERE {after.format('timestamp')}") != [["0"]]
+            except RuntimeError:   # the table is created by the first Spark start
+                return False
+        self.wait_until("Spark", start, in_silver)
 
     def scenario(self, fault=None):
-        """Run the pipeline, with `fault()` called half-way (it must return with the dependency
+        """Run the pipeline, call `fault()` while data flows (it must return with the dependency
         available again), stop the poller and wait until problems() finds nothing."""
-        since = datetime.now(timezone.utc)
+        self.since = datetime.now(timezone.utc)
         compose("up", "-d", "gbfs-poller", "latest-state-consumer", "spark-streaming")
-        time.sleep(RUN_SECONDS / 2)
         if fault:
+            print("\n    before the fault:")
+            self.assertFlowing(self.since.timestamp())
             fault()
-        time.sleep(RUN_SECONDS / 2)
+            for service in ("spark-streaming", "latest-state-consumer", "gbfs-poller"):
+                print(f"    {service}: {inspect(container(service)).restart_count} restart(s)")
+        else:
+            time.sleep(RUN_SECONDS)
         compose("stop", "gbfs-poller")
         self.assertEqual(exit_code(), 0, "gbfs-poller did not stop cleanly")
-        polls = Polls(since)
+        polls = Polls(self.since)
         print(f"\n    polls: { {feed: dict(count) for feed, count in polls.summary().items()} }", flush=True)
         self.assertEqual(polls.violations(), [])
         self.assertGreaterEqual(polls.summary()["station_status"]["complete"], 2)
+        self.assertEqual({feed: count["kept"] for feed, count in polls.summary().items()},
+                         dict.fromkeys(FEEDS, 0), "polls still wait for --replay")
 
         deadline = time.monotonic() + CATCHUP_SECONDS
         while True:
@@ -173,6 +242,57 @@ class HaRecoveryTest(unittest.TestCase):
 
     def test_1_no_fault(self):
         self.scenario()
+
+    def test_2_kafka_crash(self):
+        """The broker process dies while a poll is sent: Docker restarts it, nobody intervenes."""
+        def fault():
+            kafka = container("kafka")
+            before = inspect(kafka)
+            next_status_poll()
+            start = time.time()
+            # Not SIGKILL (ignored by PID 1 from inside) nor `docker kill` (no automatic restart).
+            compose("exec", "-T", "kafka", "sh", "-c", "kill -SEGV 1", check=False)
+            while (after := inspect(kafka)).restart_count == before.restart_count or after.status != "running":
+                self.assertLess(time.time() - start, 30, f"no crash and automatic restart: {before} {after}")
+                time.sleep(0.1)
+            restarted = time.time()
+            print(f"\n    broker crashed: {before} -> {after}")
+            self.wait_until("Kafka write", start, kafka_accepts_a_write)
+            self.assertFlowing(start, collected_after=restarted)
+            since = datetime.fromtimestamp(start, timezone.utc).isoformat()
+            self.assertIn("citibike-gbfs-producer", compose("logs", "--since", since, "gbfs-poller").stdout,
+                          "the poll was not being sent when the broker died: run again")
+        self.scenario(fault)
+
+    def test_3_kafka_down_for_90_seconds(self):
+        """Polls of the outage are kept and one command replays them, with the poller running."""
+        def fault():
+            # While a poll is sent, without a clean shutdown. Docker does not restart a container
+            # that was killed from outside.
+            next_status_poll()
+            compose("kill", "kafka")
+            time.sleep(OUTAGE_SECONDS)
+            self.assertEqual(inspect(container("kafka")).status, "exited", "Kafka came back by itself")
+            start = time.time()
+            compose("start", "kafka")
+            self.wait_until("Kafka write", start, kafka_accepts_a_write)
+            self.assertFlowing(start)
+            time.sleep(max(0, start + 200 - time.time()))   # until REPLAY takes every kept poll
+            polls = Polls(self.since)
+            kept = [f"/app/data/gbfs/{f}/{p}" for f in FEEDS for p in polls.polls[f] if polls.state(f, p) == "kept"]
+            print(f"    kept: {kept}")
+            self.assertTrue(kept, "no poll met the outage: this run proves nothing")
+            # A first replay that dies after Kafka confirmed a poll, before it noted that down:
+            # the documented command then sends every message of the poll a second time.
+            compose("exec", "-T", "-e", "GBFS_KEEP_LOCAL=true", "gbfs-poller", "sh", "-c", REPLAY)
+            compose("exec", "-T", "gbfs-poller", "rm", *(f"{poll}/kafka_delivery.json" for poll in kept))
+            replay = compose("exec", "-T", "gbfs-poller", "sh", "-c", REPLAY, check=False)
+            self.assertEqual(replay.returncode, 0, replay.stderr[-2000:])
+            sent = [json.loads(value)["poll_id"] for feed in FEEDS for *_, value in kafka_messages(TOPICS[feed])]
+            copies = sum(sent.count(poll.split("/")[-1]) for poll in kept)
+            print(f"    messages of the kept polls in Kafka: {copies}")
+            self.assertGreaterEqual(copies, 2 * STATIONS * len(kept), "no duplicate sent: AC2 is not tested")
+        self.scenario(fault)
 
     def test_9_damaged_data_is_reported(self):
         """Last: needs the data of the scenarios above, and nothing may write to it."""
