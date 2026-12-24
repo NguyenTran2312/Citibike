@@ -26,7 +26,8 @@ class TestIdleCadence(IsolatedPostgresTest):
             [NewTopic(topic, num_partitions=1, replication_factor=1)]
         )[topic].result(timeout=20)
         with self.connect() as conn:
-            self.send(conn, last_reported=int(time.time()) - 179)
+            # Below the default 300 s at the first sweep, above it at the second (30 s later).
+            self.send(conn, last_reported=int(time.time()) - 290)
         producer = Producer({"bootstrap.servers": bootstrap})
         started, scans, errors = time.monotonic(), [], []
         stop = threading.Event()
