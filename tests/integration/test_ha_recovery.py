@@ -12,9 +12,11 @@ and asks problems(), which reads each system directly and never the counters of 
        exactly the keys that are in Kafka, PostgreSQL equals the latest Silver observations.
 
 test_1 runs without a fault, test_2 and test_3 with a Kafka outage, test_4 to test_6 with a MinIO
-or catalog outage, test_7 and test_8 with a crash of the Spark cluster under the running job.
-test_9 damages the stored data on purpose and shows that problems() reports each damage. Further fault scenarios go before it as `self.scenario(fault=...)`; the workflow
-selects the tests by name (.github/workflows/integration.yml, job ha-recovery).
+or catalog outage, test_7 and test_8 with a crash of the Spark cluster under the running job,
+test_10 with a kill of the whole stack, test_11 with the loss of the PostgreSQL volume.
+test_9 damages the stored data on purpose and shows that problems() reports each damage; it sorts
+last (test_10 and test_11 come first). Further fault scenarios are `self.scenario(fault=...)`; the
+workflow selects the tests by name (.github/workflows/integration.yml, job ha-recovery).
 
   AC3  measured from outside the jobs, from the moment the fault command is issued (crash) or
        the start command is issued (outage): Kafka confirms a write of this test, PostgreSQL
@@ -62,6 +64,9 @@ CATCHUP_SECONDS = int(os.getenv("HA_CATCHUP_SECONDS", "600"))
 OUTAGE_SECONDS = 90     # longer than a poll interval, so at least one poll meets the outage
 LIMITS = {"Kafka write": 60, "consumer": 240, "Spark": 600}   # AC3, seconds
 PROBE_TOPIC = "ha.probe"
+# Every service that keeps running, each before the ones it depends on.
+STACK = ("gbfs-poller", "latest-state-consumer", "spark-streaming", "trino", "spark-worker",
+         "spark-master", "iceberg-rest", "postgres", "kafka", "minio", "gbfs-mock")
 # The one operator command after an outage (tests/README.md), safe while the poller runs: a poll
 # is in progress for less than 2 minutes, so raw.json older than 3 belongs to a kept one. Oldest
 # first, one process each: a poll that cannot be replayed does not stop the ones after it.
@@ -196,8 +201,11 @@ class HaRecoveryTest(unittest.TestCase):
         after = f"collected_at > {{}} '{moment:%Y-%m-%d %H:%M:%S.%f} UTC'"
 
         def in_postgres():
-            return psql("SELECT count(*) FROM station_status_latest "
-                        f"WHERE {after.format('timestamptz')}").strip() != "0"
+            try:
+                return psql("SELECT count(*) FROM station_status_latest "
+                            f"WHERE {after.format('timestamptz')}").strip() != "0"
+            except subprocess.CalledProcessError:   # PostgreSQL is still starting
+                return False
 
         def in_silver():
             try:
@@ -368,6 +376,38 @@ class HaRecoveryTest(unittest.TestCase):
         """The restarted master must take the running job back from its recovery directory
         (SPARK_MASTER_OPTS in docker-compose.yml); otherwise the job waits for it forever."""
         self.scenario(lambda: self.spark_crash("spark-master", "org.apache.spark.deploy.master.Master"))
+
+    def test_10_whole_stack_killed(self):
+        """Every container dies at once, then all start without waiting for each other and in the
+        wrong order: after a reboot Docker knows neither depends_on nor healthchecks."""
+        def fault():
+            running = set(compose("ps", "--services", "--status", "running").stdout.split())
+            self.assertEqual(running, set(STACK), "STACK must name every service that keeps running")
+            containers = [container(service) for service in STACK]
+            next_status_poll()
+            compose("kill")
+            self.assertEqual(compose("ps", "-q", "--status", "running").stdout, "", "not everything was killed")
+            start = time.time()
+            subprocess.run(["docker", "start", *containers], check=True, capture_output=True)
+            print("\n    stack killed and started")
+            self.wait_until("Kafka write", start, kafka_accepts_a_write)
+            self.assertFlowing(start)
+            if self.kept_polls(start, required=False):
+                self.replay()
+        self.scenario(fault)
+
+    def test_11_postgres_volume_lost(self):
+        """The latest state is gone and the consumer's Kafka offsets are not: the next poll, which
+        has every station, fills the new database."""
+        def fault():
+            next_status_poll()
+            compose("rm", "--stop", "--force", "postgres")
+            subprocess.run(["docker", "volume", "rm", f"{PROJECT}_postgres-data"], check=True, capture_output=True)
+            start = time.time()
+            compose("up", "-d", "postgres")
+            print("\n    postgres-data removed, postgres created again")
+            self.assertFlowing(start)
+        self.scenario(fault)
 
     def test_9_damaged_data_is_reported(self):
         """Last: needs the data of the scenarios above, and nothing may write to it."""

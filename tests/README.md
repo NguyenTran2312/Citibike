@@ -209,6 +209,8 @@ python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project v
 | `test_6` | Iceberg catalog bị kill, dừng 90 giây rồi được chạy lại | Spark dừng, Docker restart nó đến khi catalog trở lại; không cần lệnh nào sau khi catalog chạy lại |
 | `test_7` | Process Spark worker chết, kéo theo executor của job đang chạy | Docker restart worker; Spark tự chạy tiếp, không cần lệnh nào |
 | `test_8` | Process Spark master chết | Docker restart master; master đọc lại job đang chạy từ thư mục recovery (`SPARK_MASTER_OPTS` trong `docker-compose.yml`), Spark tự chạy tiếp, không cần lệnh nào |
+| `test_10` | Mọi container bị kill cùng lúc khi đang polling, rồi chạy lại sai thứ tự và không chờ nhau (như khi máy khởi động lại: Docker không xét `depends_on`) | Mọi service tự chạy tiếp; lệnh replay dưới đây cho lần polling bị cắt ngang |
+| `test_11` | Mất volume PostgreSQL; tạo lại bằng `docker compose up -d postgres` | Kafka offset của consumer không bị lùi; lần polling kế tiếp có đủ mọi trạm nên bảng đầy lại. Trạm không còn trong feed không trở lại, `opened_at` của cảnh báo tính lại từ lúc phục hồi |
 
 Sau sự cố, test đo từ ngoài và in ra: Kafka xác nhận một lần ghi trong 60 giây, PostgreSQL
 có dữ liệu mới thu thập từ khi broker chạy lại trong 240 giây, Silver trong 10 phút. Đồng
@@ -226,11 +228,11 @@ hoặc MinIO chạy lại rồi mới chạy lệnh. Mỗi thư mục một proc
 không chặn các thư mục sau, và lệnh thoát với mã khác 0. Không chạy hai lệnh này cùng lúc.
 
 `test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng Bronze/Silver, sửa một dòng
-PostgreSQL và yêu cầu từng lỗi phải bị báo. Kịch bản sự cố mới (HA-05 trở đi) thêm vào
-trước `test_9` bằng `self.scenario(fault=...)`. Phần so sánh và việc từ chối project khác
-được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Cả bộ mất khoảng một giờ.
+PostgreSQL và yêu cầu từng lỗi phải bị báo. Test này chạy cuối (`test_10`, `test_11` xếp trước
+`test_1` theo tên). Kịch bản sự cố mới dùng `self.scenario(fault=...)`. Phần so sánh và việc từ chối project khác
+được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Cả bộ mất khoảng 75 phút.
 Trên GitHub: workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm), chia
-ba job song song `kafka`, `storage` và `spark` theo tên test.
+bốn job song song `kafka`, `storage`, `spark` và `stack` theo tên test.
 
 ## BAT-12 Silver Data Quality
 
