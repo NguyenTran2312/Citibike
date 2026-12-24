@@ -19,9 +19,42 @@ CREATE TABLE IF NOT EXISTS public.station_information_latest (
 );
 
 
+-- STALE được tính tại lúc truy vấn (A2, docs/contracts.md mục 1.7), không lấy từ
+-- active_alerts: khi latest-state-consumer dừng thì không còn ai ghi hoặc xóa dòng
+-- STALE. Dòng STALE trong active_alerts (cũ tối đa một lượt quét 30 giây) bị bỏ qua,
+-- nên is_stale, severity và alert_list luôn khớp nhau. last_reported NULL hoặc ở
+-- tương lai không phải STALE nhưng cũng không được coi là mới: severity 5.
+--
+-- Giữ nguyên tên, thứ tự và kiểu cột để CREATE OR REPLACE chạy được trên View cũ.
 CREATE OR REPLACE VIEW public.station_live AS
 
-WITH alerts AS (
+WITH settings AS (
+    -- Phải bằng STALE_AFTER_SECONDS của latest-state-consumer: PostgreSQL không đọc
+    -- được biến môi trường đó. Đổi biến thì sửa số này và chạy lại file.
+    SELECT make_interval(secs => 300) AS stale_after
+),
+
+observed AS (
+    SELECT
+        station_id,
+        COALESCE(NOW() - last_reported > stale_after, FALSE) AS stale
+    FROM public.station_status_latest
+    CROSS JOIN settings
+),
+
+open_alerts AS (
+    SELECT station_id, alert_type
+    FROM public.active_alerts
+    WHERE alert_type <> 'STALE'
+
+    UNION ALL
+
+    SELECT station_id, 'STALE'
+    FROM observed
+    WHERE stale
+),
+
+alerts AS (
     SELECT
         station_id,
 
@@ -35,7 +68,7 @@ WITH alerts AS (
         bool_or(alert_type = 'EMPTY') AS empty_station,
         bool_or(alert_type = 'LOW_BIKES') AS low_bikes
 
-    FROM public.active_alerts
+    FROM open_alerts
     GROUP BY station_id
 )
 
