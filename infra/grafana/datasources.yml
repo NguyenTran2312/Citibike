@@ -21,4 +21,4 @@ datasources:
     url: http://trino:8080
     jsonData:
       catalog: iceberg
-      schema: gold
+      schema: silver  # tạm thời: Gold (#29) chưa có; đổi lại thành gold khi dashboard chuyển sang Gold
