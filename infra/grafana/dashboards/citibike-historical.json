@@ -1,18 +1,21 @@
 {
   "uid": "citibike-historical",
   "title": "Citi Bike Historical (Silver)",
+  "description": "Số chuyến công khai trong Citi Bike Trip History, không khẳng định bao gồm mọi chuyến đi thực tế. Trục thời gian và khoảng chọn là giờ địa phương New York: start_date/start_hour không kèm múi giờ, dashboard đặt timezone UTC chỉ để hiển thị nguyên giá trị đó, không quy đổi. Tạm thời đọc iceberg.silver.trips vì Gold (#29) chưa có; phải chuyển sang Gold sau.",
   "schemaVersion": 39,
   "version": 1,
   "editable": true,
+  "timezone": "utc",
   "time": {
-    "from": "2026-01-01T00:00:00Z",
-    "to": "2026-10-31T23:59:59Z"
+    "from": "2026-01-01T00:00:00.000Z",
+    "to": "2026-10-31T23:59:59.999Z"
   },
   "panels": [
     {
       "id": 1,
       "type": "stat",
-      "title": "Trips valid (trip_validity = OK)",
+      "title": "Trips with a reliable start time",
+      "description": "Chuyến được đếm khi giờ bắt đầu đáng tin cậy: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Lọc theo giờ bắt đầu (làm tròn xuống giờ) trong khoảng thời gian đang chọn, theo giờ New York. Chuyến bắt đầu trước khoảng chọn không được tính, dù nằm trong file của tháng đó; đối chiếu với cột counted_in_range của panel \"Rows by source_month\".",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -23,18 +26,35 @@
         "type": "trino-datasource",
         "uid": "citibike-trino"
       },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
           "refId": "A",
-          "format": "table",
-          "rawSql": "SELECT count(*) AS trips FROM iceberg.silver.trips WHERE trip_validity = 'OK' AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)"
+          "format": 1,
+          "rawSQL": "SELECT count(*) AS trips FROM iceberg.silver.trips WHERE (trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK')) AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)"
         }
       ]
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Ride IDs (approximate, ~2% error)",
+      "title": "Distinct ride IDs (estimate, ±2.3%)",
+      "description": "Ước lượng bằng approx_distinct (sai số chuẩn khoảng 2,3%), cùng điều kiện đếm và khoảng thời gian với panel số chuyến. Không phải số chính xác: có thể lớn hơn số chuyến và không phát hiện được trùng lặp nhỏ. silver.trips có một dòng cho mỗi ride_id; kiểm tra duy nhất chính xác: tests/integration/bat12_silver_invariants.py.",
       "gridPos": {
         "x": 6,
         "y": 0,
@@ -45,18 +65,34 @@
         "type": "trino-datasource",
         "uid": "citibike-trino"
       },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
       "targets": [
         {
           "refId": "A",
-          "format": "table",
-          "rawSql": "SELECT approx_distinct(ride_id) AS rides FROM iceberg.silver.trips WHERE $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)"
+          "format": 1,
+          "rawSQL": "SELECT approx_distinct(ride_id) AS rides FROM iceberg.silver.trips WHERE (trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK')) AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)"
         }
       ]
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Trips by local hour (New York)",
+      "title": "Trips by start hour (New York local time)",
+      "description": "Chuyến được đếm khi giờ bắt đầu đáng tin cậy: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Trục thời gian là giờ địa phương New York (nhãn UTC của Grafana chỉ để không quy đổi). Mỗi điểm là một giờ của một ngày; giờ không có chuyến không có điểm.",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -70,15 +106,16 @@
       "targets": [
         {
           "refId": "A",
-          "format": "time_series",
-          "rawSql": "SELECT CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR AS time, count(*) AS trips FROM iceberg.silver.trips WHERE trip_validity = 'OK' AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR) GROUP BY 1 ORDER BY 1"
+          "format": 0,
+          "rawSQL": "SELECT CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR AS time, count(*) AS trips FROM iceberg.silver.trips WHERE (trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK')) AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR) GROUP BY 1 ORDER BY 1"
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Trips by day",
+      "title": "Trips by start day (New York local time)",
+      "description": "Chuyến được đếm khi giờ bắt đầu đáng tin cậy: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Trục thời gian là giờ địa phương New York (nhãn UTC của Grafana chỉ để không quy đổi). Ngày ở đầu hoặc cuối khoảng chọn chỉ đủ khi khoảng chọn trọn ngày.",
       "gridPos": {
         "x": 0,
         "y": 12,
@@ -92,15 +129,16 @@
       "targets": [
         {
           "refId": "A",
-          "format": "time_series",
-          "rawSql": "SELECT date_trunc('day', CAST(start_date AS timestamp)) AS time, count(*) AS trips FROM iceberg.silver.trips WHERE trip_validity = 'OK' AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR) GROUP BY 1 ORDER BY 1"
+          "format": 0,
+          "rawSQL": "SELECT date_trunc('day', CAST(start_date AS timestamp)) AS time, count(*) AS trips FROM iceberg.silver.trips WHERE (trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK')) AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR) GROUP BY 1 ORDER BY 1"
         }
       ]
     },
     {
       "id": 5,
       "type": "table",
-      "title": "trip_validity breakdown (whole table)",
+      "title": "Rows by trip_validity (whole table)",
+      "description": "Toàn bảng, không theo khoảng thời gian đang chọn. silver_rows: mọi dòng. counted_trips: dòng thỏa điều kiện đếm chuyến.",
       "gridPos": {
         "x": 0,
         "y": 20,
@@ -114,15 +152,16 @@
       "targets": [
         {
           "refId": "A",
-          "format": "table",
-          "rawSql": "SELECT trip_validity, count(*) AS trips FROM iceberg.silver.trips GROUP BY 1 ORDER BY 1"
+          "format": 1,
+          "rawSQL": "SELECT trip_validity, count(*) AS silver_rows, count_if((trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK'))) AS counted_trips FROM iceberg.silver.trips GROUP BY 1 ORDER BY 1"
         }
       ]
     },
     {
       "id": 6,
       "type": "table",
-      "title": "Reconciliation by source_month",
+      "title": "Rows by source_month (whole table)",
+      "description": "silver_rows: mọi dòng của tháng nguồn, không theo khoảng thời gian đang chọn. counted_in_range: dòng thỏa điều kiện đếm và có giờ bắt đầu trong khoảng đang chọn; tổng cột này bằng panel \"Trips with a reliable start time\". File của một tháng có thể chứa chuyến bắt đầu cuối tháng trước, nên hai cột có thể khác nhau.",
       "gridPos": {
         "x": 12,
         "y": 20,
@@ -136,8 +175,8 @@
       "targets": [
         {
           "refId": "A",
-          "format": "table",
-          "rawSql": "SELECT source_month, trip_validity, count(*) AS trips FROM iceberg.silver.trips GROUP BY 1, 2 ORDER BY 1, 2"
+          "format": 1,
+          "rawSQL": "SELECT source_month, trip_validity, count(*) AS silver_rows, count_if((trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK')) AND $__timeFilter(CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR)) AS counted_in_range FROM iceberg.silver.trips GROUP BY 1, 2 ORDER BY 1, 2"
         }
       ]
     }
