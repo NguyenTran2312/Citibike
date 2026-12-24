@@ -1,0 +1,126 @@
+{
+  "captured_at_utc": "2026-12-10T11:28:07.758930+00:00",
+  "user_timezone": "Asia/Saigon",
+  "git": {
+    "command": [
+      "git",
+      "-c",
+      "core.filemode=false",
+      "status",
+      "--short"
+    ],
+    "exit_code": 0,
+    "output": "M batch/README.md\n M tests/README.md\n M tests/batch/silver_fixtures.py\n M tests/integration/bat_silver_e2e.sh\n?? docs/bat12-handover.md\n?? docs/superpowers/\n?? tests/batch/quality_oracle.py\n?? tests/batch/test_silver_quality.py\n?? tests/integration/bat12_check.py"
+  },
+  "branch": {
+    "command": [
+      "git",
+      "branch",
+      "--show-current"
+    ],
+    "exit_code": 0,
+    "output": "test/bat-12-data-quality"
+  },
+  "head": {
+    "command": [
+      "git",
+      "rev-parse",
+      "HEAD"
+    ],
+    "exit_code": 0,
+    "output": "a4ab4780830c9e661d202c05c0cbf97a225f8e7b"
+  },
+  "compose": {
+    "command": [
+      "docker",
+      "compose",
+      "version"
+    ],
+    "exit_code": 0,
+    "output": "Docker Compose version v5.6.1"
+  },
+  "docker": {
+    "command": [
+      "docker",
+      "version",
+      "--format",
+      "{{.Client.Version}} / {{.Server.Version}}"
+    ],
+    "exit_code": 0,
+    "output": "29.9.2 / 29.9.2"
+  },
+  "images": {
+    "apache/spark:3.5.6": {
+      "command": [
+        "docker",
+        "image",
+        "inspect",
+        "apache/spark:3.5.6",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit_code": 0,
+      "output": "sha256:599722640c8a42ff5ecca329a3faa5371b3bd5c752b320776d5cdd1eed3441ac"
+    },
+    "citibike/spark:3.5.6-local": {
+      "command": [
+        "docker",
+        "image",
+        "inspect",
+        "citibike/spark:3.5.6-local",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit_code": 0,
+      "output": "sha256:9383d406a5f6fdae640665926bb4a81da497bb085ffe69f631d89a92e9a4878e"
+    },
+    "citibike/python:local": {
+      "command": [
+        "docker",
+        "image",
+        "inspect",
+        "citibike/python:local",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit_code": 0,
+      "output": "sha256:8a0c6617050d14513279881ed85d2310d7d30f188edfd2193c3295d752762e4d"
+    },
+    "trinodb/trino:484": {
+      "command": [
+        "docker",
+        "image",
+        "inspect",
+        "trinodb/trino:484",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit_code": 0,
+      "output": "sha256:2704eb53935af5e582d63d6033e9bf99d20c325e9b0e30b1016ef59a4773979f"
+    },
+    "bitnamilegacy/minio:2025.4.22": {
+      "command": [
+        "docker",
+        "image",
+        "inspect",
+        "bitnamilegacy/minio:2025.4.22",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit_code": 0,
+      "output": "sha256:50cec18ac4184af4671a78aedd5554942c8ae105d51a465fa82037949046da01"
+    },
+    "apache/iceberg-rest-fixture@sha256:009f9f6897cc1e8fd6e8133c401c7a3e7c333c71293a621d06a71570ae989c29": {
+      "command": [
+        "docker",
+        "image",
+        "inspect",
+        "apache/iceberg-rest-fixture@sha256:009f9f6897cc1e8fd6e8133c401c7a3e7c333c71293a621d06a71570ae989c29",
+        "--format",
+        "{{.Id}}"
+      ],
+      "exit_code": 0,
+      "output": "sha256:009f9f6897cc1e8fd6e8133c401c7a3e7c333c71293a621d06a71570ae989c29"
+    }
+  }
+}

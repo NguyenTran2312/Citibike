@@ -1,0 +1,45 @@
+# Override for tests/integration/test_ha_recovery.py, on top of docker-compose.yml and
+# poller-shutdown.compose.yml (GBFS mock). The test sets COMPOSE_FILE and the two host ports it
+# uses (Kafka, MinIO); no other service is published, so it can start next to the dev stack.
+# Images carry the project name: a run never rebuilds the shared citibike/* tags.
+x-spark-image: &spark-image
+  image: ${COMPOSE_PROJECT_NAME}/spark:ha
+
+x-python-image: &python-image
+  image: ${COMPOSE_PROJECT_NAME}/python:ha
+
+services:
+  spark-master:
+    <<: *spark-image
+    ports: !reset []
+
+  spark-worker:
+    <<: *spark-image
+    ports: !reset []
+
+  spark-streaming:
+    <<: *spark-image
+    environment:
+      STREAM_TRIGGER_INTERVAL: 30 seconds
+
+  gbfs-poller: *python-image
+
+  latest-state-consumer: *python-image
+
+  gbfs-mock: *python-image
+
+  iceberg-rest:
+    ports: !reset []
+
+  postgres:
+    ports: !reset []
+
+  trino:
+    ports: !reset []
+
+networks:
+  # Explicit: Docker's default address pools run out on a host with many old test networks.
+  citibike:
+    ipam:
+      config:
+        - subnet: ${HA_SUBNET:-10.213.82.0/24}

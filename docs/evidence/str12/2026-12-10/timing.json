@@ -1,0 +1,22 @@
+{
+  "interpretation": "A large wall-clock discontinuity is observed; host suspension/scheduling cause is not established. Runner time and file timestamps measure different things.",
+  "largest_wall_clock_gaps": [
+    {
+      "from": "56-helper-stats.log",
+      "seconds_between_file_writes": 53058.404,
+      "to": "57-helper-batches.log"
+    },
+    {
+      "from": "39-helper-stats.log",
+      "seconds_between_file_writes": 381.306,
+      "to": "40-t5-bronze-minio-paused.log"
+    },
+    {
+      "from": "25-helper-stats.log",
+      "seconds_between_file_writes": 102.861,
+      "to": "26-t3-bronze-finish.log"
+    }
+  ],
+  "legacy_runner_seconds": 4005.036,
+  "new_acceptance_runner_seconds": 1609.071
+}

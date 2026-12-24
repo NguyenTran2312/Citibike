@@ -60,7 +60,8 @@ from confluent_kafka import Consumer, Producer, TopicPartition
 from confluent_kafka.admin import AdminClient, NewTopic
 
 # 127.0.0.1, not localhost: on some hosts localhost resolves to IPv6 first and the
-# broker's advertised EXTERNAL listener is IPv4.
+# broker's advertised EXTERNAL listener is IPv4. Pin each client too: broker
+# metadata advertises localhost independently of the bootstrap address.
 KAFKA = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "127.0.0.1:9092")
 PROJECT = os.getenv("COMPOSE_PROJECT_NAME", "")
 RUN = str(int(time.time()))
@@ -74,7 +75,8 @@ JOBS = "/opt/project/streaming/jobs"
 HELPER = "/opt/project/tests/integration/str12_helper.py"
 JOB_ENV = {"GBFS_STATUS_TOPIC": TOPIC, "BRONZE_STATUS_TABLE": BRONZE,
            "SILVER_STATUS_TABLE": SILVER}
-LOG_DIR = Path(tempfile.mkdtemp(prefix="str12-"))
+LOG_DIR = Path(os.environ["STR12_LOG_DIR"]) if os.getenv("STR12_LOG_DIR") else Path(tempfile.mkdtemp(prefix="str12-"))
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 _log_count = 0
 
 
@@ -220,7 +222,8 @@ def start_and_kill_on(name, job, trigger, after=1, timeout=600):
 
 
 def end_offsets():
-    consumer = Consumer({"bootstrap.servers": KAFKA, "group.id": f"str12-{RUN}"})
+    consumer = Consumer({"bootstrap.servers": KAFKA, "group.id": f"str12-{RUN}",
+                         "broker.address.family": "v4"})
     try:
         partitions = consumer.list_topics(TOPIC, timeout=10).topics[TOPIC].partitions
         return {str(p): consumer.get_watermark_offsets(TopicPartition(TOPIC, p), timeout=10)[1]
@@ -245,16 +248,16 @@ class SparkRecoveryTest(unittest.TestCase):
                 "pauses MinIO and kills Spark drivers: set COMPOSE_PROJECT_NAME=<name>-itest "
                 "to run it on a throw-away Compose project")
         print(f"\n    logs: {LOG_DIR}", flush=True)
-        admin = AdminClient({"bootstrap.servers": KAFKA})
+        admin = AdminClient({"bootstrap.servers": KAFKA, "broker.address.family": "v4"})
         admin.create_topics([NewTopic(TOPIC, num_partitions=3, replication_factor=1)])[TOPIC] \
             .result(timeout=30)
         cls.producer = Producer({"bootstrap.servers": KAFKA, "enable.idempotence": True,
-                                 "acks": "all"})
+                                 "acks": "all", "broker.address.family": "v4"})
 
     @classmethod
     def tearDownClass(cls):
         compose("unpause", "minio", check=False)
-        AdminClient({"bootstrap.servers": KAFKA}).delete_topics([TOPIC])
+        AdminClient({"bootstrap.servers": KAFKA, "broker.address.family": "v4"}).delete_topics([TOPIC])
         try:
             helper("drop", BRONZE, SILVER)
             helper("rm", CKPT)

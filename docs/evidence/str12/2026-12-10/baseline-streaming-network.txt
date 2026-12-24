@@ -1,0 +1,60 @@
+test_invalid_fields (test_gbfs_history.ContractSchemaTest) ... ok
+test_matches_producer_json_schemas (test_gbfs_history.ContractSchemaTest)
+test_station_information_fields (test_gbfs_history.ContractSchemaTest) ... ok
+test_station_status_fields (test_gbfs_history.ContractSchemaTest) ... ok
+test_types_match_producer_json_schemas (test_gbfs_history.ContractSchemaTest)
+test_all_errors_are_reported_together (test_gbfs_history.ParseValidateTest) ... 
+test_bad_fixture_is_all_invalid (test_gbfs_history.ParseValidateTest) ... ok
+test_bronze_columns_and_types_match_the_table (test_gbfs_history.ParseValidateTest) ... ok
+test_bronze_copies_identity_fields_out_of_the_message (test_gbfs_history.ParseValidateTest) ... ok
+test_bronze_from_text_input_has_typed_null_kafka_columns (test_gbfs_history.ParseValidateTest) ... ok
+test_bronze_information_rows (test_gbfs_history.ParseValidateTest) ... ok
+test_bronze_keeps_every_message_as_received (test_gbfs_history.ParseValidateTest) ... ok
+test_epoch_in_microseconds_is_rejected (test_gbfs_history.ParseValidateTest) ... ok
+test_escaped_quotes_in_values_are_accepted (test_gbfs_history.ParseValidateTest) ... ok
+test_information_fixture_parsed_and_valid (test_gbfs_history.ParseValidateTest) ... ok
+test_information_invalid_cases (test_gbfs_history.ParseValidateTest) ... ok
+test_invalid_fixture_keeps_raw_payload_as_json_text (test_gbfs_history.ParseValidateTest) ... ok
+test_kafka_shaped_input_keeps_metadata (test_gbfs_history.ParseValidateTest) ... ok
+test_required_fields_are_enforced_by_spark_rules (test_gbfs_history.ParseValidateTest)
+test_schema_version_may_be_absent (test_gbfs_history.ParseValidateTest) ... ok
+test_status_fixture_parsed_and_valid (test_gbfs_history.ParseValidateTest) ... ok
+test_status_invalid_cases (test_gbfs_history.ParseValidateTest) ... ok
+test_strings_with_spaces_around_the_colon_are_accepted (test_gbfs_history.ParseValidateTest) ... ok
+test_valid_and_invalid_split (test_gbfs_history.ParseValidateTest) ... ok
+test_available_now_and_no_silver_start_bronze_only (test_query_plan.QueryPlanTest) ... ok
+test_checkpoint_dir_gives_each_query_a_subdirectory (test_query_plan.QueryPlanTest) ... ok
+test_console_may_run_without_a_checkpoint (test_query_plan.QueryPlanTest) ... ok
+test_defaults_match_the_contract (test_query_plan.QueryPlanTest) ... ok
+test_missing_checkpoint_is_refused (test_query_plan.QueryPlanTest) ... ok
+test_nested_checkpoint_is_refused (test_query_plan.QueryPlanTest) ... ok
+test_service_runs_four_queries_with_their_own_checkpoints (test_query_plan.QueryPlanTest) ... ok
+test_shared_checkpoint_is_refused (test_query_plan.QueryPlanTest) ... ok
+test_a_renamed_station_keeps_both_versions (test_silver_information.SilverInformationTest) ... 
+test_columns_and_types_match_the_table (test_silver_information.SilverInformationTest) ... ok
+test_dq_fails_on_duplicate_grain (test_silver_information.SilverInformationTest) ... ok
+test_dq_fails_on_out_of_range_coordinates (test_silver_information.SilverInformationTest) ... ok
+test_dq_fails_when_a_snapshot_row_is_missing (test_silver_information.SilverInformationTest) ... ok
+test_dq_passes_on_clean_silver (test_silver_information.SilverInformationTest) ... ok
+test_each_poll_is_a_snapshot_even_when_nothing_changed (test_silver_information.SilverInformationTest) ... ok
+test_every_source_field_is_kept (test_silver_information.SilverInformationTest) ... ok
+test_invalid_messages_stay_out (test_silver_information.SilverInformationTest) ... ok
+test_nullable_source_fields_stay_null (test_silver_information.SilverInformationTest) ... ok
+test_replayed_message_becomes_one_row (test_silver_information.SilverInformationTest) ... ok
+test_bronze_dq_fails_on_a_duplicated_message (test_silver_status.SilverStatusTest) ... 
+test_columns_and_types_match_the_table (test_silver_status.SilverStatusTest) ... ok
+test_different_stations_in_one_poll_are_separate_rows (test_silver_status.SilverStatusTest) ... ok
+test_dq_fails_on_duplicate_grain (test_silver_status.SilverStatusTest) ... ok
+test_dq_fails_on_rows_bronze_did_not_accept (test_silver_status.SilverStatusTest) ... ok
+test_dq_fails_when_a_valid_bronze_key_is_missing (test_silver_status.SilverStatusTest) ... ok
+test_dq_passes_on_clean_silver (test_silver_status.SilverStatusTest) ... ok
+test_dq_reconciles_with_current_rules_not_stored_bronze_flags (test_silver_status.SilverStatusTest) ... ok
+test_epoch_overflow_stays_out_of_silver (test_silver_status.SilverStatusTest) ... ok
+test_only_valid_messages_reach_silver (test_silver_status.SilverStatusTest) ... ok
+test_replayed_message_for_the_same_key_becomes_one_row (test_silver_status.SilverStatusTest) ... ok
+test_silver_revalidates_raw_value_instead_of_trusting_bronze_flags (test_silver_status.SilverStatusTest) ... ok
+test_timestamps_are_converted (test_silver_status.SilverStatusTest) ... ok
+test_unchanged_station_in_two_polls_is_two_observations (test_silver_status.SilverStatusTest) ... ok
+test_vehicle_types_are_kept_as_structs (test_silver_status.SilverStatusTest) ... ok
+Ran 58 tests in 187.712s
+OK

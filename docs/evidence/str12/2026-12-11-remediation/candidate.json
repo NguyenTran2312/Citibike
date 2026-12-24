@@ -1,0 +1,18 @@
+{
+  "archive_only_files": 73,
+  "branch": "test/str-12-streaming-recovery",
+  "commit_identity": "Git commit containing this file; exact pushed SHA and tested checkout/PR SHAs are recorded in the PR and Actions artifacts",
+  "curated_candidate_files": 99,
+  "curated_evidence_files": 82,
+  "executable_files_unchanged": 12,
+  "hosted_ci": "PENDING",
+  "independent_commit_pr_verdict": "GO",
+  "issue_closure_authorized": false,
+  "merge_authorized": false,
+  "original_evidence_files": 149,
+  "prepared_before_commit": true,
+  "retained_original_files": 76,
+  "reviewed_base": "007f060ccc18398e62fb5ed1e0bbf13a86b6638b",
+  "reviewed_original_files": 166,
+  "supplemental_archive_sha256": "f59fb9d64fe825b02917c3ce486e6fdad4870e7e3adf6484ce10ff75a8112972"
+}

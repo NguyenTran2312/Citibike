@@ -1,0 +1,430 @@
+test_archived_completed_replays_are_accepted (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_archived_completed_replays_are_accepted) ... ok
+test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) ... 
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='identity') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='path') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='missing_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='wrong_commit_id') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='invalid_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='source') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='identity') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='path') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='missing_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='wrong_commit_id') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='invalid_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='source') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='identity') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='path') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='missing_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='wrong_commit_id') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='invalid_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='source') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='identity') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='path') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='missing_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='wrong_commit_id') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='invalid_commit') ... FAIL
+  test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='source') ... FAIL
+test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) ... 
+  test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='information', value=None) ... FAIL
+  test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='information', value='2026-12-01T00:00:00Z') ... FAIL
+  test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='status', value=None) ... FAIL
+  test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='status', value='2026-12-01T00:00:00Z') ... FAIL
+test_noop_information_bronze_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_information_bronze_is_rejected) ... FAIL
+test_noop_information_silver_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_information_silver_is_rejected) ... FAIL
+test_noop_status_bronze_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_status_bronze_is_rejected) ... FAIL
+test_noop_status_silver_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_status_silver_is_rejected) ... FAIL
+test_replay_batch_id_is_derived_instead_of_assumed_zero (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_replay_batch_id_is_derived_instead_of_assumed_zero) ... ok
+test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) ... 
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='station_id') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='poll_id') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='collected_at') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='dq_error_type') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='dq_error_message') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='station_id') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='poll_id') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='collected_at') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='dq_error_type') ... FAIL
+  test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='dq_error_message') ... FAIL
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='identity')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='path')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='missing_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='wrong_commit_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='invalid_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'bronze'), corruption='source')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='identity')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='path')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='missing_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='wrong_commit_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='invalid_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('status', 'silver'), corruption='source')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='identity')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='path')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='missing_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='wrong_commit_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='invalid_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'bronze'), corruption='source')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='identity')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='path')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='missing_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='wrong_commit_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='invalid_commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_checkpoint_identity_commit_and_source_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) (case=('information', 'silver'), corruption='source')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 156, in test_checkpoint_identity_commit_and_source_corruptions_are_rejected
+    with self.subTest(case=target, corruption=corruption), self.assertRaises(AssertionError):
+                                                           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='information', value=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 131, in test_ingestion_lineage_corruptions_are_rejected_for_both_feeds
+    with self.subTest(feed=feed, value=value), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='information', value='2026-12-01T00:00:00Z')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 131, in test_ingestion_lineage_corruptions_are_rejected_for_both_feeds
+    with self.subTest(feed=feed, value=value), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='status', value=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 131, in test_ingestion_lineage_corruptions_are_rejected_for_both_feeds
+    with self.subTest(feed=feed, value=value), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) (feed='status', value='2026-12-01T00:00:00Z')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 131, in test_ingestion_lineage_corruptions_are_rejected_for_both_feeds
+    with self.subTest(feed=feed, value=value), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_noop_information_bronze_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_information_bronze_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 143, in test_noop_information_bronze_is_rejected
+    with self.assertRaises(AssertionError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_noop_information_silver_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_information_silver_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 147, in test_noop_information_silver_is_rejected
+    with self.assertRaises(AssertionError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_noop_status_bronze_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_status_bronze_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 135, in test_noop_status_bronze_is_rejected
+    with self.assertRaises(AssertionError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_noop_status_silver_is_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_noop_status_silver_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 139, in test_noop_status_silver_is_rejected
+    with self.assertRaises(AssertionError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='station_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='poll_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='collected_at')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='dq_error_type')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='information', field='dq_error_message')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='station_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='poll_id')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='collected_at')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='dq_error_type')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+======================================================================
+FAIL: test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (tests.unit.test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) (feed='status', field='dq_error_message')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/unit/test_str12_review_regressions.py", line 120, in test_ten_bronze_business_and_diagnostic_corruptions_are_rejected
+    with self.subTest(feed=feed, field=field), self.assertRaises(AssertionError):
+                                               ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+AssertionError: AssertionError not raised
+
+----------------------------------------------------------------------
+Ran 9 tests in 12.862s
+
+FAILED (failures=42)

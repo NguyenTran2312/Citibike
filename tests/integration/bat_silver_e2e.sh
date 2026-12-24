@@ -16,6 +16,10 @@
 # as timestamp(6) with time zone, with the same values under two session time zones.
 set -uo pipefail
 cd "$(dirname "$0")/../.."
+PROJECT_ROOT=$(pwd -P)
+# Docker Desktop can invalidate a WSL cwd on a Windows bind mount. Re-enter the
+# repository for host Python so imports resolve from the current mount.
+host_python() { (cd "$PROJECT_ROOT" && python3 "$@"); }
 
 case "${COMPOSE_PROJECT_NAME:-}" in
   *-itest) ;;
@@ -60,10 +64,11 @@ bronze() { SUBMIT_ENV="-e TRIP_START_MONTH=$1 -e TRIP_END_MONTH=$1" submit spark
 silver() { submit spark-batch-silver /opt/project/batch/jobs/trips_silver.py; }
 silver_status() { SUBMIT_ENV="-e SILVER_STATUS_ONLY=1" submit spark-batch-silver /opt/project/batch/jobs/trips_silver.py; }
 silver_crash() { submit spark-batch-silver /opt/project/tests/integration/silver_crash.py "$1"; }
+capture_quality() { submit spark-batch-silver /opt/project/tests/integration/bat12_check.py; }
 trino_json() { dc exec -T trino trino --output-format JSON --execute "$1"; }
 trino_tz() { dc exec -T trino trino --output-format JSON --timezone "$1" --execute "$2"; }
 
-python3 tests/integration/bat_silver_fixture.py build "$BAT_FIXTURE_DIR" v1 > "$LOG_DIR/fixture-v1.log"
+host_python tests/integration/bat_silver_fixture.py build "$BAT_FIXTURE_DIR" v1 > "$LOG_DIR/fixture-v1.log"
 dc stop trino > "$LOG_DIR/trino-stop.log" 2>&1  # Spark and Trino do not run at the same time (memory)
 expect 0 "stack up" dc up -d --wait minio iceberg-rest spark-master spark-worker trip-fixture
 
@@ -81,8 +86,12 @@ logged "03 silver" '"silver_rows": 8, "conflict_records": 7, "conflict_ride_ids"
 logged "03 silver" '"rejected_without_ride_id": 1'
 expect 0 "04 silver status" silver_status
 logged "04 silver status" '"state": "COMPLETE"'
+expect 0 "04 quality capture" capture_quality
 expect 0 "05 silver rerun" silver
 logged "05 silver rerun" '"silver_rows": 8, "conflict_records": 7'
+expect 0 "05 quality capture" capture_quality
+expect 0 "05 business content unchanged" host_python tests/integration/bat12_check.py compare \
+  "$LOG_DIR/04 quality capture.log" "$LOG_DIR/05 quality capture.log"
 
 # --- K1: SIGKILL between the two commits, then recovery by rerun ---------------
 expect nonzero "06 silver killed after the audit commit" silver_crash crash-run
@@ -95,15 +104,21 @@ logged "07 silver status after the crash" '"audit": {"snapshot_id": [0-9]*, "run
 expect 0 "08 silver rerun recovers" silver
 expect 0 "08 silver status after rerun" silver_status
 logged "08 silver status after rerun" '"state": "COMPLETE"'
+expect 0 "08 quality capture after recovery" capture_quality
+expect 0 "08 recovered business content unchanged" host_python tests/integration/bat12_check.py compare \
+  "$LOG_DIR/04 quality capture.log" "$LOG_DIR/08 quality capture after recovery.log"
 
 # --- F1: November re-staged upstream; Silver refuses until Bronze reloads it ---
-python3 tests/integration/bat_silver_fixture.py build "$BAT_FIXTURE_DIR" v2 > "$LOG_DIR/fixture-v2.log"
+host_python tests/integration/bat_silver_fixture.py build "$BAT_FIXTURE_DIR" v2 > "$LOG_DIR/fixture-v2.log"
 expect 0 "09 downloader 2026-11 changed source" downloader 2026-11
 logged "09 downloader 2026-11 changed source" "upstream ETag changed"
 expect 1 "10 silver refuses the re-staged month" silver
 logged "10 silver refuses the re-staged month" "FAILED before publishing; both Silver tables unchanged"
 logged "10 silver refuses the re-staged month" "2026-11: Bronze was loaded from generation"
 expect 0 "10 silver status unchanged" silver_status
+expect 0 "10 quality capture after refusal" capture_quality
+expect 0 "10 refused run preserves publication" host_python tests/integration/bat12_check.py compare \
+  "$LOG_DIR/08 quality capture after recovery.log" "$LOG_DIR/10 quality capture after refusal.log" --same-publication
 expect 0 "11 bronze 2026-11 reload" bronze 2026-11
 expect 0 "11 silver after the Bronze reload" silver
 logged "11 silver after the Bronze reload" '"silver_rows": 8, "conflict_records": 7'
@@ -125,7 +140,7 @@ trino_tz UTC "$Q" > "$LOG_DIR/trino-utc.json" 2>&1
 trino_tz America/New_York "$Q" > "$LOG_DIR/trino-ny.json" 2>&1
 cmp -s "$LOG_DIR/trino-utc.json" "$LOG_DIR/trino-ny.json"
 result $? "13 Trino: same wall clock and instant under UTC and America/New_York sessions"
-python3 - "$LOG_DIR/trino-utc.json" <<'PY'
+host_python - "$LOG_DIR/trino-utc.json" <<'PY'
 import json, sys
 rows = {r["local"][:19]: (r["epoch"], r["s"]) for r in (json.loads(l) for l in open(sys.argv[1]) if l.strip())}
 print(rows)
@@ -135,7 +150,7 @@ sys.exit(0 if rows == {"2026-03-08 01:30:00": (1772951400.0, "OK"),      # C1: E
 PY
 result $? "13 Trino: wall clock kept; instant only outside the DST gap/overlap"
 trino_json "SELECT ride_id, source_month, source_file, row_number, conflict_fields FROM iceberg.silver.trips_conflict_audit ORDER BY 1, 2, 3, 4" > "$LOG_DIR/trino-audit.json" 2>&1
-python3 - "$LOG_DIR/trino-audit.json" <<'EOF'
+host_python - "$LOG_DIR/trino-audit.json" <<'EOF'
 import json, sys
 sys.path.insert(0, ".")
 from tests.batch.silver_fixtures import FULL_AUDIT

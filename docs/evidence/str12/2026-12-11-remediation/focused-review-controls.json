@@ -1,0 +1,779 @@
+{
+  "positive_original": [
+    {
+      "case": "four-query/before-crash/information",
+      "result": {
+        "produced": 100,
+        "accepted_occurrences": 100,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 100,
+        "silver_rows": 100,
+        "bronze_sha256": "018f72a0b7a469d428524e488eacc928aa08579f762b9505f6ca3304734fcb7c",
+        "silver_sha256": "8ed3bacef47b84b75373d65a9aac720fd6ecf15251646d3c8221c3b1653ca09e",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "four-query/before-crash/status",
+      "result": {
+        "produced": 100,
+        "accepted_occurrences": 100,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 100,
+        "silver_rows": 100,
+        "bronze_sha256": "790d5c7021af426bd8422c278bdb14d5500de4be8f026e49b44c694f3075e77b",
+        "silver_sha256": "bba064003aac343d0bad632ab7c822903370f88c23fe3a207ba6545138d3e51c",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "four-query/after-recovery/information",
+      "result": {
+        "produced": 107,
+        "accepted_occurrences": 105,
+        "rejected": 2,
+        "duplicate_occurrences": 2,
+        "bronze_rows": 107,
+        "silver_rows": 103,
+        "bronze_sha256": "e907a09dd933f9601547a21ad45715b34d96aa86d24d29ec8b456ff19f629337",
+        "silver_sha256": "cceae4c7c664680a4893bbdf3cb658c084ddc1785610cf4927ef27b26f6ac9f3",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "four-query/after-recovery/status",
+      "result": {
+        "produced": 107,
+        "accepted_occurrences": 105,
+        "rejected": 2,
+        "duplicate_occurrences": 2,
+        "bronze_rows": 107,
+        "silver_rows": 103,
+        "bronze_sha256": "e7160478c0738df840772058ad944ca1a7b5a1fb14a579c5e103a0ddec343dcc",
+        "silver_sha256": "f39243f545db1c366a1c88f1b5ba11943d4907e7eea5b7760ce5cd8dc12582ba",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/bronze/committed-before-restart",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "eb82f1cd86a61ad456c0b726ec90c18b5accb6080a18c73161e11b99224401b4",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/bronze/after-replay",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "eb82f1cd86a61ad456c0b726ec90c18b5accb6080a18c73161e11b99224401b4",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/silver/committed-before-restart",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "eb82f1cd86a61ad456c0b726ec90c18b5accb6080a18c73161e11b99224401b4",
+        "silver_sha256": "9c2011e40b4af0f6583188218ce0cf8813ff13246a72d3fd5ec9c2a91893ab23",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/silver/after-replay",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "eb82f1cd86a61ad456c0b726ec90c18b5accb6080a18c73161e11b99224401b4",
+        "silver_sha256": "9c2011e40b4af0f6583188218ce0cf8813ff13246a72d3fd5ec9c2a91893ab23",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/bronze/committed-before-restart",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "32601a0dfb2a75383de02d3ae159ef9d130cab93a1205695820cfe9b94a96ce1",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/bronze/after-replay",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "32601a0dfb2a75383de02d3ae159ef9d130cab93a1205695820cfe9b94a96ce1",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/silver/committed-before-restart",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "32601a0dfb2a75383de02d3ae159ef9d130cab93a1205695820cfe9b94a96ce1",
+        "silver_sha256": "64d499cc83425bb10d196e03ff9abff64c2e4c6278df0da96268457527a2377d",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/silver/after-replay",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "32601a0dfb2a75383de02d3ae159ef9d130cab93a1205695820cfe9b94a96ce1",
+        "silver_sha256": "64d499cc83425bb10d196e03ff9abff64c2e4c6278df0da96268457527a2377d",
+        "status": "PASS"
+      }
+    }
+  ],
+  "positive_fresh": [
+    {
+      "case": "four-query/before-crash/information",
+      "result": {
+        "produced": 100,
+        "accepted_occurrences": 100,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 100,
+        "silver_rows": 100,
+        "bronze_sha256": "32725defc42ade181f3bf1c083856ca9024be933e9108999ce066059620e5800",
+        "silver_sha256": "6b6b005329c12a8c85362919a59522e2fde64a01e3b101b65d2137b1d95be236",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "four-query/before-crash/status",
+      "result": {
+        "produced": 100,
+        "accepted_occurrences": 100,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 100,
+        "silver_rows": 100,
+        "bronze_sha256": "6f15dcabafd36fcd2e37536e03db426cd64fe3d27f97a3e0b48c35c346b4be2b",
+        "silver_sha256": "2ffd8b4417d323bde91256a48f8ca9d674c33d16cf2c1a077bc3ca905b062f2a",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "four-query/after-recovery/information",
+      "result": {
+        "produced": 107,
+        "accepted_occurrences": 105,
+        "rejected": 2,
+        "duplicate_occurrences": 2,
+        "bronze_rows": 107,
+        "silver_rows": 103,
+        "bronze_sha256": "984e743c70e5bf7bb817402e766fe5bcb3faf286487129bd0f39736641b4fc35",
+        "silver_sha256": "f71fc0fc499fd273efef7ce0c8530e9385c674989043516602eaeb2203598d4e",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "four-query/after-recovery/status",
+      "result": {
+        "produced": 107,
+        "accepted_occurrences": 105,
+        "rejected": 2,
+        "duplicate_occurrences": 2,
+        "bronze_rows": 107,
+        "silver_rows": 103,
+        "bronze_sha256": "a29544f85053f3ee4212bfe979540999709b5c85c582830ef862911a28298eab",
+        "silver_sha256": "38fe6aa600d40a42d824852f62eeb41a0e04fc522a0cf2d2e9e46fc05db2b942",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/bronze/committed-before-restart",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "36a0105d24ed6ccd48b02d3f0846fdaa9a589b4d7842a4f85e713cd9d3d198bb",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/bronze/after-replay",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "36a0105d24ed6ccd48b02d3f0846fdaa9a589b4d7842a4f85e713cd9d3d198bb",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/silver/committed-before-restart",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "36a0105d24ed6ccd48b02d3f0846fdaa9a589b4d7842a4f85e713cd9d3d198bb",
+        "silver_sha256": "f2d8a4fe114cc9be1249a2f9019a06225ffabfe339773c931ca5fea0727b5945",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "information/silver/after-replay",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "36a0105d24ed6ccd48b02d3f0846fdaa9a589b4d7842a4f85e713cd9d3d198bb",
+        "silver_sha256": "f2d8a4fe114cc9be1249a2f9019a06225ffabfe339773c931ca5fea0727b5945",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/bronze/committed-before-restart",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "29e659588590fd4bdb01af9e7f51c140e8b2e0fe8c802e5cb0ddf740926e4c4c",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/bronze/after-replay",
+      "result": {
+        "bronze_rows": 3,
+        "bronze_sha256": "29e659588590fd4bdb01af9e7f51c140e8b2e0fe8c802e5cb0ddf740926e4c4c",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/silver/committed-before-restart",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "29e659588590fd4bdb01af9e7f51c140e8b2e0fe8c802e5cb0ddf740926e4c4c",
+        "silver_sha256": "a9f16f1f5261774ad411814d57b2b5c4f24338debdfe11abe8ce795dfe81b9e4",
+        "status": "PASS"
+      }
+    },
+    {
+      "case": "status/silver/after-replay",
+      "result": {
+        "produced": 3,
+        "accepted_occurrences": 3,
+        "rejected": 0,
+        "duplicate_occurrences": 0,
+        "bronze_rows": 3,
+        "silver_rows": 3,
+        "bronze_sha256": "29e659588590fd4bdb01af9e7f51c140e8b2e0fe8c802e5cb0ddf740926e4c4c",
+        "silver_sha256": "a9f16f1f5261774ad411814d57b2b5c4f24338debdfe11abe8ce795dfe81b9e4",
+        "status": "PASS"
+      }
+    }
+  ],
+  "controls": [
+    {
+      "category": "original_bronze",
+      "case": "information/station_id",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "information/poll_id",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "information/collected_at",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "information/dq_error_type",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "information/dq_error_message",
+      "rejected": true,
+      "reason": "valid Bronze row must have NULL dq_error_message"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/missing_bronze",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/missing_silver",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/equal_count_duplicate",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/duplicate_silver",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/nested_payload",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/wrong_lineage",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "information/wrong_clock",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "lineage",
+      "case": "information/silver/None",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "lineage",
+      "case": "information/bronze/None",
+      "rejected": true,
+      "reason": "Bronze source ingestion clock missing"
+    },
+    {
+      "category": "lineage",
+      "case": "information/silver/2026-12-01T00:00:00Z",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "lineage",
+      "case": "information/bronze/2026-12-01T00:00:00Z",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "status/station_id",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "status/poll_id",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "status/collected_at",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "status/dq_error_type",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_bronze",
+      "case": "status/dq_error_message",
+      "rejected": true,
+      "reason": "valid Bronze row must have NULL dq_error_message"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/missing_bronze",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/missing_silver",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/equal_count_duplicate",
+      "rejected": true,
+      "reason": "Bronze source occurrence/business/diagnostic mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/duplicate_silver",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/nested_payload",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/wrong_lineage",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_negative",
+      "case": "status/wrong_clock",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "lineage",
+      "case": "status/silver/None",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "lineage",
+      "case": "status/bronze/None",
+      "rejected": true,
+      "reason": "Bronze source ingestion clock missing"
+    },
+    {
+      "category": "lineage",
+      "case": "status/silver/2026-12-01T00:00:00Z",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "lineage",
+      "case": "status/bronze/2026-12-01T00:00:00Z",
+      "rejected": true,
+      "reason": "Silver business content/lineage mismatch (missing, duplicate or changed)"
+    },
+    {
+      "category": "original_noop",
+      "case": "status/bronze",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/bronze/identity",
+      "rejected": true,
+      "reason": "replay checkpoint query identity changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/bronze/path",
+      "rejected": true,
+      "reason": "replay checkpoint path changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/bronze/missing_commit",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/bronze/wrong_commit_id",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/bronze/invalid_commit",
+      "rejected": true,
+      "reason": "invalid commits marker format"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/bronze/source",
+      "rejected": true,
+      "reason": "replay source boundary changed"
+    },
+    {
+      "category": "original_noop",
+      "case": "status/silver",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/silver/identity",
+      "rejected": true,
+      "reason": "replay checkpoint query identity changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/silver/path",
+      "rejected": true,
+      "reason": "replay checkpoint path changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/silver/missing_commit",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/silver/wrong_commit_id",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/silver/invalid_commit",
+      "rejected": true,
+      "reason": "invalid commits marker format"
+    },
+    {
+      "category": "checkpoint",
+      "case": "status/silver/source",
+      "rejected": true,
+      "reason": "replay source boundary changed"
+    },
+    {
+      "category": "original_noop",
+      "case": "information/bronze",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/bronze/identity",
+      "rejected": true,
+      "reason": "replay checkpoint query identity changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/bronze/path",
+      "rejected": true,
+      "reason": "replay checkpoint path changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/bronze/missing_commit",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/bronze/wrong_commit_id",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/bronze/invalid_commit",
+      "rejected": true,
+      "reason": "invalid commits marker format"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/bronze/source",
+      "rejected": true,
+      "reason": "replay source boundary changed"
+    },
+    {
+      "category": "original_noop",
+      "case": "information/silver",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/silver/identity",
+      "rejected": true,
+      "reason": "replay checkpoint query identity changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/silver/path",
+      "rejected": true,
+      "reason": "replay checkpoint path changed"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/silver/missing_commit",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/silver/wrong_commit_id",
+      "rejected": true,
+      "reason": "missing commits entry for crashed batch 0"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/silver/invalid_commit",
+      "rejected": true,
+      "reason": "invalid commits marker format"
+    },
+    {
+      "category": "checkpoint",
+      "case": "information/silver/source",
+      "rejected": true,
+      "reason": "replay source boundary changed"
+    }
+  ],
+  "fresh_transitions": [
+    {
+      "case": "status-bronze",
+      "transition": {
+        "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/status",
+        "query_id": "9f413f28-f69f-4072-a149-bd85401568e1",
+        "batch_id": 0,
+        "source_boundary": [
+          {
+            "gbfs.status.str12test.4b8d89b86386": {
+              "2": 1,
+              "1": 1,
+              "0": 1
+            }
+          }
+        ],
+        "commit_marker_present": true,
+        "pending_after": false,
+        "status": "PASS"
+      },
+      "exit": 137,
+      "rows": [
+        3,
+        3
+      ],
+      "snapshots": [
+        1,
+        1
+      ]
+    },
+    {
+      "case": "status-silver",
+      "transition": {
+        "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_status",
+        "query_id": "fa2fc917-4e5e-462e-9fb5-692555d578b0",
+        "batch_id": 0,
+        "source_boundary": [
+          {
+            "version": 1,
+            "snapshot_id": 90183686336373454,
+            "position": 1,
+            "scan_all_files": false
+          }
+        ],
+        "commit_marker_present": true,
+        "pending_after": false,
+        "status": "PASS"
+      },
+      "exit": 137,
+      "rows": [
+        3,
+        3
+      ],
+      "snapshots": [
+        1,
+        2
+      ]
+    },
+    {
+      "case": "information-bronze",
+      "transition": {
+        "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/information",
+        "query_id": "dd7e610b-0d6c-4f07-8f35-1515ab267836",
+        "batch_id": 0,
+        "source_boundary": [
+          {
+            "gbfs.information.str12test.4b8d89b86386": {
+              "2": 1,
+              "1": 1,
+              "0": 1
+            }
+          }
+        ],
+        "commit_marker_present": true,
+        "pending_after": false,
+        "status": "PASS"
+      },
+      "exit": 137,
+      "rows": [
+        3,
+        3
+      ],
+      "snapshots": [
+        1,
+        1
+      ]
+    },
+    {
+      "case": "information-silver",
+      "transition": {
+        "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information",
+        "query_id": "8143d82c-b927-42b8-a65a-6076657bac46",
+        "batch_id": 0,
+        "source_boundary": [
+          {
+            "version": 1,
+            "snapshot_id": 7014281510639191502,
+            "position": 1,
+            "scan_all_files": false
+          }
+        ],
+        "commit_marker_present": true,
+        "pending_after": false,
+        "status": "PASS"
+      },
+      "exit": 137,
+      "rows": [
+        3,
+        3
+      ],
+      "snapshots": [
+        1,
+        2
+      ]
+    }
+  ],
+  "batch_17": "PASS for four cases",
+  "unit": {
+    "passed": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

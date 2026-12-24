@@ -1,0 +1,45 @@
+2026-12-18T07:57:22+00:00 [citibike-job] job probe: container citibike-air-probe-9dd7f3e152-t1, deadline 15s
+2026-12-18T07:57:22+00:00 [citibike-job] argv: ["docker", "compose", "-p", "citibike-air01-final-20261218-itest", "--project-directory", "/home/<user>/Citibike-air01", "-f", "/home/<user>/Citibike-air01/docker-compose.yml", "-f", "/home/<user>/Citibike-air01/infra/airflow/compose.launcher.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/bat-fixture.compose.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/air01.compose.yml", "--profile", "tools", "run", "--no-deps", "-T", "--name", "citibike-air-probe-9dd7f3e152-t1", "--label", "org.citibike.airflow.dag_id=air01_probe", "--label", "org.citibike.airflow.run_id=E8", "--label", "org.citibike.airflow.task_id=probe", "--label", "org.citibike.airflow.try_number=1", "--label", "org.citibike.role=writer", "--label", "org.citibike.job=probe", "-e", "CITIBIKE_JOB_ID=citibike-air-probe-9dd7f3e152-t1", "-e", "AIR01_SCENARIO=ignore-term", "air01-probe"]
+ Container citibike-air-probe-9dd7f3e152-t1 Creating
+ Container citibike-air-probe-9dd7f3e152-t1 Created
+AIR01_PROBE stderr line scenario=ignore-term
+AIR01_PROBE start scenario=ignore-term job_id=citibike-air-probe-9dd7f3e152-t1 pid=7
+AIR01_PROBE heartbeat 0
+AIR01_PROBE heartbeat 1
+AIR01_PROBE heartbeat 2
+AIR01_PROBE heartbeat 3
+AIR01_PROBE heartbeat 4
+AIR01_PROBE heartbeat 5
+AIR01_PROBE heartbeat 6
+AIR01_PROBE heartbeat 7
+AIR01_PROBE heartbeat 8
+AIR01_PROBE heartbeat 9
+AIR01_PROBE heartbeat 10
+AIR01_PROBE heartbeat 11
+AIR01_PROBE heartbeat 12
+AIR01_PROBE heartbeat 13
+AIR01_PROBE heartbeat 14
+2026-12-18T07:57:38+00:00 [citibike-job] deadline of 15s reached
+2026-12-18T07:57:38+00:00 [citibike-job] docker stop -t 20 citibike-air-probe-9dd7f3e152-t1
+AIR01_PROBE SIGTERM ignored
+AIR01_PROBE heartbeat 15
+AIR01_PROBE heartbeat 16
+AIR01_PROBE heartbeat 17
+AIR01_PROBE heartbeat 18
+AIR01_PROBE heartbeat 19
+AIR01_PROBE heartbeat 20
+AIR01_PROBE heartbeat 21
+AIR01_PROBE heartbeat 22
+AIR01_PROBE heartbeat 23
+AIR01_PROBE heartbeat 24
+AIR01_PROBE heartbeat 25
+AIR01_PROBE heartbeat 26
+AIR01_PROBE heartbeat 27
+AIR01_PROBE heartbeat 28
+AIR01_PROBE heartbeat 29
+AIR01_PROBE heartbeat 30
+AIR01_PROBE heartbeat 31
+AIR01_PROBE heartbeat 32
+AIR01_PROBE heartbeat 33
+AIR01_PROBE heartbeat 34
+CITIBIKE_RESULT {"classification": "TIMEOUT_STOPPED", "ended_at": "2026-12-18T07:57:58+00:00", "exit_code": 137, "job": "probe", "job_id": "citibike-air-probe-9dd7f3e152-t1", "launcher_exit": 67, "month": null, "notes": ["no Batch Spark application active"], "project": "citibike-air01-final-20261218-itest", "service": "air01-probe", "started_at": "2026-12-18T07:57:22+00:00"}

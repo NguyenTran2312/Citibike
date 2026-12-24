@@ -1,0 +1,572 @@
+{
+ "air01-manual-writer": {
+  "create_ns": 1797333733892928835,
+  "die": 1797333740.377989,
+  "exit": "143",
+  "job": null,
+  "run": null,
+  "service": "air01-probe",
+  "start": 1797333734.1331646,
+  "task": null
+ },
+ "citibike-air-direct-bd49f35754-t1": {
+  "create_ns": 1797333113640181726,
+  "die": 1797333382.3737965,
+  "exit": "1",
+  "job": "silver-status",
+  "run": "E1-status",
+  "service": "spark-batch-silver",
+  "start": 1797333113.9412622,
+  "task": "direct"
+ },
+ "citibike-air-download_trip_history-11164d3055-t1": {
+  "create_ns": 1797334810693577800,
+  "die": 1797334812.2877035,
+  "exit": "0",
+  "job": "download",
+  "run": "E13r",
+  "service": "trip-downloader",
+  "start": 1797334810.9217162,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-2f89de2a91-t1": {
+  "create_ns": 1797334659884912994,
+  "die": 1797334661.6472945,
+  "exit": "0",
+  "job": "download",
+  "run": "E17b",
+  "service": "trip-downloader",
+  "start": 1797334660.1149457,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-471e3117c3-t1": {
+  "create_ns": 1797334114945794775,
+  "die": 1797334127.4878695,
+  "exit": "1",
+  "job": "download",
+  "run": "E11",
+  "service": "trip-downloader",
+  "start": 1797334115.2720833,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-471e3117c3-t2": {
+  "create_ns": 1797334189718220391,
+  "die": 1797334191.0091784,
+  "exit": "0",
+  "job": "download",
+  "run": "E11",
+  "service": "trip-downloader",
+  "start": 1797334190.0050635,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-699ea910ad-t1": {
+  "create_ns": 1797334978202540562,
+  "die": 1797334980.0832164,
+  "exit": "0",
+  "job": "download",
+  "run": "E15d",
+  "service": "trip-downloader",
+  "start": 1797334978.4840903,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-83fc4bf3d3-t1": {
+  "create_ns": 1797334990481013647,
+  "die": 1797334991.6492536,
+  "exit": "0",
+  "job": "download",
+  "run": "E15b",
+  "service": "trip-downloader",
+  "start": 1797334990.738763,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-8dc3971b9f-t1": {
+  "create_ns": 1797334446537767364,
+  "die": 1797334448.4220514,
+  "exit": "0",
+  "job": "download",
+  "run": "E16",
+  "service": "trip-downloader",
+  "start": 1797334446.8313963,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-95db4b31fa-t1": {
+  "create_ns": 1797335092846907842,
+  "die": 1797335094.1389046,
+  "exit": "0",
+  "job": "download",
+  "run": "E15r",
+  "service": "trip-downloader",
+  "start": 1797335093.0851042,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-adc886ab0d-t1": {
+  "create_ns": 1797334565387547917,
+  "die": 1797334566.9517283,
+  "exit": "0",
+  "job": "download",
+  "run": "E17a",
+  "service": "trip-downloader",
+  "start": 1797334565.6307547,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-f6f627149b-t1": {
+  "create_ns": 1797334204923738998,
+  "die": 1797334206.0999534,
+  "exit": "0",
+  "job": "download",
+  "run": "E12a",
+  "service": "trip-downloader",
+  "start": 1797334205.173756,
+  "task": "download_trip_history"
+ },
+ "citibike-air-download_trip_history-fbc37e8b8f-t1": {
+  "create_ns": 1797334319296406670,
+  "die": 1797334321.2518256,
+  "exit": "0",
+  "job": "download",
+  "run": "E12b",
+  "service": "trip-downloader",
+  "start": 1797334319.5745888,
+  "task": "download_trip_history"
+ },
+ "citibike-air-probe-024f31b56b-t1": {
+  "create_ns": 1797333442390064606,
+  "die": 1797333457.2371185,
+  "exit": "143",
+  "job": "probe",
+  "run": "E6a",
+  "service": "air01-probe",
+  "start": 1797333442.6153042,
+  "task": "probe"
+ },
+ "citibike-air-probe-13c9d5187f-t1": {
+  "create_ns": 1797333420590024044,
+  "die": 1797333420.9980667,
+  "exit": "99",
+  "job": "probe",
+  "run": "E4-99",
+  "service": "air01-probe",
+  "start": 1797333420.8225062,
+  "task": "probe"
+ },
+ "citibike-air-probe-192a65fefc-t1": {
+  "create_ns": 1797333400391455898,
+  "die": 1797333400.845332,
+  "exit": "0",
+  "job": "probe",
+  "run": "E3",
+  "service": "air01-probe",
+  "start": 1797333400.6350915,
+  "task": "probe"
+ },
+ "citibike-air-probe-195fb2ec5a-t1": {
+  "create_ns": 1797333745276474924,
+  "die": 1797333745.7322767,
+  "exit": "0",
+  "job": "probe",
+  "run": "E10b",
+  "service": "air01-probe",
+  "start": 1797333745.5284774,
+  "task": "probe"
+ },
+ "citibike-air-probe-20dd4458b8-t1": {
+  "create_ns": 1797333431841960021,
+  "die": 1797333432.2668862,
+  "exit": "137",
+  "job": "probe",
+  "run": "E4-137",
+  "service": "air01-probe",
+  "start": 1797333432.1051924,
+  "task": "probe"
+ },
+ "citibike-air-probe-3f0b4f1f4e-t1": {
+  "create_ns": 1797333505123441812,
+  "die": 1797333544.949253,
+  "exit": "143",
+  "job": "probe",
+  "run": "E6b",
+  "service": "air01-probe",
+  "start": 1797333505.3874164,
+  "task": "probe"
+ },
+ "citibike-air-probe-53c55b496b-t1": {
+  "create_ns": 1797334105018092157,
+  "die": 1797334105.513264,
+  "exit": "0",
+  "job": "probe",
+  "run": "E9c",
+  "service": "air01-probe",
+  "start": 1797334105.3029497,
+  "task": "probe"
+ },
+ "citibike-air-probe-8d9907f216-t1": {
+  "create_ns": 1797333710746070520,
+  "die": 1797333725.619116,
+  "exit": "143",
+  "job": "probe",
+  "run": "E7",
+  "service": "air01-probe",
+  "start": 1797333711.004836,
+  "task": "probe"
+ },
+ "citibike-air-probe-9dd7f3e152-t1": {
+  "create_ns": 1797333463642083745,
+  "die": 1797333498.460154,
+  "exit": "137",
+  "job": "probe",
+  "run": "E8",
+  "service": "air01-probe",
+  "start": 1797333463.919351,
+  "task": "probe"
+ },
+ "citibike-air-probe-f3460bd535-t1": {
+  "create_ns": 1797333410258080684,
+  "die": 1797333410.6895342,
+  "exit": "1",
+  "job": "probe",
+  "run": "E4-1",
+  "service": "air01-probe",
+  "start": 1797333410.5171633,
+  "task": "probe"
+ },
+ "citibike-air-probe-fcdb5b78a5-t1": {
+  "create_ns": 1797333754062278490,
+  "die": 1797333794.9247751,
+  "exit": "143",
+  "job": "probe",
+  "run": "E9",
+  "service": "air01-probe",
+  "start": 1797333754.3268142,
+  "task": "probe"
+ },
+ "citibike-air-probe-fcdb5b78a5-t2": {
+  "create_ns": 1797333795606558650,
+  "die": 1797334095.47762,
+  "exit": "143",
+  "job": "probe",
+  "run": "E9",
+  "service": "air01-probe",
+  "start": 1797333795.8561888,
+  "task": "probe"
+ },
+ "citibike-air-silver_crash-8cdfc6f6ef-t1": {
+  "create_ns": 1797334748507029654,
+  "die": 1797334779.0042827,
+  "exit": "137",
+  "job": "silver-crash",
+  "run": "E13",
+  "service": "spark-batch-silver",
+  "start": 1797334748.7799451,
+  "task": "silver_crash"
+ },
+ "citibike-air-spark_bronze-11164d3055-t1": {
+  "create_ns": 1797334814182279125,
+  "die": 1797334836.781514,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E13r",
+  "service": "spark-batch",
+  "start": 1797334814.4228208,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-2f89de2a91-t1": {
+  "create_ns": 1797334664341714384,
+  "die": 1797334685.989568,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E17b",
+  "service": "spark-batch",
+  "start": 1797334664.6084158,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-83fc4bf3d3-t1": {
+  "create_ns": 1797334994028998562,
+  "die": 1797335022.9878132,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E15b",
+  "service": "spark-batch",
+  "start": 1797334994.2897909,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-8dc3971b9f-t1": {
+  "create_ns": 1797334450342745674,
+  "die": 1797334475.534417,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E16",
+  "service": "spark-batch",
+  "start": 1797334450.5924153,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-95db4b31fa-t1": {
+  "create_ns": 1797335096207040817,
+  "die": 1797335121.9502509,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E15r",
+  "service": "spark-batch",
+  "start": 1797335096.486504,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-adc886ab0d-t1": {
+  "create_ns": 1797334569481579035,
+  "die": 1797334596.293828,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E17a",
+  "service": "spark-batch",
+  "start": 1797334569.7284777,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-f6f627149b-t1": {
+  "create_ns": 1797334208723228585,
+  "die": 1797334245.693897,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E12a",
+  "service": "spark-batch",
+  "start": 1797334208.983791,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_bronze-fbc37e8b8f-t1": {
+  "create_ns": 1797334322966901036,
+  "die": 1797334350.066825,
+  "exit": "0",
+  "job": "bronze",
+  "run": "E12b",
+  "service": "spark-batch",
+  "start": 1797334323.2376015,
+  "task": "spark_bronze"
+ },
+ "citibike-air-spark_probe-c7509a4fd6-t1": {
+  "create_ns": 1797333553167065530,
+  "die": 1797333703.5808868,
+  "exit": "143",
+  "job": "spark-probe",
+  "run": "E6c",
+  "service": "air01-spark-probe",
+  "start": 1797333553.397901,
+  "task": "spark_probe"
+ },
+ "citibike-air-spark_silver-11164d3055-t1": {
+  "create_ns": 1797334839434235265,
+  "die": 1797334873.335141,
+  "exit": "0",
+  "job": "silver",
+  "run": "E13r",
+  "service": "spark-batch-silver",
+  "start": 1797334839.6789875,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-2f89de2a91-t1": {
+  "create_ns": 1797334689139347886,
+  "die": 1797334723.3126326,
+  "exit": "0",
+  "job": "silver",
+  "run": "E17b",
+  "service": "spark-batch-silver",
+  "start": 1797334689.4008548,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-83fc4bf3d3-t1": {
+  "create_ns": 1797335026629648808,
+  "die": 1797335060.2559488,
+  "exit": "1",
+  "job": "silver",
+  "run": "E15b",
+  "service": "spark-batch-silver",
+  "start": 1797335026.9187295,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-8dc3971b9f-t1": {
+  "create_ns": 1797334477878050722,
+  "die": 1797334512.7666721,
+  "exit": "0",
+  "job": "silver",
+  "run": "E16",
+  "service": "spark-batch-silver",
+  "start": 1797334478.1296964,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-95db4b31fa-t1": {
+  "create_ns": 1797335124172701788,
+  "die": 1797335160.7372918,
+  "exit": "0",
+  "job": "silver",
+  "run": "E15r",
+  "service": "spark-batch-silver",
+  "start": 1797335124.4269223,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-adc886ab0d-t1": {
+  "create_ns": 1797334598327432576,
+  "die": 1797334636.3849676,
+  "exit": "0",
+  "job": "silver",
+  "run": "E17a",
+  "service": "spark-batch-silver",
+  "start": 1797334598.5719666,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-f6f627149b-t1": {
+  "create_ns": 1797334249138573750,
+  "die": 1797334289.3163118,
+  "exit": "0",
+  "job": "silver",
+  "run": "E12a",
+  "service": "spark-batch-silver",
+  "start": 1797334249.4788256,
+  "task": "spark_silver"
+ },
+ "citibike-air-spark_silver-fbc37e8b8f-t1": {
+  "create_ns": 1797334352437925944,
+  "die": 1797334392.277531,
+  "exit": "0",
+  "job": "silver",
+  "run": "E12b",
+  "service": "spark-batch-silver",
+  "start": 1797334352.696132,
+  "task": "spark_silver"
+ },
+ "citibike-air-verify_silver_publication-075605f630-t1": {
+  "create_ns": 1797334937365753422,
+  "die": 1797334950.8140788,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E14b",
+  "service": "spark-batch-silver",
+  "start": 1797334937.6635485,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-0a12d0a61f-t1": {
+  "create_ns": 1797334790045722745,
+  "die": 1797334798.4040973,
+  "exit": "1",
+  "job": "silver-status",
+  "run": "E13g",
+  "service": "spark-batch-silver",
+  "start": 1797334790.3132493,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-11164d3055-t1": {
+  "create_ns": 1797334875279122545,
+  "die": 1797334884.6920726,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E13r",
+  "service": "spark-batch-silver",
+  "start": 1797334875.5227401,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-2f89de2a91-t1": {
+  "create_ns": 1797334726534305365,
+  "die": 1797334736.6645713,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E17b",
+  "service": "spark-batch-silver",
+  "start": 1797334726.7902918,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-6b4382218b-t1": {
+  "create_ns": 1797334960252791268,
+  "die": 1797334971.210678,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E15a",
+  "service": "spark-batch-silver",
+  "start": 1797334960.6575618,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-8dc3971b9f-t1": {
+  "create_ns": 1797334514757216186,
+  "die": 1797334523.9602797,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E16",
+  "service": "spark-batch-silver",
+  "start": 1797334514.9943047,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-95db4b31fa-t1": {
+  "create_ns": 1797335163322214754,
+  "die": 1797335173.1249924,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E15r",
+  "service": "spark-batch-silver",
+  "start": 1797335163.5820286,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-adc886ab0d-t1": {
+  "create_ns": 1797334640214483782,
+  "die": 1797334652.8072155,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E17a",
+  "service": "spark-batch-silver",
+  "start": 1797334640.4605758,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-e0f87ac509-t1": {
+  "create_ns": 1797335073637440897,
+  "die": 1797335082.4995933,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E15c",
+  "service": "spark-batch-silver",
+  "start": 1797335073.895588,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-e18b60cd95-t1": {
+  "create_ns": 1797334898947955366,
+  "die": 1797334916.712628,
+  "exit": "1",
+  "job": "silver-status",
+  "run": "E14",
+  "service": "spark-batch-silver",
+  "start": 1797334899.2024066,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-f6f627149b-t1": {
+  "create_ns": 1797334292391248246,
+  "die": 1797334301.78486,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E12a",
+  "service": "spark-batch-silver",
+  "start": 1797334292.6455753,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air-verify_silver_publication-fbc37e8b8f-t1": {
+  "create_ns": 1797334395244479213,
+  "die": 1797334405.0630617,
+  "exit": "0",
+  "job": "silver-status",
+  "run": "E12b",
+  "service": "spark-batch-silver",
+  "start": 1797334395.522281,
+  "task": "verify_silver_publication"
+ },
+ "citibike-air01-itest-spark-batch-silver-run-58bf87893ca0": {
+  "create_ns": 1797334408728412612,
+  "die": 1797334433.4860032,
+  "exit": "0",
+  "job": null,
+  "run": null,
+  "service": "spark-batch-silver",
+  "start": 1797334409.0082164,
+  "task": null
+ },
+ "citibike-air01-itest-spark-batch-silver-run-86bcb4286c1f": {
+  "create_ns": 1797334528508866160,
+  "die": 1797334551.4131148,
+  "exit": "0",
+  "job": null,
+  "run": null,
+  "service": "spark-batch-silver",
+  "start": 1797334528.7440329,
+  "task": null
+ }
+}

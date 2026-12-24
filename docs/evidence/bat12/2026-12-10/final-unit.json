@@ -1,0 +1,28 @@
+{
+  "suite": "unit",
+  "label": "final-unit",
+  "command": [
+    "docker",
+    "run",
+    "--rm",
+    "-v",
+    "/mnt/c/Users/ADMIN/.codex/worktrees/bat12/Citibike:/app:ro",
+    "-w",
+    "/app",
+    "-e",
+    "PYTHONPATH=/app",
+    "-e",
+    "PYTHONDONTWRITEBYTECODE=1",
+    "citibike/python:local",
+    "python",
+    "-W",
+    "ignore::ResourceWarning",
+    "-c",
+    "import json,sys,unittest\nr=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.discover('tests/unit'))\nprint('RESULT_JSON='+json.dumps(dict(tests=r.testsRun,failures=len(r.failures),errors=len(r.errors),skipped=len(r.skipped))))\nsys.exit(0 if r.wasSuccessful() and r.testsRun and not r.skipped else 1)\n"
+  ],
+  "exit_code": 0,
+  "tests": 182,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0
+}

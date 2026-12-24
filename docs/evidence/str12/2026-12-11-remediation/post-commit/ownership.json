@@ -1,0 +1,32 @@
+{
+  "project": "citibike-str12-remediation-20261211-itest",
+  "services": {
+    "iceberg-rest": {
+      "container": "630d91cb9f2b80184a98866698cfb11e4f9732b8d9f4f4288e81f53a00382921",
+      "volumes": [
+        "citibike-str12-remediation-20261211-itest_catalog-data"
+      ]
+    },
+    "kafka": {
+      "container": "86172a40d5229f85dd88a449c8163f6ce26d24af2c5aae51e96d8c8405523ddc",
+      "volumes": [
+        "28df6e40ec9fddbdb9c7a0da03901ad939d2749d8fe36d697a71c8bc58960d5d",
+        "c9371e9beb4ac47df9255d5bdf76b4e2c17af2df2afce25807b28235e25a20ad",
+        "citibike-str12-remediation-20261211-itest_kafka-data"
+      ]
+    },
+    "minio": {
+      "container": "279bd5b199ee0a36f36ef07d84ae27b57b66048862651be27e830152b07dc3c9",
+      "volumes": [
+        "901e0fbbeee12d705abebe7377d26e6f6ddf549467502318daf51bdc5fe8a62b",
+        "citibike-str12-remediation-20261211-itest_minio-data"
+      ]
+    },
+    "spark-master": {
+      "container": "210fcb736e06e1ef41135eb010944ea675c244d1cf5a26764180b01e6bac5d3c",
+      "volumes": [
+        "citibike-str12-remediation-20261211-itest_spark-ivy"
+      ]
+    }
+  }
+}

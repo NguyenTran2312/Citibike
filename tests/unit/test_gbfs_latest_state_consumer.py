@@ -51,6 +51,7 @@ def make_connection():
     connection = MagicMock()
     # Không nuốt exception khi thoát khối transaction, như psycopg thật.
     connection.transaction.return_value.__exit__.return_value = False
+    connection.execute.return_value.rowcount = 1
     return connection
 
 
@@ -66,7 +67,23 @@ class TestProcessMessage(unittest.TestCase):
         result = self.process(json.dumps(VALID_STATUS).encode())
 
         self.assertEqual(result, "upserted")
+        self.assertEqual(self.connection.execute.call_count, 4)
+        self.assertEqual(
+            [call.args[1] for call in self.connection.execute.call_args_list[1:]],
+            [("test-station", "LOW_BIKES"), ("test-station", "EMPTY"),
+             ("test-station", "UNAVAILABLE")],
+        )
+        self.quarantine.send.assert_not_called()
+
+    def test_old_or_equal_observation_does_not_touch_alerts(self):
+        self.connection.execute.return_value.rowcount = 0
+        self.assertEqual(self.process(json.dumps(VALID_STATUS).encode()), "upserted")
         self.connection.execute.assert_called_once()
+
+    def test_stock_alert_failure_is_raised_without_quarantine(self):
+        self.connection.execute.side_effect = [Mock(rowcount=1), psycopg.IntegrityError("alert failed")]
+        with self.assertRaises(psycopg.IntegrityError):
+            self.process(json.dumps(VALID_STATUS).encode())
         self.quarantine.send.assert_not_called()
 
     def test_schema_violation_is_quarantined_not_raised(self):

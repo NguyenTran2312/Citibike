@@ -1,0 +1,36 @@
+
+    logs: ARCHIVE/legacy-spark
+test_1_hundred_messages_become_hundred_observations (tests.integration.test_spark_recovery.SparkRecoveryTest.test_1_hundred_messages_become_hundred_observations) ... %4|1796909244.387|GETPID|rdkafka#producer-2| [thrd:main]: Failed to acquire idempotence PID from broker localhost:59292/1: Broker: Coordinator load in progress: retrying
+    [100 messages] kafka={'0': 30, '1': 40, '2': 30} bronze={'0': 30, '1': 40, '2': 30} (rows 100, dup 0, snapshots 1) silver rows 100 / keys 100
+ok
+test_2_crash_after_iceberg_commit_before_checkpoint_commit (tests.integration.test_spark_recovery.SparkRecoveryTest.test_2_crash_after_iceberg_commit_before_checkpoint_commit) ...     [before] kafka={'0': 60, '1': 72, '2': 68} bronze={'0': 60, '1': 72, '2': 68} (rows 200, dup 0, snapshots 2) silver rows 200 / keys 200
+    bronze: commits/1 removed -> replaying batch 1
+    silver: commits/1 removed -> replaying batch 1
+    [after replay] kafka={'0': 60, '1': 72, '2': 68} bronze={'0': 60, '1': 72, '2': 68} (rows 200, dup 0, snapshots 2) silver rows 200 / keys 200
+ok
+test_3_drivers_killed_mid_run_then_restarted (tests.integration.test_spark_recovery.SparkRecoveryTest.test_3_drivers_killed_mid_run_then_restarted) ...     bronze killed in batch append #1: exit 137, rows 200 -> 200 of 20200, dup 0, planned but not committed [2] (log ARCHIVE/legacy-spark/19-t3-bronze-kill-1.log)
+    bronze killed in batch append #4: exit 137, rows 200 -> 8200 of 20200, dup 0, planned but not committed [6] (log ARCHIVE/legacy-spark/23-t3-bronze-kill-4.log)
+    silver killed when its MERGE started: exit 137, planned but not committed [2] (log ARCHIVE/legacy-spark/27-t3-silver-kill.log)
+    [after kills and restart] kafka={'0': 7200, '1': 6912, '2': 6088} bronze={'0': 7200, '1': 6912, '2': 6088} (rows 20200, dup 0, snapshots 12) silver rows 20200 / keys 20200
+ok
+test_4_restart_after_completed_checkpoint_reprocesses_nothing (tests.integration.test_spark_recovery.SparkRecoveryTest.test_4_restart_after_completed_checkpoint_reprocesses_nothing) ...     [restart, nothing new] kafka={'0': 7200, '1': 6912, '2': 6088} bronze={'0': 7200, '1': 6912, '2': 6088} (rows 20200, dup 0, snapshots 12) silver rows 20200 / keys 20200
+ok
+test_5_minio_lost_in_the_middle_of_a_run (tests.integration.test_spark_recovery.SparkRecoveryTest.test_5_minio_lost_in_the_middle_of_a_run) ...     MinIO paused mid-run: exit 137, still retrying 300s after the pause, killed; ['org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:546)', 'java.io.UncheckedIOException: Failed to close current writer'] (log ARCHIVE/legacy-spark/40-t5-bronze-minio-paused.log)
+    bronze rows before the run 20200, when MinIO came back 22200, Kafka 30200
+    [after MinIO is back] kafka={'0': 10770, '1': 10332, '2': 9098} bronze={'0': 10770, '1': 10332, '2': 9098} (rows 30200, dup 0, snapshots 15) silver rows 30200 / keys 30200
+ok
+test_6_expired_bronze_snapshots_then_silver_rebuild (tests.integration.test_spark_recovery.SparkRecoveryTest.test_6_expired_bronze_snapshots_then_silver_rebuild) ...     expired Bronze snapshots: {'deleted_manifest_lists': 16, 'snapshots': 1}
+    Silver with the old checkpoint after expiry: exit 1 (log ARCHIVE/legacy-spark/49-t6-silver-old-checkpoint.log)
+    [after rebuild] kafka={'0': 10882, '1': 10464, '2': 9254} bronze={'0': 10882, '1': 10464, '2': 9254} (rows 30600, dup 0, snapshots 1) silver rows 30600 / keys 30600
+    [new checkpoint continues] kafka={'0': 10910, '1': 10497, '2': 9293} bronze={'0': 10910, '1': 10497, '2': 9293} (rows 30700, dup 0, snapshots 2) silver rows 30700 / keys 30700
+ok
+test_7_replay_after_the_commit_snapshot_was_expired (tests.integration.test_spark_recovery.SparkRecoveryTest.test_7_replay_after_the_commit_snapshot_was_expired) ...     [before] kafka={'0': 10940, '1': 10529, '2': 9331} bronze={'0': 10940, '1': 10529, '2': 9331} (rows 30800, dup 0, snapshots 3)
+    batch 18 (snapshot 1427627488429027940) uncommitted in the checkpoint; compacted {'rewritten': 19, 'snapshots': 4}, expired {'deleted_manifest_lists': 3, 'snapshots': 1}, left {'current': 833926734836139121, 'ids': [833926734836139121]}
+    [replay after expiry] kafka={'0': 10940, '1': 10529, '2': 9331} bronze={'0': 10940, '1': 10529, '2': 9331} (rows 30800, dup 0, snapshots 1)
+ok
+%6|1796966180.879|BGQUEUE|rdkafka#producer-15| [thrd:background]: Purging 1 unserved events from background queue
+
+----------------------------------------------------------------------
+Ran 7 tests in 4005.036s
+
+OK

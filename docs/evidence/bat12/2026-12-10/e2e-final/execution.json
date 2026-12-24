@@ -1,0 +1,18 @@
+{
+  "exit_code": 0,
+  "command": [
+    "bash",
+    "tests/integration/bat_silver_e2e.sh"
+  ],
+  "environment": {
+    "DOCKER_CONFIG": "/tmp/citibike-bat12-public-docker",
+    "COMPOSE_PROJECT_NAME": "citibike-bat12-retry-20261210-itest",
+    "BAT_LOG_DIR": "/mnt/d/Citibike/bat12-session/evidence/e2e-final",
+    "MINIO_API_PORT": "59100",
+    "MINIO_CONSOLE_PORT": "59101",
+    "ICEBERG_REST_PORT": "58191",
+    "TRINO_PORT": "58090",
+    "SPARK_UI_PORT": "58101",
+    "SPARK_WORKER_UI_PORT": "58102"
+  }
+}

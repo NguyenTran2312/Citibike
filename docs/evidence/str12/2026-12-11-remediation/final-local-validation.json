@@ -1,0 +1,275 @@
+{
+  "actual_wall_seconds": 32.461296,
+  "branch": "test/str-12-streaming-recovery",
+  "checks": {
+    "actionlint": "PASS (ShellCheck disabled, matching independent check)",
+    "archive_integrity": "PASS: 166 original candidate members; both raw archives unchanged",
+    "compose": "PASS",
+    "credential_generated_artifact_scan": {
+      "files": 99,
+      "findings": []
+    },
+    "genuine_transitions_inspected": 4,
+    "local_document_links": 52,
+    "manifest_2026-12-10": 27,
+    "manifest_2026-12-11-remediation": 53,
+    "negative_controls": 60,
+    "positive_fresh": 12,
+    "positive_original": 12,
+    "python38_files": 48,
+    "recovery_tests_collected": 9,
+    "ruff": "PASS",
+    "shell_files": 13,
+    "skip_guard": "PASS",
+    "staged_whitespace": {
+      "crlf_recognized": true,
+      "exact_original_log_hashes_verified": true,
+      "preserved_verbatim_log_lines": {
+        "docs/evidence/str12/2026-12-10/baseline-streaming-network.txt": [
+          6,
+          33,
+          44
+        ],
+        "docs/evidence/str12/2026-12-10/postgres-recovery.txt": [
+          4
+        ],
+        "docs/evidence/str12/2026-12-11-remediation/controls/red-regression.txt": [
+          2,
+          27,
+          37
+        ]
+      },
+      "source_docs": "PASS"
+    },
+    "unchanged_fixture_paths": 17,
+    "unit": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 23,
+      "skipped": 0
+    },
+    "whitespace": "PASS"
+  },
+  "commands": [
+    [
+      "/tmp/citibike-str12-venv/bin/python",
+      "-B",
+      "/mnt/d/Citibike/str12-finalization-20261211/offline_after_curation.py"
+    ],
+    [
+      "/tmp/citibike-str12-venv/bin/ruff",
+      "check",
+      "--no-cache",
+      "--select",
+      "E9,F63,F7,F82",
+      "."
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/infra/iceberg/init_namespaces.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/infra/kafka/init_topics.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/infra/minio/init_buckets.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/bat_bronze_e2e.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/bat_silver_e2e.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/latest_state_reconcile.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str07_checkpoint_restart.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str08_bronze.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str09_silver.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str10_silver_information.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/str_trino_read.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/integration/streaming_core_gate.sh"
+    ],
+    [
+      "bash",
+      "-n",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike/tests/smoke/infra_smoke.sh"
+    ],
+    [
+      "docker",
+      "compose",
+      "--profile",
+      "*",
+      "config",
+      "-q"
+    ],
+    [
+      "docker",
+      "run",
+      "--rm",
+      "--network",
+      "none",
+      "-v",
+      "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike:/repo:ro",
+      "-w",
+      "/repo",
+      "rhysd/actionlint:1.7.7",
+      "-shellcheck=",
+      ".github/workflows/str12.yml"
+    ],
+    [
+      "/mnt/c/Program Files/Git/cmd/git.exe",
+      "-c",
+      "safe.directory=C:/Users/ADMIN/.codex/worktrees/str12/Citibike",
+      "-C",
+      "C:/Users/ADMIN/.codex/worktrees/str12/Citibike",
+      "diff",
+      "--check"
+    ]
+  ],
+  "dirty_status": " M streaming/README.md\n M tests/README.md\n M tests/integration/str12_helper.py\n M tests/integration/test_latest_state_recovery.py\n M tests/integration/test_spark_recovery.py\n?? .github/workflows/str12.yml\n?? docs/evidence/str12/2026-12-10/README.md\n?? docs/evidence/str12/2026-12-10/archive-receipt.json\n?? docs/evidence/str12/2026-12-10/baseline-streaming-network.txt\n?? docs/evidence/str12/2026-12-10/candidate.json\n?? docs/evidence/str12/2026-12-10/existing-recovery.txt\n?? docs/evidence/str12/2026-12-10/files-changed.json\n?? docs/evidence/str12/2026-12-10/four-query/after-recovery.json\n?? docs/evidence/str12/2026-12-10/four-query/identity.json\n?? docs/evidence/str12/2026-12-10/four-query/produced.json\n?? docs/evidence/str12/2026-12-10/manifest.json\n?? docs/evidence/str12/2026-12-10/post-commit/identity.json\n?? docs/evidence/str12/2026-12-10/post-commit/information-bronze-after-replay.json\n?? docs/evidence/str12/2026-12-10/post-commit/information-bronze-committed-before-restart.json\n?? docs/evidence/str12/2026-12-10/post-commit/information-bronze-uncommitted.json\n?? docs/evidence/str12/2026-12-10/post-commit/information-silver-after-replay.json\n?? docs/evidence/str12/2026-12-10/post-commit/information-silver-committed-before-restart.json\n?? docs/evidence/str12/2026-12-10/post-commit/information-silver-uncommitted.json\n?? docs/evidence/str12/2026-12-10/post-commit/produced.json\n?? docs/evidence/str12/2026-12-10/post-commit/status-bronze-after-replay.json\n?? docs/evidence/str12/2026-12-10/post-commit/status-bronze-committed-before-restart.json\n?? docs/evidence/str12/2026-12-10/post-commit/status-bronze-uncommitted.json\n?? docs/evidence/str12/2026-12-10/post-commit/status-silver-after-replay.json\n?? docs/evidence/str12/2026-12-10/post-commit/status-silver-committed-before-restart.json\n?? docs/evidence/str12/2026-12-10/post-commit/status-silver-uncommitted.json\n?? docs/evidence/str12/2026-12-10/postgres-recovery.txt\n?? docs/evidence/str12/2026-12-10/source-files.json\n?? docs/evidence/str12/2026-12-10/summary.json\n?? docs/evidence/str12/2026-12-10/timing.json\n?? docs/evidence/str12/2026-12-11-remediation/README.md\n?? docs/evidence/str12/2026-12-11-remediation/archive-receipt.json\n?? docs/evidence/str12/2026-12-11-remediation/candidate.json\n?? docs/evidence/str12/2026-12-11-remediation/controls/baseline-controls.json\n?? docs/evidence/str12/2026-12-11-remediation/controls/controls-green.json\n?? docs/evidence/str12/2026-12-11-remediation/controls/red-regression.txt\n?? docs/evidence/str12/2026-12-11-remediation/environment/versions.txt\n?? docs/evidence/str12/2026-12-11-remediation/files-changed.json\n?? docs/evidence/str12/2026-12-11-remediation/final-local-validation.json\n?? docs/evidence/str12/2026-12-11-remediation/final-local-validation.txt\n?? docs/evidence/str12/2026-12-11-remediation/focused-review-controls.json\n?? docs/evidence/str12/2026-12-11-remediation/focused-review.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/after-reconciliation.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/after-recovery.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/before-crash.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/crash.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/crash.txt\n?? docs/evidence/str12/2026-12-11-remediation/four-query/during-downtime-offsets.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/identity.json\n?? docs/evidence/str12/2026-12-11-remediation/four-query/produced.json\n?? docs/evidence/str12/2026-12-11-remediation/manifest.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/driver-faults.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/identity.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-after-replay.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-committed-before-restart.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-uncommitted.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-after-replay.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-committed-before-restart.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-uncommitted.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/ownership.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/produced.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-after-replay.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-committed-before-restart.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-uncommitted.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-after-replay.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-committed-before-restart.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-uncommitted.json\n?? docs/evidence/str12/2026-12-11-remediation/post-commit/transition-summary.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/offline/execution.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/execution.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/output.txt\n?? docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-after.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-before.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/static/execution.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/static/output.txt\n?? docs/evidence/str12/2026-12-11-remediation/provenance/unit/execution.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/unit/output.txt\n?? docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-after.json\n?? docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-before.json\n?? docs/evidence/str12/2026-12-11-remediation/retention.json\n?? docs/evidence/str12/2026-12-11-remediation/review-inputs.json\n?? docs/evidence/str12/2026-12-11-remediation/source-files.json\n?? docs/evidence/str12/2026-12-11-remediation/summary.json\n?? docs/evidence/str12/2026-12-11-remediation/supplemental-archive-receipt.json\n?? docs/str12-acceptance-matrix.md\n?? docs/str12-handover.md\n?? docs/str12-pr-draft.md\n?? tests/integration/str12_fault_driver.py\n?? tests/integration/str12_oracle.py\n?? tests/integration/str12_replay.py\n?? tests/integration/str12_run.py\n?? tests/integration/test_str12_acceptance.py\n?? tests/unit/test_str12_oracle.py\n?? tests/unit/test_str12_review_regressions.py\n?? tests/unit/test_str12_run.py",
+  "ended_utc": "2026-12-11T09:53:52.695251+00:00",
+  "executable_after": {
+    ".github/workflows/str12.yml": {
+      "bytes": 3015,
+      "sha256": "c9c6b211ddd9b360c6c28438c18821e5d8413375f13af44409e9fcbdedfb3ee1"
+    },
+    "tests/integration/str12_fault_driver.py": {
+      "bytes": 2274,
+      "sha256": "dca0a08fcad1ab9854517f0c76be5ef8345800d8be7b603f17fffe74b11113e2"
+    },
+    "tests/integration/str12_helper.py": {
+      "bytes": 6838,
+      "sha256": "5d6ecabd8d5f9a9b2bb25e9083f8fa1761b68fa4ee70c625e3d6fa39e995d85b"
+    },
+    "tests/integration/str12_oracle.py": {
+      "bytes": 9451,
+      "sha256": "0c6e4858165ef07c303a3790883ebc0bef8bfef6992a6cae6c0ff563a6b39394"
+    },
+    "tests/integration/str12_replay.py": {
+      "bytes": 2735,
+      "sha256": "372b2d9073a44363cd475838edbfd3d036130a49dab1b470a2d796a969ba90ca"
+    },
+    "tests/integration/str12_run.py": {
+      "bytes": 8217,
+      "sha256": "089e85839a0af0dd58200c8a3cd3f26d9c3016588aee0b3a394b56de46a3aad5"
+    },
+    "tests/integration/test_latest_state_recovery.py": {
+      "bytes": 13766,
+      "sha256": "2753c859aef8cdde5c1ac35317b911544b399b2c4c5a286c4053db9a2f49abc5"
+    },
+    "tests/integration/test_spark_recovery.py": {
+      "bytes": 22928,
+      "sha256": "3c405dccc446913618a922f5958a09e4170e54c69e43155559fc0bc0b117689b"
+    },
+    "tests/integration/test_str12_acceptance.py": {
+      "bytes": 18338,
+      "sha256": "c0fc384563f13804056dc080b3acd4fcce217b60f52c398a8df5dfa8eb3692eb"
+    },
+    "tests/unit/test_str12_oracle.py": {
+      "bytes": 6326,
+      "sha256": "65d7be9acfefe0ee06ccd40cba10c93d58642a4ecdb66f976cf17733eb718d4f"
+    },
+    "tests/unit/test_str12_review_regressions.py": {
+      "bytes": 9834,
+      "sha256": "c80eecf8ef8a181c5feafec1207e7cf52c8590cedddd9e8a7d1481ce74caacdb"
+    },
+    "tests/unit/test_str12_run.py": {
+      "bytes": 1096,
+      "sha256": "e8ef1a5b4b454d1dda1ae4765aa6bfd9506816ca12a87cec4c1e549d266c5928"
+    }
+  },
+  "executable_before": {
+    ".github/workflows/str12.yml": {
+      "bytes": 3015,
+      "sha256": "c9c6b211ddd9b360c6c28438c18821e5d8413375f13af44409e9fcbdedfb3ee1"
+    },
+    "tests/integration/str12_fault_driver.py": {
+      "bytes": 2274,
+      "sha256": "dca0a08fcad1ab9854517f0c76be5ef8345800d8be7b603f17fffe74b11113e2"
+    },
+    "tests/integration/str12_helper.py": {
+      "bytes": 6838,
+      "sha256": "5d6ecabd8d5f9a9b2bb25e9083f8fa1761b68fa4ee70c625e3d6fa39e995d85b"
+    },
+    "tests/integration/str12_oracle.py": {
+      "bytes": 9451,
+      "sha256": "0c6e4858165ef07c303a3790883ebc0bef8bfef6992a6cae6c0ff563a6b39394"
+    },
+    "tests/integration/str12_replay.py": {
+      "bytes": 2735,
+      "sha256": "372b2d9073a44363cd475838edbfd3d036130a49dab1b470a2d796a969ba90ca"
+    },
+    "tests/integration/str12_run.py": {
+      "bytes": 8217,
+      "sha256": "089e85839a0af0dd58200c8a3cd3f26d9c3016588aee0b3a394b56de46a3aad5"
+    },
+    "tests/integration/test_latest_state_recovery.py": {
+      "bytes": 13766,
+      "sha256": "2753c859aef8cdde5c1ac35317b911544b399b2c4c5a286c4053db9a2f49abc5"
+    },
+    "tests/integration/test_spark_recovery.py": {
+      "bytes": 22928,
+      "sha256": "3c405dccc446913618a922f5958a09e4170e54c69e43155559fc0bc0b117689b"
+    },
+    "tests/integration/test_str12_acceptance.py": {
+      "bytes": 18338,
+      "sha256": "c0fc384563f13804056dc080b3acd4fcce217b60f52c398a8df5dfa8eb3692eb"
+    },
+    "tests/unit/test_str12_oracle.py": {
+      "bytes": 6326,
+      "sha256": "65d7be9acfefe0ee06ccd40cba10c93d58642a4ecdb66f976cf17733eb718d4f"
+    },
+    "tests/unit/test_str12_review_regressions.py": {
+      "bytes": 9834,
+      "sha256": "c80eecf8ef8a181c5feafec1207e7cf52c8590cedddd9e8a7d1481ce74caacdb"
+    },
+    "tests/unit/test_str12_run.py": {
+      "bytes": 1096,
+      "sha256": "e8ef1a5b4b454d1dda1ae4765aa6bfd9506816ca12a87cec4c1e549d266c5928"
+    }
+  },
+  "executable_unchanged": true,
+  "exit_code": 0,
+  "head": "007f060ccc18398e62fb5ed1e0bbf13a86b6638b",
+  "hosted_ci": "PENDING",
+  "monotonic_seconds": 32.464229618999525,
+  "note": "Finalization23 unit tests overlap accepted205; controls/recorded captures are not added to207 fresh tests.",
+  "real_stack_rerun": false,
+  "started_utc": "2026-12-11T09:53:20.233955+00:00",
+  "status": "PASS"
+}

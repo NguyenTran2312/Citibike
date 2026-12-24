@@ -1,0 +1,532 @@
+test_decode_payload (test_gbfs_latest_state_consumer.TestDecodePayload.test_decode_payload) ... ok
+test_connection_error_is_raised_and_not_quarantined (test_gbfs_latest_state_consumer.TestProcessMessage.test_connection_error_is_raised_and_not_quarantined) ... ok
+test_old_or_equal_observation_does_not_touch_alerts (test_gbfs_latest_state_consumer.TestProcessMessage.test_old_or_equal_observation_does_not_touch_alerts) ... ok
+test_row_rejected_by_database_is_quarantined (test_gbfs_latest_state_consumer.TestProcessMessage.test_row_rejected_by_database_is_quarantined) ... ok
+test_schema_violation_is_quarantined_not_raised (test_gbfs_latest_state_consumer.TestProcessMessage.test_schema_violation_is_quarantined_not_raised) ... ok
+test_stock_alert_failure_is_raised_without_quarantine (test_gbfs_latest_state_consumer.TestProcessMessage.test_stock_alert_failure_is_raised_without_quarantine) ... ok
+test_unparseable_and_empty_values_are_quarantined (test_gbfs_latest_state_consumer.TestProcessMessage.test_unparseable_and_empty_values_are_quarantined) ... ok
+test_valid_message_is_upserted (test_gbfs_latest_state_consumer.TestProcessMessage.test_valid_message_is_upserted) ... ok
+test_delivery_failure_raises_so_offset_is_not_committed (test_gbfs_latest_state_consumer.TestQuarantine.test_delivery_failure_raises_so_offset_is_not_committed) ... ok
+test_invalid_message_follows_contract_and_keeps_source_position (test_gbfs_latest_state_consumer.TestQuarantine.test_invalid_message_follows_contract_and_keeps_source_position) ... ok
+test_undelivered_message_raises (test_gbfs_latest_state_consumer.TestQuarantine.test_undelivered_message_raises) ... ok
+test_complete_poll_is_replayed_as_written (test_gbfs_poll_flow.TestInterruptedNormalization.test_complete_poll_is_replayed_as_written) ... ok
+test_incomplete_files_are_not_published_and_the_directory_is_kept (test_gbfs_poll_flow.TestInterruptedNormalization.test_incomplete_files_are_not_published_and_the_directory_is_kept) ... ok
+test_replay_of_a_line_cut_in_the_middle_sends_every_station (test_gbfs_poll_flow.TestInterruptedNormalization.test_replay_of_a_line_cut_in_the_middle_sends_every_station) ... ok
+test_replay_of_a_partially_written_valid_file_sends_every_station (test_gbfs_poll_flow.TestInterruptedNormalization.test_replay_of_a_partially_written_valid_file_sends_every_station) ... ok
+test_replay_of_empty_normalized_files_sends_every_station (test_gbfs_poll_flow.TestInterruptedNormalization.test_replay_of_empty_normalized_files_sends_every_station) ... ok
+test_replay_of_missing_normalized_files_sends_every_station (test_gbfs_poll_flow.TestInterruptedNormalization.test_replay_of_missing_normalized_files_sends_every_station) ... ok
+test_stale_delivery_marker_of_an_incomplete_poll_does_not_skip_kafka (test_gbfs_poll_flow.TestInterruptedNormalization.test_stale_delivery_marker_of_an_incomplete_poll_does_not_skip_kafka) ... ok
+test_archive_failure_does_not_fail_the_poll_and_keeps_files (test_gbfs_poll_flow.TestPollFeedFlow.test_archive_failure_does_not_fail_the_poll_and_keeps_files) ... ok
+test_files_are_kept_when_kafka_is_disabled (test_gbfs_poll_flow.TestPollFeedFlow.test_files_are_kept_when_kafka_is_disabled) ... ok
+test_kafka_and_minio_failure_does_not_delete_the_only_copy (test_gbfs_poll_flow.TestPollFeedFlow.test_kafka_and_minio_failure_does_not_delete_the_only_copy) ... ok
+test_kafka_failure_archives_raw_and_keeps_files_for_replay (test_gbfs_poll_flow.TestPollFeedFlow.test_kafka_failure_archives_raw_and_keeps_files_for_replay) ... ok
+test_kafka_failure_without_archive_keeps_files (test_gbfs_poll_flow.TestPollFeedFlow.test_kafka_failure_without_archive_keeps_files) ... ok
+test_kafka_is_published_before_raw_is_archived (test_gbfs_poll_flow.TestPollFeedFlow.test_kafka_is_published_before_raw_is_archived) ... ok
+test_keep_local_keeps_files_for_reconciliation (test_gbfs_poll_flow.TestPollFeedFlow.test_keep_local_keeps_files_for_reconciliation) ... ok
+test_local_files_are_removed_after_publishing (test_gbfs_poll_flow.TestPollFeedFlow.test_local_files_are_removed_after_publishing) ... ok
+test_malformed_feed_is_archived_and_kept (test_gbfs_poll_flow.TestPollFeedFlow.test_malformed_feed_is_archived_and_kept) ... ok
+test_replay_rejects_a_malformed_feed_directory (test_gbfs_poll_flow.TestPollFeedFlow.test_replay_rejects_a_malformed_feed_directory) ... Chuẩn hóa lại từ raw.json: /tmp/tmprc5iqdm5/station_status/station_status-c94137f4-2c39-49e2-a0b3-6ffd996a4ae3: 0 message đã chuẩn hóa, raw.json có None trạm
+ok
+test_replay_republishes_with_the_original_poll_id (test_gbfs_poll_flow.TestPollFeedFlow.test_replay_republishes_with_the_original_poll_id) ... ok
+test_replay_skips_kafka_when_already_delivered (test_gbfs_poll_flow.TestPollFeedFlow.test_replay_skips_kafka_when_already_delivered) ... ok
+test_failure_to_invalidate_stops_the_repair (test_gbfs_poll_flow.TestRepairInterruption.test_failure_to_invalidate_stops_the_repair) ... ok
+test_interrupted_just_after_invalidation (test_gbfs_poll_flow.TestRepairInterruption.test_interrupted_just_after_invalidation) ... ok
+test_interrupted_just_before_invalidation (test_gbfs_poll_flow.TestRepairInterruption.test_interrupted_just_before_invalidation) ... ok
+test_interrupted_right_after_rebuild_then_restarted_delivers_the_whole_poll (test_gbfs_poll_flow.TestRepairInterruption.test_interrupted_right_after_rebuild_then_restarted_delivers_the_whole_poll) ... ok
+test_kafka_failure_after_repair_keeps_the_spool_until_a_later_success (test_gbfs_poll_flow.TestRepairInterruption.test_kafka_failure_after_repair_keeps_the_spool_until_a_later_success) ... ok
+test_obsolete_marker_is_gone_before_normalized_files_become_complete (test_gbfs_poll_flow.TestRepairInterruption.test_obsolete_marker_is_gone_before_normalized_files_become_complete) ... ok
+test_sigterm_requests_a_graceful_stop (test_gbfs_poll_flow.TestStopHandler.test_sigterm_requests_a_graceful_stop) ... ok
+test_already_stopped_does_not_poll (test_gbfs_poller.TestPollingLoop.test_already_stopped_does_not_poll) ... ok
+test_poll_failure_is_logged_and_waits_before_next_cycle (test_gbfs_poller.TestPollingLoop.test_poll_failure_is_logged_and_waits_before_next_cycle) ... ok
+test_slow_poll_does_not_create_negative_wait (test_gbfs_poller.TestPollingLoop.test_slow_poll_does_not_create_negative_wait) ... ok
+test_wait_accounts_for_processing_time (test_gbfs_poller.TestPollingLoop.test_wait_accounts_for_processing_time) ... ok
+test_delivery_failure_is_reported_by_flush (test_gbfs_producer.TestGBFSProducer.test_delivery_failure_is_reported_by_flush) ... ok
+test_full_queue_has_a_timeout (test_gbfs_producer.TestGBFSProducer.test_full_queue_has_a_timeout) ... ok
+test_full_queue_is_polled_and_retried (test_gbfs_producer.TestGBFSProducer.test_full_queue_is_polled_and_retried) ... ok
+test_invalid_record_is_routed_to_invalid_topic (test_gbfs_producer.TestGBFSProducer.test_invalid_record_is_routed_to_invalid_topic) ... ok
+test_pending_messages_cannot_report_success (test_gbfs_producer.TestGBFSProducer.test_pending_messages_cannot_report_success) ... ok
+test_successful_delivery_is_counted (test_gbfs_producer.TestGBFSProducer.test_successful_delivery_is_counted) ... ok
+test_unknown_feed_is_rejected_without_sending (test_gbfs_producer.TestGBFSProducer.test_unknown_feed_is_rejected_without_sending) ... ok
+test_valid_information_has_correct_topic_and_fields (test_gbfs_producer.TestGBFSProducer.test_valid_information_has_correct_topic_and_fields) ... ok
+test_valid_status_uses_station_id_as_key (test_gbfs_producer.TestGBFSProducer.test_valid_status_uses_station_id_as_key) ... ok
+test_does_not_retry_http_404 (test_gbfs_retry.TestGBFSRetry.test_does_not_retry_http_404) ... ok
+test_does_not_retry_while_shutting_down (test_gbfs_retry.TestGBFSRetry.test_does_not_retry_while_shutting_down) ... ok
+test_recovers_after_temporary_network_error (test_gbfs_retry.TestGBFSRetry.test_recovers_after_temporary_network_error) ... ok
+test_shutdown_during_backoff_skips_the_next_attempt (test_gbfs_retry.TestGBFSRetry.test_shutdown_during_backoff_skips_the_next_attempt) ... ok
+test_stops_after_three_timeouts (test_gbfs_retry.TestGBFSRetry.test_stops_after_three_timeouts) ... ok
+test_epoch_in_milliseconds_or_microseconds_is_rejected (test_gbfs_schemas.TestGBFSSchemas.test_epoch_in_milliseconds_or_microseconds_is_rejected) ... ok
+test_information_message_keeps_every_source_field (test_gbfs_schemas.TestGBFSSchemas.test_information_message_keeps_every_source_field) ... ok
+test_information_message_requires_poll_id (test_gbfs_schemas.TestGBFSSchemas.test_information_message_requires_poll_id) ... ok
+test_information_nullable_fields (test_gbfs_schemas.TestGBFSSchemas.test_information_nullable_fields) ... ok
+test_information_source_fields_are_optional_and_typed (test_gbfs_schemas.TestGBFSSchemas.test_information_source_fields_are_optional_and_typed) ... ok
+test_invalid_bike_count_is_rejected (test_gbfs_schemas.TestGBFSSchemas.test_invalid_bike_count_is_rejected) ... ok
+test_invalid_coordinates_are_rejected (test_gbfs_schemas.TestGBFSSchemas.test_invalid_coordinates_are_rejected) ... ok
+test_invalid_flags_are_rejected (test_gbfs_schemas.TestGBFSSchemas.test_invalid_flags_are_rejected) ... ok
+test_invalid_message_contract (test_gbfs_schemas.TestGBFSSchemas.test_invalid_message_contract) ... ok
+test_message_is_flat_and_json_roundtrip_works (test_gbfs_schemas.TestGBFSSchemas.test_message_is_flat_and_json_roundtrip_works) ... ok
+test_missing_poll_id_is_rejected (test_gbfs_schemas.TestGBFSSchemas.test_missing_poll_id_is_rejected) ... ok
+test_missing_scooter_count_is_not_filled_with_zero (test_gbfs_schemas.TestGBFSSchemas.test_missing_scooter_count_is_not_filled_with_zero) ... ok
+test_missing_station_id_is_rejected (test_gbfs_schemas.TestGBFSSchemas.test_missing_station_id_is_rejected) ... ok
+test_nested_vehicle_data_is_validated (test_gbfs_schemas.TestGBFSSchemas.test_nested_vehicle_data_is_validated) ... ok
+test_old_last_reported_is_preserved (test_gbfs_schemas.TestGBFSSchemas.test_old_last_reported_is_preserved) ... ok
+test_status_version_must_be_integer_one (test_gbfs_schemas.TestGBFSSchemas.test_status_version_must_be_integer_one) ... ok
+test_timestamp_without_timezone_is_rejected (test_gbfs_schemas.TestGBFSSchemas.test_timestamp_without_timezone_is_rejected) ... ok
+test_unknown_source_field_is_excluded (test_gbfs_schemas.TestGBFSSchemas.test_unknown_source_field_is_excluded) ... ok
+test_valid_status_normalizes_flags (test_gbfs_schemas.TestGBFSSchemas.test_valid_status_normalizes_flags) ... ok
+test_additional_station_in_postgres_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_additional_station_in_postgres_fails) ... ok
+test_both_query_failures_fail (test_latest_state_reconcile.LatestStateReconcileTest.test_both_query_failures_fail) ... ok
+test_changed_bike_count_with_the_same_timestamp_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_changed_bike_count_with_the_same_timestamp_fails) ... ok
+test_changed_flag_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_changed_flag_fails) ... ok
+test_changed_last_reported_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_changed_last_reported_fails) ... ok
+test_changed_poll_id_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_changed_poll_id_fails) ... ok
+test_duplicate_station_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_duplicate_station_fails) ... ok
+test_empty_query_output_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_empty_query_output_fails) ... ok
+test_header_without_rows_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_header_without_rows_fails) ... ok
+test_matching_latest_state_passes (test_latest_state_reconcile.LatestStateReconcileTest.test_matching_latest_state_passes) ... ok
+test_missing_column_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_missing_column_fails) ... ok
+test_null_versus_value_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_null_versus_value_fails) ... ok
+test_one_microsecond_difference_in_collected_at_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_one_microsecond_difference_in_collected_at_fails) ... ok
+test_postgres_query_failure_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_postgres_query_failure_fails) ... ok
+test_silver_query_failure_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_silver_query_failure_fails) ... ok
+test_station_missing_in_postgres_fails (test_latest_state_reconcile.LatestStateReconcileTest.test_station_missing_in_postgres_fails) ... ok
+test_137_is_not_accepted_from_the_discovery_step (test_recovery_crash_helper.CrashProcessTest.test_137_is_not_accepted_from_the_discovery_step) ... ok
+test_137_once_the_container_has_already_restarted (test_recovery_crash_helper.CrashProcessTest.test_137_once_the_container_has_already_restarted) ... ok
+test_137_without_evidence_of_the_crash_fails (test_recovery_crash_helper.CrashProcessTest.test_137_without_evidence_of_the_crash_fails) ... ok
+test_container_exit_with_another_code_is_not_this_crash (test_recovery_crash_helper.CrashProcessTest.test_container_exit_with_another_code_is_not_this_crash) ... ok
+test_container_not_running_before_the_crash_fails (test_recovery_crash_helper.CrashProcessTest.test_container_not_running_before_the_crash_fails) ... ok
+test_exit_0_without_evidence_of_the_crash_fails (test_recovery_crash_helper.CrashProcessTest.test_exit_0_without_evidence_of_the_crash_fails) ... ok
+test_killer_dies_with_container_137_and_crash_is_shown (test_recovery_crash_helper.CrashProcessTest.test_killer_dies_with_container_137_and_crash_is_shown) ... ok
+test_no_matching_process_fails_before_any_kill (test_recovery_crash_helper.CrashProcessTest.test_no_matching_process_fails_before_any_kill) ... ok
+test_normal_crash_kills_the_target_not_pid_1 (test_recovery_crash_helper.CrashProcessTest.test_normal_crash_kills_the_target_not_pid_1) ... ok
+test_unexpected_kill_failure_is_raised (test_recovery_crash_helper.CrashProcessTest.test_unexpected_kill_failure_is_raised) ... ok
+test_control_recovery_passes (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_control_recovery_passes) ... ok
+test_crash_that_cannot_be_verified_fails (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_crash_that_cannot_be_verified_fails) ... ok
+test_no_restart_fails (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_no_restart_fails) ... ok
+test_nobody_owning_the_partition_fails (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_nobody_owning_the_partition_fails) ... ok
+test_offset_never_committed_fails (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_offset_never_committed_fails) ... ok
+test_old_member_still_owning_the_partition_fails (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_old_member_still_owning_the_partition_fails) ... ok
+test_wrong_row_after_replay_fails (test_recovery_crash_helper.CrashRecoveryTestStillFails.test_wrong_row_after_replay_fails) ... ok
+test_old_helper_turns_a_successful_crash_into_an_error (test_recovery_crash_helper.OldHelperTest.test_old_helper_turns_a_successful_crash_into_an_error) ... ok
+test_commit_block_and_graceful_shutdown (test_stale_worker.TestConsumerLifecycle.test_commit_block_and_graceful_shutdown) ... ok
+test_commit_failure_closes_kafka_and_worker_then_propagates (test_stale_worker.TestConsumerLifecycle.test_commit_failure_closes_kafka_and_worker_then_propagates) ... ok
+test_cadence_and_owned_connection (test_stale_worker.TestStaleWorker.test_cadence_and_owned_connection) ... ok
+test_connection_open_failure_retries_and_recovers (test_stale_worker.TestStaleWorker.test_connection_open_failure_retries_and_recovers) ... ok
+test_failed_sweep_rolls_back_closes_and_reconnects (test_stale_worker.TestStaleWorker.test_failed_sweep_rolls_back_closes_and_reconnects) ... ok
+test_final_connection_close_failure_is_observable (test_stale_worker.TestStaleWorker.test_final_connection_close_failure_is_observable) ... ok
+test_unexpected_worker_exit_is_logged_and_propagated (test_stale_worker.TestStaleWorker.test_unexpected_worker_exit_is_logged_and_propagated) ... ok
+test_changed_nested_content_with_equal_count_is_rejected (test_str12_oracle.StreamingOracleTest.test_changed_nested_content_with_equal_count_is_rejected) ... ok
+test_complete_information_row_is_independently_specified (test_str12_oracle.StreamingOracleTest.test_complete_information_row_is_independently_specified) ... ok
+test_duplicate_business_row_is_rejected (test_str12_oracle.StreamingOracleTest.test_duplicate_business_row_is_rejected) ... ok
+test_equal_count_duplicate_replacing_offset_is_rejected (test_str12_oracle.StreamingOracleTest.test_equal_count_duplicate_replacing_offset_is_rejected) ... ok
+test_information_fields_and_invalid_occurrences_are_accounted (test_str12_oracle.StreamingOracleTest.test_information_fields_and_invalid_occurrences_are_accounted) ... ok
+test_malformed_materialized_clock_is_rejected (test_str12_oracle.StreamingOracleTest.test_malformed_materialized_clock_is_rejected) ... ok
+test_missing_record_is_rejected (test_str12_oracle.StreamingOracleTest.test_missing_record_is_rejected) ... ok
+test_valid_repeated_source_is_two_bronze_one_silver (test_str12_oracle.StreamingOracleTest.test_valid_repeated_source_is_two_bronze_one_silver) ... ok
+test_wrong_source_lineage_or_clock_is_rejected (test_str12_oracle.StreamingOracleTest.test_wrong_source_lineage_or_clock_is_rejected) ... ok
+test_archived_completed_replays_are_accepted (test_str12_review_regressions.ReviewRegressionTest.test_archived_completed_replays_are_accepted) ... ok
+test_checkpoint_identity_commit_and_source_corruptions_are_rejected (test_str12_review_regressions.ReviewRegressionTest.test_checkpoint_identity_commit_and_source_corruptions_are_rejected) ... ok
+test_ingestion_lineage_corruptions_are_rejected_for_both_feeds (test_str12_review_regressions.ReviewRegressionTest.test_ingestion_lineage_corruptions_are_rejected_for_both_feeds) ... ok
+test_invalid_diagnostics_are_required_without_exact_phrase_matching (test_str12_review_regressions.ReviewRegressionTest.test_invalid_diagnostics_are_required_without_exact_phrase_matching) ... ok
+test_noop_information_bronze_is_rejected (test_str12_review_regressions.ReviewRegressionTest.test_noop_information_bronze_is_rejected) ... ok
+test_noop_information_silver_is_rejected (test_str12_review_regressions.ReviewRegressionTest.test_noop_information_silver_is_rejected) ... ok
+test_noop_status_bronze_is_rejected (test_str12_review_regressions.ReviewRegressionTest.test_noop_status_bronze_is_rejected) ... ok
+test_noop_status_silver_is_rejected (test_str12_review_regressions.ReviewRegressionTest.test_noop_status_silver_is_rejected) ... ok
+test_replay_batch_id_is_derived_instead_of_assumed_zero (test_str12_review_regressions.ReviewRegressionTest.test_replay_batch_id_is_derived_instead_of_assumed_zero) ... ok
+test_ten_bronze_business_and_diagnostic_corruptions_are_rejected (test_str12_review_regressions.ReviewRegressionTest.test_ten_bronze_business_and_diagnostic_corruptions_are_rejected) ... ok
+test_added_removed_or_modified_source_is_detected (test_str12_run.ProvenanceRunnerTest.test_added_removed_or_modified_source_is_detected) ... ok
+test_skipped_or_failed_runs_are_rejected (test_str12_run.ProvenanceRunnerTest.test_skipped_or_failed_runs_are_rejected) ... ok
+test_success_requires_nonempty_completed_suite (test_str12_run.ProvenanceRunnerTest.test_success_requires_nonempty_completed_suite) ... ok
+test_unchanged_source_is_accepted (test_str12_run.ProvenanceRunnerTest.test_unchanged_source_is_accepted) ... ok
+test_404_is_not_retried (test_trip_downloader.DownloadTest.test_404_is_not_retried) ... ok
+test_503_is_retried_a_bounded_number_of_times_with_backoff (test_trip_downloader.DownloadTest.test_503_is_retried_a_bounded_number_of_times_with_backoff) ... test: attempt 1/3 failed (<HTTPError 503: 'Service Unavailable'>); retrying in 1.0s
+test: attempt 2/3 failed (<HTTPError 503: 'Service Unavailable'>); retrying in 2.0s
+ok
+test_backoff_is_capped (test_trip_downloader.DownloadTest.test_backoff_is_capped) ... ok
+test_complete_body_is_written (test_trip_downloader.DownloadTest.test_complete_body_is_written) ... t: attempt 1/10 failed (TransientDownloadError('x')); retrying in 10.0s
+t: attempt 2/10 failed (TransientDownloadError('x')); retrying in 20.0s
+t: attempt 3/10 failed (TransientDownloadError('x')); retrying in 40.0s
+t: attempt 4/10 failed (TransientDownloadError('x')); retrying in 60.0s
+t: attempt 5/10 failed (TransientDownloadError('x')); retrying in 60.0s
+t: attempt 6/10 failed (TransientDownloadError('x')); retrying in 60.0s
+t: attempt 7/10 failed (TransientDownloadError('x')); retrying in 60.0s
+t: attempt 8/10 failed (TransientDownloadError('x')); retrying in 60.0s
+t: attempt 9/10 failed (TransientDownloadError('x')); retrying in 60.0s
+ok
+test_deterministic_errors_are_not_retried (test_trip_downloader.DownloadTest.test_deterministic_errors_are_not_retried) ... ok
+test_short_body_is_rejected_and_previous_file_kept (test_trip_downloader.DownloadTest.test_short_body_is_rejected_and_previous_file_kept) ... test: attempt 1/2 failed (TransientDownloadError('http://127.0.0.1:40859/short: received 16000 bytes, Content-Length was 16100')); retrying in 1.0s
+ok
+test_timeout_is_transient_and_bounded (test_trip_downloader.DownloadTest.test_timeout_is_transient_and_bounded) ... test: attempt 1/2 failed (TimeoutError('timed out')); retrying in 1.0s
+ok
+test_transient_failures_then_success (test_trip_downloader.DownloadTest.test_transient_failures_then_success) ... test: attempt 1/4 failed (<HTTPError 503: 'Service Unavailable'>); retrying in 1.0s
+test: attempt 2/4 failed (<HTTPError 503: 'Service Unavailable'>); retrying in 2.0s
+ok
+test_jersey_city_is_never_substituted (test_trip_downloader.ListingAndSelectionTest.test_jersey_city_is_never_substituted) ... ok
+test_listing_follows_pages_and_keeps_object_identity (test_trip_downloader.ListingAndSelectionTest.test_listing_follows_pages_and_keeps_object_identity) ... ok
+test_nyc_archive_preferred_over_jc (test_trip_downloader.ListingAndSelectionTest.test_nyc_archive_preferred_over_jc) ... ok
+test_all_months_ok_exits_zero (test_trip_downloader.MainExitStatusTest.test_all_months_ok_exits_zero) ... Using temporary directory: /tmp/tmpiqxykfz3
+[2026-01] reused
+[2026-02] reused
+[2026-03] reused
+OK: 3 months staged or verified (2026-01 .. 2026-03)
+ok
+test_listing_failure_exits_nonzero (test_trip_downloader.MainExitStatusTest.test_listing_failure_exits_nonzero) ... ok
+test_unavailable_month_makes_the_run_fail (test_trip_downloader.MainExitStatusTest.test_unavailable_month_makes_the_run_fail) ... FAILED: cannot list the tripdata bucket: URLError('down')
+Using temporary directory: /tmp/tmpghdda3qm
+[2026-01] staged
+[2026-02] FAILED: MonthUnavailableError: No NYC archive 202602-citibike-tripdata.zip in the tripdata bucket for 2026-02
+[2026-03] staged
+FAILED 1/3 months: 2026-02
+ok
+test_sha256_known_vector (test_trip_manifest.ChecksumTest.test_sha256_known_vector) ... ok
+test_sha256_streams_large_files (test_trip_manifest.ChecksumTest.test_sha256_streams_large_files) ... ok
+test_crc_failure_in_a_member_that_is_not_staged (test_trip_manifest.RejectedArchiveTest.test_crc_failure_in_a_member_that_is_not_staged) ... ok
+test_duplicate_basenames (test_trip_manifest.RejectedArchiveTest.test_duplicate_basenames) ... ok
+test_duplicate_basenames_differing_in_case (test_trip_manifest.RejectedArchiveTest.test_duplicate_basenames_differing_in_case) ... ok
+test_empty_member (test_trip_manifest.RejectedArchiveTest.test_empty_member) ... ok
+test_extra_column (test_trip_manifest.RejectedArchiveTest.test_extra_column) ... ok
+test_header_only_month (test_trip_manifest.RejectedArchiveTest.test_header_only_month) ... ok
+test_header_with_bom (test_trip_manifest.RejectedArchiveTest.test_header_with_bom) ... ok
+test_malformed_quoting (test_trip_manifest.RejectedArchiveTest.test_malformed_quoting) ... ok
+test_member_crc_failure (test_trip_manifest.RejectedArchiveTest.test_member_crc_failure) ... ok
+test_missing_column (test_trip_manifest.RejectedArchiveTest.test_missing_column) ... ok
+test_no_csv_members (test_trip_manifest.RejectedArchiveTest.test_no_csv_members) ... ok
+test_not_a_zip (test_trip_manifest.RejectedArchiveTest.test_not_a_zip) ... ok
+test_not_utf8 (test_trip_manifest.RejectedArchiveTest.test_not_utf8) ... ok
+test_one_bad_member_rejects_the_month (test_trip_manifest.RejectedArchiveTest.test_one_bad_member_rejects_the_month) ... ok
+test_only_metadata_csvs (test_trip_manifest.RejectedArchiveTest.test_only_metadata_csvs) ... ok
+test_reordered_header (test_trip_manifest.RejectedArchiveTest.test_reordered_header) ... ok
+test_short_record (test_trip_manifest.RejectedArchiveTest.test_short_record) ... ok
+test_truncated_zip (test_trip_manifest.RejectedArchiveTest.test_truncated_zip) ... ok
+test_unsafe_file_name (test_trip_manifest.RejectedArchiveTest.test_unsafe_file_name) ... ok
+test_unterminated_quote (test_trip_manifest.RejectedArchiveTest.test_unterminated_quote) ... ok
+test_blank_lines_are_not_records (test_trip_manifest.ValidArchiveTest.test_blank_lines_are_not_records) ... ok
+test_json_round_trip (test_trip_manifest.ValidArchiveTest.test_json_round_trip) ... ok
+test_multiple_csvs_with_quoting_multiline_and_lineage (test_trip_manifest.ValidArchiveTest.test_multiple_csvs_with_quoting_multiline_and_lineage) ... ok
+test_pr41_manifest_reads_as_version_1 (test_trip_manifest.ValidArchiveTest.test_pr41_manifest_reads_as_version_1) ... ok
+test_record_count_matches_csv_reader_not_physical_lines (test_trip_manifest.ValidArchiveTest.test_record_count_matches_csv_reader_not_physical_lines) ... ok
+test_traversal_member_name_stays_in_extract_dir (test_trip_manifest.ValidArchiveTest.test_traversal_member_name_stays_in_extract_dir) ... ok
+test_manifest_left_in_staging_state_is_rebuilt (test_trip_staging.LegacyStateTest.test_manifest_left_in_staging_state_is_rebuilt) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Existing manifest is not a ready v2 manifest (version=2, status=staging); rebuilding.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_pr41_manifest_and_flat_staging_are_replaced (test_trip_staging.LegacyStateTest.test_pr41_manifest_and_flat_staging_are_replaced) ... [2026-01] Existing manifest is not a ready v2 manifest (version=1, status=staged); rebuilding.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_unreadable_manifest_is_rebuilt (test_trip_staging.LegacyStateTest.test_unreadable_manifest_is_rebuilt) ... WARNING: unreadable manifest s3://raw/trip_history/nyc/year=2026/month=01/manifest.json (JSONDecodeError('Expecting property name enclosed in double quotes: line 1 column 2 (char 1)')); rebuilding the month
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_first_run_publishes_ready_manifest_last (test_trip_staging.PublicationTest.test_first_run_publishes_ready_manifest_last) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_interrupted_first_staging_never_publishes_a_manifest (test_trip_staging.PublicationTest.test_interrupted_first_staging_never_publishes_a_manifest) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_invalid_archive_uploads_nothing (test_trip_staging.PublicationTest.test_invalid_archive_uploads_nothing) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+ok
+test_missing_nyc_month_is_an_error_not_jc (test_trip_staging.PublicationTest.test_missing_nyc_month_is_an_error_not_jc) ... ok
+test_failed_withdrawal_does_not_overwrite_the_raw_zip (test_trip_staging.RawPublicationTest.test_failed_withdrawal_does_not_overwrite_the_raw_zip) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_failure_after_raw_replacement_before_publication (test_trip_staging.RawPublicationTest.test_failure_after_raw_replacement_before_publication) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Existing manifest is not a ready v2 manifest (version=2, status=staging); rebuilding.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_failure_after_withdrawal_before_raw_replacement (test_trip_staging.RawPublicationTest.test_failure_after_withdrawal_before_raw_replacement) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Existing manifest is not a ready v2 manifest (version=2, status=staging); rebuilding.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_failure_before_withdrawal_keeps_old_ready_month (test_trip_staging.RawPublicationTest.test_failure_before_withdrawal_keeps_old_ready_month) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_same_generation_repair_withdraws_once (test_trip_staging.RawPublicationTest.test_same_generation_repair_withdraws_once) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Stored objects do not verify, rebuilding: trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip: size 7 != manifest 534
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Manifest set to 'staging' while repairing: trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip: size 7 != manifest 534
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_success_withdraws_readiness_only_before_the_raw_upload (test_trip_staging.RawPublicationTest.test_success_withdraws_readiness_only_before_the_raw_upload) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+[2026-01] Ready and verified (sha256=ad608f7d3b5b..., 3 records); not downloading.
+ok
+test_unchanged_month_is_still_reused_without_writes (test_trip_staging.RawPublicationTest.test_unchanged_month_is_still_reused_without_writes) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Ready and verified (sha256=816c6418114b..., 3 records); not downloading.
+ok
+test_bit_rot_with_same_etag_needs_verify_content (test_trip_staging.ReuseTest.test_bit_rot_with_same_etag_needs_verify_content) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Ready and verified (sha256=816c6418114b..., 3 records); not downloading.
+[2026-01] Stored objects do not verify, rebuilding: trip_history/staging/2026-01/816c6418114b9ad4/a.csv: SHA-256 9b06e95ed2da... != manifest e774c39b27d5...
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Manifest set to 'staging' while repairing: trip_history/staging/2026-01/816c6418114b9ad4/a.csv: SHA-256 9b06e95ed2da... != manifest e774c39b27d5...
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_changed_source_with_removed_and_renamed_members (test_trip_staging.ReuseTest.test_changed_source_with_removed_and_renamed_members) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_corrupt_raw_archive_is_detected_and_repaired (test_trip_staging.ReuseTest.test_corrupt_raw_archive_is_detected_and_repaired) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Stored objects do not verify, rebuilding: trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip: size 7 != manifest 534
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Manifest set to 'staging' while repairing: trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip: size 7 != manifest 534
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_corrupt_staged_csv_is_detected_and_repaired (test_trip_staging.ReuseTest.test_corrupt_staged_csv_is_detected_and_repaired) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Stored objects do not verify, rebuilding: trip_history/staging/2026-01/816c6418114b9ad4/a.csv: size 18 != manifest 403
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Manifest set to 'staging' while repairing: trip_history/staging/2026-01/816c6418114b9ad4/a.csv: size 18 != manifest 403
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_failed_download_keeps_previous_ready_month (test_trip_staging.ReuseTest.test_failed_download_keeps_previous_ready_month) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+ok
+test_failed_refresh_keeps_previous_ready_month (test_trip_staging.ReuseTest.test_failed_refresh_keeps_previous_ready_month) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=ad608f7d3b5b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/a.csv (2 records)
+[2026-01] Staged new.csv -> s3://raw/trip_history/staging/2026-01/ad608f7d3b5bb669/new.csv (1 records)
+[2026-01] Manifest set to 'staging' before replacing trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Removed 2 staged objects not in the manifest.
+ok
+test_invalid_new_archive_keeps_previous_ready_month (test_trip_staging.ReuseTest.test_invalid_new_archive_keeps_previous_ready_month) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v2); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+ok
+test_missing_staged_csv_is_restored (test_trip_staging.ReuseTest.test_missing_staged_csv_is_restored) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Stored objects do not verify, rebuilding: trip_history/staging/2026-01/816c6418114b9ad4/b.csv: missing
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Manifest set to 'staging' while repairing: trip_history/staging/2026-01/816c6418114b9ad4/b.csv: missing
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+ok
+test_refresh_with_identical_bytes_keeps_staging (test_trip_staging.ReuseTest.test_refresh_with_identical_bytes_keeps_staging) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Upstream archive is byte-identical to the ready month; kept.
+ok
+test_unchanged_rerun_downloads_and_writes_nothing (test_trip_staging.ReuseTest.test_unchanged_rerun_downloads_and_writes_nothing) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] Ready and verified (sha256=816c6418114b..., 3 records); not downloading.
+ok
+test_upstream_etag_change_with_same_bytes (test_trip_staging.ReuseTest.test_upstream_etag_change_with_same_bytes) ... [2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Staged x/a.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/a.csv (2 records)
+[2026-01] Staged x/b.csv -> s3://raw/trip_history/staging/2026-01/816c6418114b9ad4/b.csv (1 records)
+[2026-01] Uploaded raw archive -> s3://raw/trip_history/nyc/year=2026/month=01/202601-citibike-tripdata.zip
+[2026-01] Published ready manifest -> s3://raw/trip_history/nyc/year=2026/month=01/manifest.json
+[2026-01] upstream ETag changed (v1 -> v1-reuploaded); downloading again.
+[2026-01] Downloading https://s3.amazonaws.com/tripdata/202601-citibike-tripdata.zip ...
+[2026-01] Verified archive sha256=816c6418114b...: 2 CSVs, 3 records.
+[2026-01] Upstream archive is byte-identical to the ready month; kept.
+[2026-01] Ready and verified (sha256=816c6418114b..., 3 records); not downloading.
+ok
+
+----------------------------------------------------------------------
+Ran 205 tests in 12.435s
+
+OK

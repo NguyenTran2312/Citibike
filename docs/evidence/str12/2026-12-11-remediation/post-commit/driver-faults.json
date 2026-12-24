@@ -1,0 +1,26 @@
+[
+  {
+    "log": "01-actual-after-commit-status-bronze.log",
+    "markers": [
+      "STR12_AFTER_COMMIT lakehouse.bronze.gbfs_status_str12test_4b8d89b86386"
+    ]
+  },
+  {
+    "log": "05-actual-after-commit-status-silver.log",
+    "markers": [
+      "STR12_AFTER_COMMIT lakehouse.silver.gbfs_status_str12test_4b8d89b86386"
+    ]
+  },
+  {
+    "log": "09-actual-after-commit-information-bronze.log",
+    "markers": [
+      "STR12_AFTER_COMMIT lakehouse.bronze.gbfs_information_str12test_4b8d89b86386"
+    ]
+  },
+  {
+    "log": "13-actual-after-commit-information-silver.log",
+    "markers": [
+      "STR12_AFTER_COMMIT lakehouse.silver.gbfs_information_str12test_4b8d89b86386"
+    ]
+  }
+]

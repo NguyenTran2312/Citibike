@@ -1,0 +1,167 @@
+[
+  {
+    "path": "README.md",
+    "bytes": 1258,
+    "sha256": "492158abdcd59f53d290d53084041d36e4bc47797434a079890ac95468c62d4c"
+  },
+  {
+    "path": "reproduction/baseline-launcher.sha256",
+    "bytes": 174,
+    "sha256": "e17f14371ca2a25b3597e484a79894005aa9cfc754f838275f7f427ff1fd3427"
+  },
+  {
+    "path": "reproduction/daemon/D1 cancel while frozen.txt",
+    "bytes": 3607,
+    "sha256": "32d734bd4ac78c6f5c90720886ca5813494da64902a1b5b8ec91fdd4c1013368"
+  },
+  {
+    "path": "reproduction/daemon/D2 launch while frozen.txt",
+    "bytes": 816,
+    "sha256": "a5def9b1e44eabfe69f7f4aa96f316712fb3da2d68e351e0f7b5a676af8cd667"
+  },
+  {
+    "path": "reproduction/daemon/D3 other DAG after recovery.txt",
+    "bytes": 710,
+    "sha256": "c08bc653fb298e564427b2246c50054e29eb9d7b76cf6ada02250419894aecc6"
+  },
+  {
+    "path": "reproduction/daemon/D8 reconcile with the daemon down.txt",
+    "bytes": 901,
+    "sha256": "6c90c7bc1fc8b8ebecf23fd8c586ae04ede3bdae63cc61e6f0d32f52dc2c36dc"
+  },
+  {
+    "path": "reproduction/daemon/curation.json",
+    "bytes": 2353,
+    "sha256": "311ddedd99fb3b8ffc38eabd871694093c42942c591ccbbc3c0df8bb6d1adb84"
+  },
+  {
+    "path": "reproduction/daemon/daemon-faults-results.json",
+    "bytes": 2313,
+    "sha256": "5027859d5eaefed398a736bc8892c2b4d55ea592764b00abf9ada911d560420a"
+  },
+  {
+    "path": "reproduction/daemon/run.txt",
+    "bytes": 1845,
+    "sha256": "e4342029b52d7b11d7e563a83309e357f177fc8cfa50b6d2989abd3e7d146c18"
+  },
+  {
+    "path": "reproduction/faults/curation.json",
+    "bytes": 1160,
+    "sha256": "0e6644529d449a2b6e66f3654bdc29df7a83deb0ca2f7c04006d9c166e082c38"
+  },
+  {
+    "path": "reproduction/faults/docker-events.jsonl",
+    "bytes": 173902,
+    "sha256": "25db458b53bb9abe5b86135448be233ef28b92e36a65ec11e1ee1807cdc6d15d"
+  },
+  {
+    "path": "reproduction/faults/faults-results.json",
+    "bytes": 5644,
+    "sha256": "037a8c357b1ae9a4c6192d1eced62e8481872491f7d789efa235f486f983d46a"
+  },
+  {
+    "path": "reproduction/faults/run.txt",
+    "bytes": 10675,
+    "sha256": "850d23f353c36a9c19634a520055bd0ddc0123e1d167594493f7dde840bd9f76"
+  },
+  {
+    "path": "verification/daemon/D1 cancel while frozen.txt",
+    "bytes": 2590,
+    "sha256": "448d77c03a0bcfd6e47c750260f36c7da73ab54816b0033e7fe101f1bb52e2dd"
+  },
+  {
+    "path": "verification/daemon/D2 launch while frozen.txt",
+    "bytes": 528,
+    "sha256": "dcaf8cd647fad6f49c8d8c40467a2f9b941d76fa671cb541cd320c49b99ff7a7"
+  },
+  {
+    "path": "verification/daemon/D3 other DAG after recovery.txt",
+    "bytes": 2171,
+    "sha256": "46ed425fc35fb507027abb932c268833c8fe70bdc691342605b030571c3f819b"
+  },
+  {
+    "path": "verification/daemon/D4 retry of A after recovery.txt",
+    "bytes": 2010,
+    "sha256": "fbff168c530198ab87d01d2978d7a06fa2c04b94b6d7e109fb2f01e683b431b2"
+  },
+  {
+    "path": "verification/daemon/D7 launch with the daemon down.txt",
+    "bytes": 690,
+    "sha256": "668481abad3cfab983f4b0017629190be4d8000dc46499d38a4bca531f880f93"
+  },
+  {
+    "path": "verification/daemon/D8 reconcile with the daemon down.txt",
+    "bytes": 399,
+    "sha256": "aca29e5f358b7dae9abcd063b075d25ae9e9de5eb8e71565dc568226e2db363d"
+  },
+  {
+    "path": "verification/daemon/D9 launch after the daemon restarts.txt",
+    "bytes": 1495,
+    "sha256": "160737a5e7b24fd05c36c0b2582d631c14b5c67786b3e125074eae88cc601b13"
+  },
+  {
+    "path": "verification/daemon/curation.json",
+    "bytes": 3586,
+    "sha256": "bcde0a41cded4ce8728b7a6652ce9a98d355c31c75aeb0f7a14fc963f914446f"
+  },
+  {
+    "path": "verification/daemon/daemon-faults-results.json",
+    "bytes": 2547,
+    "sha256": "1e5159d0bcc2028d790354d92cd93408dc51196a30b2c1e46fee812ffb64b740"
+  },
+  {
+    "path": "verification/daemon/run.txt",
+    "bytes": 2062,
+    "sha256": "348c5cf1f04b93bf695e4e0b1e6e92de8ac6e8962d35d256997391b1b9359153"
+  },
+  {
+    "path": "verification/faults/curation.json",
+    "bytes": 1178,
+    "sha256": "95052d9eb0615b13d01531d3623cd6d788d8684fc7e0f7c8e01db8c779a131b7"
+  },
+  {
+    "path": "verification/faults/docker-events.jsonl",
+    "bytes": 141645,
+    "sha256": "b86d17bf603a611b7487651656b6f4275116f70ab2bef775df9c15bccf1650a2"
+  },
+  {
+    "path": "verification/faults/faults-results.json",
+    "bytes": 6763,
+    "sha256": "3b5dce49402245c22663e788044d6c39098f35e1c70bb1c0443003bc2fb4d5aa"
+  },
+  {
+    "path": "verification/faults/run.txt",
+    "bytes": 11715,
+    "sha256": "20466c4d808cfd12553ceaf39be5b12347df0d2c3e33f9fb797d05332a046739"
+  },
+  {
+    "path": "verification/static/airflow-launcher-unit.txt",
+    "bytes": 12340,
+    "sha256": "caa119d72f178d73725b66370b69725ff0c4fb4cc3d44fd0441911ff1eda28cd"
+  },
+  {
+    "path": "verification/static/curation.json",
+    "bytes": 1818,
+    "sha256": "3b8394bb469752a558872cb3d04994bf1c77cc515fcad8e4839f258b5d7cf0cc"
+  },
+  {
+    "path": "verification/static/dag-import.txt",
+    "bytes": 343,
+    "sha256": "76d047a2cb6997e39ea24bc0f7f5059ee695261a53dc47e2f3e2b583ebfbc9ba"
+  },
+  {
+    "path": "verification/static/host-launcher-unit.txt",
+    "bytes": 2535,
+    "sha256": "df9322d0a0f2f4d5526dc651e72b305188cdc2e3446e1914ffa912f0fe4549b9"
+  },
+  {
+    "path": "verification/static/ruff.txt",
+    "bytes": 30,
+    "sha256": "3b18cd4fd91dcf33740f9d664dd99efdcdd696de6d37477dd08488f17fc78e36"
+  },
+  {
+    "path": "verification/static/unit-regression.txt",
+    "bytes": 68493,
+    "sha256": "1c50545039453dafb709d0ce3dd61b8cd7a53a559d4ebd9d16dcbf826ad41104"
+  }
+]

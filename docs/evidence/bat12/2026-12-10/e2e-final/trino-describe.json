@@ -1,0 +1,18 @@
+{"Column":"ride_id","Type":"varchar","Extra":"","Comment":""}
+{"Column":"rideable_type","Type":"varchar","Extra":"","Comment":""}
+{"Column":"started_at_local","Type":"timestamp(6)","Extra":"","Comment":""}
+{"Column":"started_tz_status","Type":"varchar","Extra":"","Comment":""}
+{"Column":"started_at_utc","Type":"timestamp(6) with time zone","Extra":"","Comment":""}
+{"Column":"ended_at_local","Type":"timestamp(6)","Extra":"","Comment":""}
+{"Column":"ended_tz_status","Type":"varchar","Extra":"","Comment":""}
+{"Column":"ended_at_utc","Type":"timestamp(6) with time zone","Extra":"","Comment":""}
+{"Column":"start_date","Type":"date","Extra":"","Comment":""}
+{"Column":"start_hour","Type":"integer","Extra":"","Comment":""}
+{"Column":"start_station_id","Type":"varchar","Extra":"","Comment":""}
+{"Column":"end_station_id","Type":"varchar","Extra":"","Comment":""}
+{"Column":"member_casual","Type":"varchar","Extra":"","Comment":""}
+{"Column":"source_month","Type":"varchar","Extra":"","Comment":""}
+{"Column":"source_file","Type":"varchar","Extra":"","Comment":""}
+{"Column":"record_hash","Type":"varchar","Extra":"","Comment":""}
+{"Column":"silver_processed_at","Type":"timestamp(6) with time zone","Extra":"","Comment":""}
+{"Column":"trip_validity","Type":"varchar","Extra":"","Comment":""}

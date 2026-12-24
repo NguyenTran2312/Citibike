@@ -1,0 +1,40 @@
+test_oracle_detects_equal_count_key_substitution_duplicate_and_lost_audit (tests.batch.test_silver_quality.SilverQualityTest) ... :: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/tmppy8sf40v/ivy/cache
+The jars for the packages stored in: /tmp/tmppy8sf40v/ivy/jars
+org.apache.iceberg#iceberg-spark-runtime-3.5_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-44b61db5-b9aa-4fac-99e6-6cc8f35f84f3;1.0
+	confs: [default]
+	found org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 in central
+downloading https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.9.2/iceberg-spark-runtime-3.5_2.12-1.9.2.jar ...
+	[SUCCESSFUL ] org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2!iceberg-spark-runtime-3.5_2.12.jar (38615ms)
+:: resolution report :: resolve 791ms :: artifacts dl 38619ms
+	:: modules in use:
+	org.apache.iceberg#iceberg-spark-runtime-3.5_2.12;1.9.2 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   1   |   1   |   1   |   0   ||   1   |   1   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-44b61db5-b9aa-4fac-99e6-6cc8f35f84f3
+	confs: [default]
+	1 artifacts copied, 0 already retrieved (44317kB/88ms)
+26/12/10 11:21:51 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Setting default log level to "WARN".
+To adjust logging level use sc.setLogLevel(newLevel). For SparkR, use setLogLevel(newLevel).
+[Stage 6:>                                                          (0 + 1) / 1]                                                                                [2026-03] Bronze replaced: 10 rows from 2 files (archive sha256=43708c07cb0f...)
+[2026-11] Bronze replaced: 7 rows from 1 files (archive sha256=2506a341226b...)
+[Stage 20:>                                                         (0 + 1) / 1]                                                                                [Stage 74:>                                                         (0 + 2) / 2]                                                                                
+======================================================================
+FAIL: test_oracle_detects_equal_count_key_substitution_duplicate_and_lost_audit (tests.batch.test_silver_quality.SilverQualityTest) (silver_keys=['A1', 'B1', 'C1', 'D1', 'E1', 'G1', 'Q1', 'U1'], audit_rows=7)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/project/tests/batch/test_silver_quality.py", line 64, in test_oracle_detects_equal_count_key_substitution_duplicate_and_lost_audit
+    reconcile(bronze, changed_silver, changed_audit)
+AssertionError: AssertionError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 64.450s
+
+FAILED (failures=1)
+RESULT_JSON={"tests": 1, "failures": 1, "errors": 0, "skipped": 0}

@@ -1,0 +1,1757 @@
+{
+  "archive_only_bytes": 854377,
+  "archive_only_files": 73,
+  "complete_original_set": "D:/Citibike/str12-finalization-20261211/archive/str12-finalization-original-candidate-20261211.zip",
+  "exceptions": [],
+  "files": [
+    {
+      "bytes": 683,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/acceptance-recovery.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "75eec2c7c69d3006065804a5ee09e6db8b9c3914711115ffda338d4958b2dcbe",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/acceptance-recovery.txt"
+    },
+    {
+      "bytes": 0,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/actionlint.txt",
+        "str12-raw-2026-12-10.zip:raw/nightly-48225063187-artifact/gate/tmp.xzuWORVacG/deps.err",
+        "str12-raw-2026-12-10.zip:raw/nightly-48225063187-artifact/gate/tmp.xzuWORVacG/gate7/pg_latest.csv.err",
+        "str12-raw-2026-12-10.zip:raw/nightly-48225063187-artifact/gate/tmp.xzuWORVacG/gate7/silver_latest.csv.err",
+        "str12-raw-2026-12-10.zip:raw/nightly-48225063187-artifact/gate/tmp.xzuWORVacG/query.err"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/actionlint.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/actionlint.txt"
+    },
+    {
+      "bytes": 358,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/archive-receipt.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "a21a09c8c3bc3786d38c6ef9bedbc130e0b0dbd243ab16049f5573f802fd7cb1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/archive-receipt.json"
+    },
+    {
+      "bytes": 5115,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/baseline-streaming-network.txt",
+      "reason": "Only retained execution for a suite intentionally not rerun during remediation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b987c16e231f1026f262aa7b05803c63b32d11bb69352b82b1c1266f4ae66eee",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/baseline-streaming-network.txt"
+    },
+    {
+      "bytes": 627,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/candidate.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "538d6e55b5c8fdc09437c4aa7a90aac6e21352e8070cd9f7908dc7648dd2e79f",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/candidate.json"
+    },
+    {
+      "bytes": 1489,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/content-container-state.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/content-container-state.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "cf90ad8283f81afe1c51a103e2c04fbf049440b0b965cfd47c631b1f58f42de7",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/content-container-state.txt"
+    },
+    {
+      "bytes": 2461,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/content-stack-final.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/content-stack-final.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "ffcc7478e66416c2e8d55dc3308fd8543dacd7f57339783abcd01b085d3aedd4",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/content-stack-final.txt"
+    },
+    {
+      "bytes": 2343,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/content-stack-stopped.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/content-stack-stopped.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "12ec33fc08e36f961ee5f931d9841c68798c6000dc079bb7cdf16fae3edd0712",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/content-stack-stopped.txt"
+    },
+    {
+      "bytes": 1637,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/environment.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "601b9b620adf13b4f003254625127bcc1c32855be3b600df56ca23324a323f83",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/environment.json"
+    },
+    {
+      "bytes": 4087,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/environment.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/environment.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "0ecfc975ca7bccfd7603a1a78d752a4ae592a0d5fca8683ffbdbeab669930b13",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/environment.txt"
+    },
+    {
+      "bytes": 4581,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/existing-recovery.txt",
+      "reason": "Only retained execution for a suite intentionally not rerun during remediation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "3fb9d32488190392bff2a81b1682a27993c7044b7d5d3ecb1970148f53e7cde3",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/existing-recovery.txt"
+    },
+    {
+      "bytes": 14113,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/files-changed.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b751fca5aef00ba97ca495fab9a7cda9342ae5d9235ce17072d1298e110cc740",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/files-changed.json"
+    },
+    {
+      "bytes": 55123,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/final-unit.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "dcb023c3cd808ad0f4624712807addc0995d8bc8d85fba1f34d342e0b8d53a36",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/final-unit.txt"
+    },
+    {
+      "bytes": 749,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/after-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/after-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "aefb35c17a3a4005a731398f3af768216e40c8026a17dd822727c669b28b52d4",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/after-reconciliation.json"
+    },
+    {
+      "bytes": 371957,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/after-recovery.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/after-recovery.json",
+      "reason": "Runtime input dependency of tests/unit/test_str12_review_regressions.py",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "a8480af04b3fe26eacd0248a4eb39b82094468939b789789af43e9d936c20924",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/after-recovery.json"
+    },
+    {
+      "bytes": 353773,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/before-crash.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/before-crash.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "ad6c120947572847e6992c26cb1f062e7cb9f9431db787c8d8bdf20b7fbd9ab9",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/before-crash.json"
+    },
+    {
+      "bytes": 749,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/before-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/before-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "d95ec93828d3afa0f545bbe4b61bf99dfeb913d6d5490d64697d2775d1084c36",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/before-reconciliation.json"
+    },
+    {
+      "bytes": 2255,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/checkpoint-summary.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/checkpoint-summary.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "3118e735b5b8dd26bc3903f3754e7b4a2410b9002ea7eac0bd5ea805b6cef043",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/checkpoint-summary.json"
+    },
+    {
+      "bytes": 79,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/completed-recovery-stop.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/completed-recovery-stop.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "922f4d4407b4fbcaf8e338150275c9a6e3b20180bc8dec883f84fee1755fe27e",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/completed-recovery-stop.json"
+    },
+    {
+      "bytes": 5738,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/four-query/completed-recovery-stop.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "9d631059d28df45454b50ed4aa22fa908998b04386e8aeee6f17f87beaa993c2",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/completed-recovery-stop.txt"
+    },
+    {
+      "bytes": 79,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/crash.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/crash.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "7fe7e09e9ef9f3414057f49f74cbca9e91208fc5b3439e19c4f65f91c310ffbe",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/crash.json"
+    },
+    {
+      "bytes": 6352,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/four-query/crash.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "3bdb407078ff9bbf52c85035dcfdd9079f9213fb79c48e22a1b147c511e8aca2",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/crash.txt"
+    },
+    {
+      "bytes": 259,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/during-downtime-offsets.json",
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/during-downtime-offsets.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/during-downtime-offsets.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "2c336cfa1c0b0157ecd407d796587f9b23c5a367a64952a1a5970a7bc9fb4228",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/during-downtime-offsets.json"
+    },
+    {
+      "bytes": 634,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/identity.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/identity.json",
+      "reason": "Runtime input dependency of tests/unit/test_str12_review_regressions.py",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b0fce96ccd47345e7c4472b0d3cf7ef8f82714b7b6f405c30684934032842cb7",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/identity.json"
+    },
+    {
+      "bytes": 1099,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/ownership.json",
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/ownership.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/ownership.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "ca7b6489c314e3747598fcadcb5f9c53e6637b724932ef7880316318461dd4a1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/ownership.json"
+    },
+    {
+      "bytes": 133220,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/produced.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/produced.json",
+      "reason": "Runtime input dependency of tests/unit/test_str12_review_regressions.py",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "346b430d0bf2d7b44f779a1bbe22286e8f8bdb5badc33a99eb0236675783e77f",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/produced.json"
+    },
+    {
+      "bytes": 3230,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/real-capture-negative-controls.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/four-query/real-capture-negative-controls.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "0e9227a7ea872b7502e2becba80fbba20e473eab6bc1b241391f37c9ec393e1f",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/four-query/real-capture-negative-controls.json"
+    },
+    {
+      "bytes": 3474,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/hosted-latest.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/hosted-latest.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "2bfa7214ec8ddbf668682d5af9a3e6829d44a723cd041c20475ddea52101d5ec",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/hosted-latest.json"
+    },
+    {
+      "bytes": 4237,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:initial-audit.md"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/initial-audit.md",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "57b92d14f448cdb5ada79307ae530949027599d6fe03f63d3877a50e2614238b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/initial-audit.md"
+    },
+    {
+      "bytes": 333,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/issue14-final.json",
+        "str12-raw-2026-12-10.zip:raw/issue14.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/issue14-final.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "9a38b7255ed24c19aa2f32d77204c7adafc9c92236369eab79d93a89fcdec6c4",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/issue14-final.json"
+    },
+    {
+      "bytes": 333,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/issue14-final.json",
+        "str12-raw-2026-12-10.zip:raw/issue14.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/issue14.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "9a38b7255ed24c19aa2f32d77204c7adafc9c92236369eab79d93a89fcdec6c4",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/issue14.json"
+    },
+    {
+      "bytes": 1791,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/legacy-container-state.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/legacy-container-state.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "627af6717cc088fe05a41e881f53afddfc193c3385a90aaa1c04d6a9026d3050",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/legacy-container-state.txt"
+    },
+    {
+      "bytes": 2916,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/legacy-stack-final.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/legacy-stack-final.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "723b407b2cc21f1a30bc62882bf345b1466bc001dbcb552efb8ecc4a744de854",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/legacy-stack-final.txt"
+    },
+    {
+      "bytes": 2797,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/legacy-stack-stopped.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/legacy-stack-stopped.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "c97db7017054596ec0312c580b159ea3138952e580055bcfabe5ceed2342a172",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/legacy-stack-stopped.txt"
+    },
+    {
+      "bytes": 10641,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/manifest.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "603d76c30e53f7b099527d7bfccbb4a508cfa4b30f7e89c08afa2c639e938159",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/manifest.json"
+    },
+    {
+      "bytes": 992,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/driver-faults.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "be70e99c6297a6da959f404a17bc79782beb8a451abd319034bc89dceb2e78ef",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/driver-faults.json"
+    },
+    {
+      "bytes": 634,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/identity.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/identity.json",
+      "reason": "Runtime input dependency of offline review regression unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "554f850e30cfff418934569f2657594004ff260b6e47747109b701cddd75db3a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/identity.json"
+    },
+    {
+      "bytes": 7584,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-bronze-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-bronze-after-replay.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "410e40460bc59cfacad8929a2ad5a2f790a7c60126ac4dd796dbea656fab7f4a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-bronze-after-replay.json"
+    },
+    {
+      "bytes": 7537,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-bronze-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-bronze-committed-before-restart.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "491ff9db4c203efe77c76faa6f1b4dd538a53efdb719edca438e494179f5dc8f",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-bronze-committed-before-restart.json"
+    },
+    {
+      "bytes": 1109,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-bronze-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-bronze-uncommitted.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "936b1427a3c3977211f6d7a684763de5533602f497f7f6c62f305bb03f6c528a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-bronze-uncommitted.json"
+    },
+    {
+      "bytes": 370,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-replay-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-replay-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "6825b4ef6f658750d95ce3d8fcd06b1892ef4106a7a6fc1ff9eee561a10aa260",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-replay-reconciliation.json"
+    },
+    {
+      "bytes": 11251,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-silver-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-silver-after-replay.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "13dc2033144a830eaf8642c3be2a7f7956bf2692e9979bd99a5b07af8714c1e5",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-silver-after-replay.json"
+    },
+    {
+      "bytes": 11032,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-silver-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-silver-committed-before-restart.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "a7bc92c86e704f54d8020aae034fb0fe2ab88d66e6b0a157ea01e6f715678ced",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-silver-committed-before-restart.json"
+    },
+    {
+      "bytes": 1136,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/information-silver-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/information-silver-uncommitted.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "8a9ad5b3f5abc28ef0dc310f5505bab39153a765469eb4f678ec0ecc9a955853",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/information-silver-uncommitted.json"
+    },
+    {
+      "bytes": 1099,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/ownership.json",
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/ownership.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/ownership.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "ca7b6489c314e3747598fcadcb5f9c53e6637b724932ef7880316318461dd4a1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/ownership.json"
+    },
+    {
+      "bytes": 3787,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/produced.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/produced.json",
+      "reason": "Runtime input dependency of offline review regression unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "0d25ca1e85eb7d921bb9fcf9f6c443d7aff978dcf1800d249e0be3033238f224",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/produced.json"
+    },
+    {
+      "bytes": 5568,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-bronze-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-bronze-after-replay.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "9cfcd13bcbc495368259a50bb7b40548e72b25beb51cd73270e2e24ce68f1608",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-bronze-after-replay.json"
+    },
+    {
+      "bytes": 5521,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-bronze-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-bronze-committed-before-restart.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "14cff9a1bacdaf815edc7eb629faf34ca76aac4ca96ce3a185a863a14ac82080",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-bronze-committed-before-restart.json"
+    },
+    {
+      "bytes": 1099,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-bronze-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-bronze-uncommitted.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "aa442dedc5e000fdd9afb8a11a24199fb552a562c9aa6bcdd6ee2fbdf67a52dc",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-bronze-uncommitted.json"
+    },
+    {
+      "bytes": 1607,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-real-capture-negative-controls.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-real-capture-negative-controls.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "4210e026df64dac831027d51501ccab26b2bee3ce50f9b33aee746f79365c6cf",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-real-capture-negative-controls.json"
+    },
+    {
+      "bytes": 365,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-replay-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-replay-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "b7423b2d199dfd0afc160a3dd658b5d8830e22fb2861262651f64d0ee383aed6",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-replay-reconciliation.json"
+    },
+    {
+      "bytes": 9223,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-silver-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-silver-after-replay.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "59741946f94bd76db7b9369bf6e3cee6c1f91bf77e6f34459d6c285f91c5d4ca",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-silver-after-replay.json"
+    },
+    {
+      "bytes": 9004,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-silver-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-silver-committed-before-restart.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "598a3369aa671afcafc4e4891f5333d5156c607899d9754e92496573342be834",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-silver-committed-before-restart.json"
+    },
+    {
+      "bytes": 1131,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/e1b547981b85/status-silver-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/post-commit/status-silver-uncommitted.json",
+      "reason": "Runtime input dependency of offline replay/negative-control unit tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "1e30fad54858e0110eb52597e4ae0a880e90ee644ec9bdede05c128816d474d0",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/post-commit/status-silver-uncommitted.json"
+    },
+    {
+      "bytes": 1477,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/postgres-recovery.txt",
+      "reason": "Only retained execution for a suite intentionally not rerun during remediation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "2556ac1ab0ca856975612e045d4fc607d9304a96ed0e7cf9329de681eafd2004",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/postgres-recovery.txt"
+    },
+    {
+      "bytes": 32,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/python-compatibility.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/python-compatibility.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "8ea6749f511d1a52fdb55d264000780be119537439e3d29ee3a39def4d1ed365",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/python-compatibility.txt"
+    },
+    {
+      "bytes": 8448,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/README.md",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "e4e5e5ef66b878a40ad9a3b7c4e107396451df9e624a0e819681c2ee30249724",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/README.md"
+    },
+    {
+      "bytes": 41,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/remote-main-final.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/remote-main-final.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "944d5a77ae47cee7fd440c39a8384f891c9f50a8e395c84b30e4e394518c43aa",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/remote-main-final.txt"
+    },
+    {
+      "bytes": 19,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/ruff.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/ruff.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/ruff.txt"
+    },
+    {
+      "bytes": 2104,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/source-files.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "d10e0be45d5a789fa121ba6460cccdd97d6c9d79331ecb50f2ed4b36e0c91de2",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/source-files.json"
+    },
+    {
+      "bytes": 285,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/static.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "10727561ca504552b44ce6d917fd2b21388c8aaf87b7a87f70f842b3fce3d76f",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/static.json"
+    },
+    {
+      "bytes": 900,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-10/summary.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "60a2a9dd3e5b79fdab917662323b067a5ae00b3c4ad36ede398efa7172d660c0",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/summary.json"
+    },
+    {
+      "bytes": 730,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/recovery-timing.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-10/timing.json",
+      "reason": "Historical identity, integrity, result boundary or unexplained timing limitation",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "5677425793e0ee61bc5970495ed67da6be093402819a759bd56377b91794bf8d",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-10/timing.json"
+    },
+    {
+      "bytes": 368,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/archive-receipt.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "d3bc4617c22774052ee0d931fa97a29f5596ecd8e89fe62c764e2acf1a9cae5b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/archive-receipt.json"
+    },
+    {
+      "bytes": 12381,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/candidate.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "7720bf68ea1c85aeff11032a50c4447d8e30d7e7c36c05daf0bef08214c2d47c",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/candidate.json"
+    },
+    {
+      "bytes": 1662,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/baseline-controls.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/controls/baseline-controls.json",
+      "reason": "F1/F2 red-to-green evidence, original positives and mutation accounting",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "d8becddbe7aea16ae4aab484f4ecb166cc0284ad00f74a26998b17f6491d6e02",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/controls/baseline-controls.json"
+    },
+    {
+      "bytes": 14385,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/controls-green.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/controls/controls-green.json",
+      "reason": "F1/F2 red-to-green evidence, original positives and mutation accounting",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "e55cb69ea9e0e4fa6390b633776907afb41fbdee799926cea5d83b1508203576",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/controls/controls-green.json"
+    },
+    {
+      "bytes": 17690,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/identity-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/controls/identity-before.json",
+      "reason": "Intermediate setup/red output or baseline inventory superseded by retained clean red/green controls",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "2aa56b6cee5a0e427c44a95ff52701c5f1ad0597c5386bb60aa82d13f3aebb38",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/controls/identity-before.json"
+    },
+    {
+      "bytes": 1663,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/red-controls.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/controls/red-controls.txt",
+      "reason": "Intermediate setup/red output or baseline inventory superseded by retained clean red/green controls",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "75997827d8a11d134db1a6f60d2325718fe8e167db2c3d8fa3efcd414cc035a2",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/controls/red-controls.txt"
+    },
+    {
+      "bytes": 47486,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/red-initial-collection.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/controls/red-initial-collection.txt",
+      "reason": "Intermediate setup/red output or baseline inventory superseded by retained clean red/green controls",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "b6d0acb090cb7674ccceff959991c4a1a13270f70bf2081f7af1f88f59f67031",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/controls/red-initial-collection.txt"
+    },
+    {
+      "bytes": 45686,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/red-regression.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/controls/red-regression.txt",
+      "reason": "F1/F2 red-to-green evidence, original positives and mutation accounting",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b810c8f025d281239357f6012a22a4e32920d03cca41930e566ce21ed9356029",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/controls/red-regression.txt"
+    },
+    {
+      "bytes": 2497,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/containers-before-stop.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/environment/containers-before-stop.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "d0408d5d73bcf2d9ee122e4c98e02f5744e405dbf5864ce3f71e61996ff66f1a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/environment/containers-before-stop.txt"
+    },
+    {
+      "bytes": 2379,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/containers-stopped.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/environment/containers-stopped.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "e705cc430955d118db4325c3963943426c95e9086ac27c9296366b617185189d",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/environment/containers-stopped.txt"
+    },
+    {
+      "bytes": 991,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/versions.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/environment/versions.txt",
+      "reason": "Human-readable runtime dependency versions complement image IDs",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "6b8496c0c0414cc1a33d7b729999dd4884f710ea1bf194ddea7663039e2ff2af",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/environment/versions.txt"
+    },
+    {
+      "bytes": 213,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/volumes-preserved.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/environment/volumes-preserved.txt",
+      "reason": "Transient local container/volume inventory; retained ownership and execution image IDs cover isolation/provenance",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "a6e5976092e1dc3a5396838f24dfb9679905baab3cdc5b7ca475641aea92eefc",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/environment/volumes-preserved.txt"
+    },
+    {
+      "bytes": 38348,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/files-changed.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "57af9051684e28b41df1d366192b208174c4316ef92aaff7ec5b5585b8fe8418",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/files-changed.json"
+    },
+    {
+      "bytes": 749,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/after-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/after-reconciliation.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "47c59cd7caa506703a699d50d8115a72fe6c4a4c11932d688571ee33a2d58544",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/after-reconciliation.json"
+    },
+    {
+      "bytes": 381426,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/after-recovery.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/after-recovery.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "071c097e8a0e4f1763ebabd21dd0b01f7602c0b1f6aa9095b4094304c2847f2a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/after-recovery.json"
+    },
+    {
+      "bytes": 359648,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/before-crash.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/before-crash.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "a5c2e34476d6de2cb4cc461e7f8286e9120c75ee401dcb2fc87844bfd5dd4062",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/before-crash.json"
+    },
+    {
+      "bytes": 749,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/before-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/before-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "1e2db65d822469f427dabb61356e5197eb794f377d29c9c19f235902759a9edf",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/before-reconciliation.json"
+    },
+    {
+      "bytes": 1323,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/checkpoint-summary.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "58b79e563644cbbf8aad23caa273a6aab752fdfd3c43ecb1a6ea6350d7fbd75c",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/checkpoint-summary.json"
+    },
+    {
+      "bytes": 79,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/completed-recovery-stop.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/completed-recovery-stop.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "eed26170ca7f14ac76a61d68a9a057315672c4898fd3b66a837c98283c098d7d",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/completed-recovery-stop.json"
+    },
+    {
+      "bytes": 976,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/completed-recovery-stop.txt",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "d21023d8e098c5103d89767900be4f57123848a09e1d875d681a19182dcee2c0",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/completed-recovery-stop.txt"
+    },
+    {
+      "bytes": 79,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/crash.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/crash.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "e6d7d8b291482a428d14e5d29b17ee8e0dd22da0a1d83403d26271d3dfeeaaa8",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/crash.json"
+    },
+    {
+      "bytes": 1181,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/crash.txt",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "9c6f2e35965464e7f30b6f9085f7aa935c003c49333df79cf1dca03e4c763ad1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/crash.txt"
+    },
+    {
+      "bytes": 259,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:raw/acceptance-captures/b4988bc579e3/during-downtime-offsets.json",
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/during-downtime-offsets.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/during-downtime-offsets.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "2c336cfa1c0b0157ecd407d796587f9b23c5a367a64952a1a5970a7bc9fb4228",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/during-downtime-offsets.json"
+    },
+    {
+      "bytes": 634,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/identity.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/identity.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b76d1b00cfb36c06cc8b37f1180ec4afe6d5f2f5c10a13b7cd6c5b3afd4c51d6",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/identity.json"
+    },
+    {
+      "bytes": 1119,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/ownership.json",
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/ownership.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/ownership.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "c0a972a6af49055260bc05e15116e235840cbe6810ff8d75d0a200c9b3cdb47b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/ownership.json"
+    },
+    {
+      "bytes": 147448,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/produced.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/four-query/produced.json",
+      "reason": "Fresh 100-to-107 occurrence recovery, four query identities, source boundary, crash or content proof",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "2d55ada2350930e5f77a1f763d35cea2cd424975bf6a17951669bdcf7cc464e6",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/four-query/produced.json"
+    },
+    {
+      "bytes": 262,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/integrity-check.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "02d75631266921d9e64ef8429aff6b06aeed0aa00f505fe7188cef741496d707",
+      "supplemental_archive_required_before_removal": true,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/integrity-check.json"
+    },
+    {
+      "bytes": 14497,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/manifest.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "e0d97683e32df2318d11dab0eadced77271a41e30f30e7c3ac233c6cf9875465",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/manifest.json"
+    },
+    {
+      "bytes": 687,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/driver-faults.json",
+      "reason": "Fresh fault identity, fixture input, isolation, commit/crash markers or transition index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "5b05d278e2d9627c7fa0b7d824b2ce471783cefb18a96a7f172465c629642d69",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/driver-faults.json"
+    },
+    {
+      "bytes": 634,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/identity.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/identity.json",
+      "reason": "Fresh fault identity, fixture input, isolation, commit/crash markers or transition index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "84c6685f1668b399742b3853e2f94e68bd1a20bbd1c8fff43fafcd653bc308a7",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/identity.json"
+    },
+    {
+      "bytes": 10586,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-bronze-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-after-replay.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "67a6470492d897b24b7e5099256f48083cc1d91e852f01bcc0ff3c342b0b4543",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-after-replay.json"
+    },
+    {
+      "bytes": 371,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-bronze-checkpoint-transition.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-checkpoint-transition.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "3dc2132a0139d3f75c51db9b80fd326df98b28ad9a1ec7eddc42790bd9cf5dcf",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-checkpoint-transition.json"
+    },
+    {
+      "bytes": 10484,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-bronze-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-committed-before-restart.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b10384254a4536471230be1e509b19241905b0b6df5d34debe375b15881b4485",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-committed-before-restart.json"
+    },
+    {
+      "bytes": 2341,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-bronze-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-uncommitted.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "0f51ab96e196bd8903b38fa9caec82d2d79a407b06720b095497260f7969ea9c",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-bronze-uncommitted.json"
+    },
+    {
+      "bytes": 370,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-replay-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-replay-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "72af1cc93d5447e156ddb26948f80c23dd895f3c2e6ca50a22fac4c42748eb6e",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-replay-reconciliation.json"
+    },
+    {
+      "bytes": 15226,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-silver-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-after-replay.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "c09b7cde2d4f565909dff5a55cf633f158a4b60313a83748632817b0801c7681",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-after-replay.json"
+    },
+    {
+      "bytes": 385,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-silver-checkpoint-transition.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-checkpoint-transition.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "7029c321ef5f3cbf034c8b03c44cc11a3c91db7776d8a92619fc473d542749dc",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-checkpoint-transition.json"
+    },
+    {
+      "bytes": 14952,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-silver-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-committed-before-restart.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "45e5ccc40c4b7cf67412a2679ac581dddf2a7b34d93c34f10e6e04f3e3e16371",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-committed-before-restart.json"
+    },
+    {
+      "bytes": 2400,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/information-silver-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-uncommitted.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "af1ffc6b553bf84f2b847fd50833610010139cb8c4d0dfa3b6011cbb49a43c3b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/information-silver-uncommitted.json"
+    },
+    {
+      "bytes": 1119,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/ownership.json",
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/9a8085c08187/ownership.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/ownership.json",
+      "reason": "Fresh fault identity, fixture input, isolation, commit/crash markers or transition index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "c0a972a6af49055260bc05e15116e235840cbe6810ff8d75d0a200c9b3cdb47b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/ownership.json"
+    },
+    {
+      "bytes": 4183,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/produced.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/produced.json",
+      "reason": "Fresh fault identity, fixture input, isolation, commit/crash markers or transition index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "e94aa7f7a6f2b0ccdabf861bcd6adff28015ab93295d9abcbcf886e29c8d34bf",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/produced.json"
+    },
+    {
+      "bytes": 6744,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-bronze-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-after-replay.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "2c6d01f3b7c0a2de842cf4466a9d47115d95069f3fb2e1233a0546eec1b201c5",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-after-replay.json"
+    },
+    {
+      "bytes": 361,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-bronze-checkpoint-transition.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-checkpoint-transition.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "37977ae634313271164301c75ef3da6e804cb7cc06455e8624af4b201843cccd",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-checkpoint-transition.json"
+    },
+    {
+      "bytes": 6642,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-bronze-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-committed-before-restart.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "b206ea129b661662dcd741349e8502b2123d946266fb70293a27adc6fcdb881a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-committed-before-restart.json"
+    },
+    {
+      "bytes": 2316,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-bronze-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-uncommitted.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "d3c419d970755daf1c176aae72cda0c3b780b6de23a59bbbeba464d5b543e47e",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-bronze-uncommitted.json"
+    },
+    {
+      "bytes": 365,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-replay-reconciliation.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-replay-reconciliation.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "4232d2288bb7b47ec1b866d0b97d44b04f49258eeed2b16a55a39358ab654b58",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-replay-reconciliation.json"
+    },
+    {
+      "bytes": 11366,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-silver-after-replay.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-after-replay.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "8e4f998155d93b87f3bbb008fc6b535819a2487414396e1596b1ffeb7fb68291",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-after-replay.json"
+    },
+    {
+      "bytes": 378,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-silver-checkpoint-transition.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-checkpoint-transition.json",
+      "reason": "Derived/repeated historical or capture summary; primary rows/checkpoints, counted execution logs and archive retain the criterion",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "fbc96f8e09d8a403b4cddc592171553617609327921fb772d7b0497ecf18ee42",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-checkpoint-transition.json"
+    },
+    {
+      "bytes": 11092,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-silver-committed-before-restart.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-committed-before-restart.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "e2f5152115435a0aa53ee8c99cf0993ee80a87a22985a36d0595fcf8c7681b35",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-committed-before-restart.json"
+    },
+    {
+      "bytes": 2384,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/fresh-captures/4b8d89b86386/status-silver-uncommitted.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-uncommitted.json",
+      "reason": "Primary fresh sink rows, snapshots and exact checkpoint source/commit files",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "d09f9d0d8bbe8d4c3e2f2ef6c19dfa221ede107544b6f0c0dd67bbbe79586b54",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/status-silver-uncommitted.json"
+    },
+    {
+      "bytes": 2240,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/post-commit/transition-summary.json",
+      "reason": "Fresh fault identity, fixture input, isolation, commit/crash markers or transition index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "3373eec499c246e4e18c19d6122b2e450677a549172b02645364c6190398bf34",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/post-commit/transition-summary.json"
+    },
+    {
+      "bytes": 1346,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-offline/execution.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/offline/execution.json",
+      "reason": "Command and source-drift result for recorded mutation execution",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "1b51fd8434c54cd0e9924ff22577896962e7de4087d6b41131f86fa13287b417",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/offline/execution.json"
+    },
+    {
+      "bytes": 176,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-offline/output.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/offline/output.txt",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "c41b33c4833fd9f42bb928e1989f9e1581ac86455d6f4878278f45d300d3867e",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/offline/output.txt"
+    },
+    {
+      "bytes": 34469,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-offline/source-after.json",
+        "str12-remediation-raw-20261211.zip:raw/provenance-offline/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/offline/source-after.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "a379fe65718a34cc010813360339b3ae606a49823f545ae4e705f5c509b5d7bf",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/offline/source-after.json"
+    },
+    {
+      "bytes": 34469,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-offline/source-after.json",
+        "str12-remediation-raw-20261211.zip:raw/provenance-offline/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/offline/source-before.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "a379fe65718a34cc010813360339b3ae606a49823f545ae4e705f5c509b5d7bf",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/offline/source-before.json"
+    },
+    {
+      "bytes": 1247,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-provisioning/execution.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/execution.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "70baad660f34e1f60dd999de82badbfed804144e65132f02b277e7f1f60b92a2",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/execution.json"
+    },
+    {
+      "bytes": 7027,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-provisioning/output.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/output.txt",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "c4e951081bcbe7a11b7e7578e2492c40eab949486a558039b8bee8a99d337491",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/output.txt"
+    },
+    {
+      "bytes": 54002,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-provisioning/source-after.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/source-after.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "e5f6df7818291c81113130e8b16e2dcc23a4dc92d92366b7151b4c317fcec6f8",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/source-after.json"
+    },
+    {
+      "bytes": 34459,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-provisioning/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/source-before.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "9f3a261743b3a128358ca4d45a46a400fb0b7876edc3428e0e69685357e2ef92",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/provisioning/source-before.json"
+    },
+    {
+      "bytes": 1422,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-real-stack/execution.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/execution.json",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "fe0f2961a67a46156adf382a5a17ddc7a58f594176e63c342dc296d2e018a788",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/execution.json"
+    },
+    {
+      "bytes": 845,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-real-stack/output.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/output.txt",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "4926bcfda7f3b06182267e3235dd67fa40235e84085069e052cc589a7e37d8e6",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/output.txt"
+    },
+    {
+      "bytes": 55516,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-real-stack/source-after.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-after.json",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "459fb5f238abb9866727de67246220145591efa444880977e10eadd80d7417e1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-after.json"
+    },
+    {
+      "bytes": 56018,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-real-stack/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-before.json",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "d81a6d52becc327f54453a18023eb4eaab3f72b48558b1ed22e810d98e5cf812",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/real-stack/source-before.json"
+    },
+    {
+      "bytes": 1287,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-static/execution.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/static/execution.json",
+      "reason": "Static check command, exit and result evidence; repeated source maps can be archived",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "ebeb306a3f034a9dff21b4bfe9cff6d9923504cf65a8936f419570931bc4f91c",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/static/execution.json"
+    },
+    {
+      "bytes": 750,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-static/output.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/static/output.txt",
+      "reason": "Static check command, exit and result evidence; repeated source maps can be archived",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "8da2e86a1bd14198500b42093772b36be8af7c845cb1f2acc26561a1412938c1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/static/output.txt"
+    },
+    {
+      "bytes": 55382,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-static/source-after.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/static/source-after.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "061c29ab03c399e7b5b0cc8aa961af725d6bb0d74e65ff4d703a9f6ed24aca2a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/static/source-after.json"
+    },
+    {
+      "bytes": 55363,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-static/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/static/source-before.json",
+      "reason": "Provisioning/repeated source maps or output duplicate retained primary provenance and control results",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "29f9936566c35d3d59174255f739c13bd9f6a15579b159321b690d9d7dce613b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/static/source-before.json"
+    },
+    {
+      "bytes": 1348,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-unit/execution.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/execution.json",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "2286c1b6903becc46e2cc89eea327d5bf33feb39bd214ed659e2749944177e31",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/unit/execution.json"
+    },
+    {
+      "bytes": 57070,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-unit/output.txt"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/output.txt",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "4bc0abc3ba365e03cae3654b61df8dd2a57875023f0534bd32e1c6a0dc3065cc",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/unit/output.txt"
+    },
+    {
+      "bytes": 34588,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-unit/source-after.json",
+        "str12-remediation-raw-20261211.zip:raw/provenance-unit/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-after.json",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "45344ea4f575b90114cf61b276129773ec8d287d60603d2b2d60e1e13a0f7d28",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-after.json"
+    },
+    {
+      "bytes": 34588,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:raw/provenance-unit/source-after.json",
+        "str12-remediation-raw-20261211.zip:raw/provenance-unit/source-before.json"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-before.json",
+      "reason": "Complete F3 execution-time provenance for fresh counted tests",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "45344ea4f575b90114cf61b276129773ec8d287d60603d2b2d60e1e13a0f7d28",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/provenance/unit/source-before.json"
+    },
+    {
+      "bytes": 10330,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/README.md",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "ba875599d0f48e92f888c8b1122919a9eebffd200682c8870a921df25ac0a49a",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/README.md"
+    },
+    {
+      "bytes": 879,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/review-inputs.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "7d8013a57156ca31b7759ce226a903739d7cc7e600a5c9a0484ddacc5d49e09c",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/review-inputs.json"
+    },
+    {
+      "bytes": 4193,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:candidate/tests/integration/str12_oracle.py",
+        "str12-remediation-raw-20261211.zip:raw/before/tests/integration/str12_oracle.py"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/reviewed-source/str12_oracle.py",
+      "reason": "Superseded source copy; Git history and archived executed-source snapshot identify actual versions",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "7921701c77429c5a75fec996a5598731aa87834282ea8f0d7b7f19aac3efe1a1",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/reviewed-source/str12_oracle.py"
+    },
+    {
+      "bytes": 16633,
+      "exact_bytes_in_existing_archive": [
+        "str12-raw-2026-12-10.zip:candidate/tests/integration/test_str12_acceptance.py",
+        "str12-remediation-raw-20261211.zip:raw/before/tests/integration/test_str12_acceptance.py"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/reviewed-source/test_str12_acceptance.py",
+      "reason": "Superseded source copy; Git history and archived executed-source snapshot identify actual versions",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "4a6a4fc023b442354483457fe299e0fbdef9018ba301afd9072043167c6b7afc",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/reviewed-source/test_str12_acceptance.py"
+    },
+    {
+      "bytes": 2669,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/source-files.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "3c3612c046de334967ca7ef4f27d8e85317aeed4e7fef1764a56b841b49aa986",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/source-files.json"
+    },
+    {
+      "bytes": 2155,
+      "exact_bytes_in_existing_archive": [],
+      "path": "docs/evidence/str12/2026-12-11-remediation/summary.json",
+      "reason": "Remediation identity, result, source or review-input integrity index",
+      "recommendation": "RETAIN_IN_GIT",
+      "sha256": "8b0c83dec00c24766e922f1c1ba70a82e44bbb48b148f9f81b0bf939896a1574",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/summary.json"
+    },
+    {
+      "bytes": 2854,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:audit_before.py"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/audit_before.py",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "71e282d59debb0aab7780542c679f38b48468ffdfd1eb8541f92de994464db5c",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/audit_before.py"
+    },
+    {
+      "bytes": 2229,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:baseline_controls.py"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/baseline_controls.py",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "31481074bd5b9d6de52cae7b7a380a1ce47946158439999c3fe0d9d5c4af28a9",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/baseline_controls.py"
+    },
+    {
+      "bytes": 1014,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:environment.sh"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/environment.sh",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "1f4351a1764ca0ffdb31ec0b3f008271edc19decd807dd20ca9e48e254a69f9b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/environment.sh"
+    },
+    {
+      "bytes": 5345,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:offline_controls.py"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/offline_controls.py",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "0883770fe0acd857ae4e5a2056ebea690e5cfd2cb3b3f75713a2b8ff0995380b",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/offline_controls.py"
+    },
+    {
+      "bytes": 939,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:prepare.sh"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/prepare.sh",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "ea240850b78c88c487e5e725618b44a66f097c192832d0f58add822e4e1836c9",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/prepare.sh"
+    },
+    {
+      "bytes": 515,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:run-offline.sh"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/run-offline.sh",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "0f323c5d1ffa5a688e2f5f18dc88dd35d6ab62fabbc7dbe0f4b78eda2810ded3",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/run-offline.sh"
+    },
+    {
+      "bytes": 667,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:start-verification.sh"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/start-verification.sh",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "a95c5a099560fdd0336c1388ea24a65ec441fe6205d75204156cc6a36153aaef",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/start-verification.sh"
+    },
+    {
+      "bytes": 1572,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:static.sh"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/static.sh",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "aeb70217eadf4801a9ad4cce33eb24a1cf4ebc8650befa8be6d92ad5112f6ca4",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/static.sh"
+    },
+    {
+      "bytes": 280,
+      "exact_bytes_in_existing_archive": [
+        "str12-remediation-raw-20261211.zip:unit.sh"
+      ],
+      "path": "docs/evidence/str12/2026-12-11-remediation/verification-scripts/unit.sh",
+      "reason": "Machine-specific orchestration; archive preserves reproduction details, repo tests provide portable gates",
+      "recommendation": "ARCHIVE_ONLY",
+      "sha256": "aad88c353179c273e4449d8017135c47b58603391aff782823266ad62a00896d",
+      "supplemental_archive_required_before_removal": false,
+      "supplemental_member": "candidate/docs/evidence/str12/2026-12-11-remediation/verification-scripts/unit.sh"
+    }
+  ],
+  "original_bytes": 2870847,
+  "original_evidence_files": 149,
+  "retained_original_bytes_before_metadata_updates": 2016470,
+  "retained_original_files": 76,
+  "supplemental_sha256": "f59fb9d64fe825b02917c3ce486e6fdad4870e7e3adf6484ce10ff75a8112972"
+}

@@ -1,0 +1,172 @@
+[
+  {
+    "path": "README.md",
+    "bytes": 6742,
+    "sha256": "0f84347c957ba13f127c167febcc2330e25c10542689194fe61021917a554fe6"
+  },
+  {
+    "path": "acceptance-cases.csv",
+    "bytes": 25190,
+    "sha256": "c7a89edd6b5d8d06b373123578daf9af91a416141189b3ebac713d312ee8f540"
+  },
+  {
+    "path": "audit-binding-green.json",
+    "bytes": 1078,
+    "sha256": "dc1cd2c3959d5ab1122312f44391c415456fd25f32f83cd495be21868baeb7f1"
+  },
+  {
+    "path": "audit-binding-green.txt",
+    "bytes": 2905,
+    "sha256": "0bcbfe04cb90ad4884b863b6bc16d3c956499b00997298b0885f8cb53f849f86"
+  },
+  {
+    "path": "audit-binding-red.json",
+    "bytes": 1076,
+    "sha256": "748fe8add17473f6f251ff80072f8f4f03cf7c6ce7437274d14d0087f476ab2a"
+  },
+  {
+    "path": "audit-binding-red.txt",
+    "bytes": 3381,
+    "sha256": "073c0bbceffc1e8a0d82fe4601d7f80451e35f9055ba9f2348c198786db324f5"
+  },
+  {
+    "path": "e2e-final/06 silver killed after the audit commit.txt",
+    "bytes": 170910,
+    "sha256": "3d5fd4787e4d849503120e8ccdc245bd28adae528feeb76a6a4b8c8db4ecebd1"
+  },
+  {
+    "path": "e2e-final/07 silver status after the crash.txt",
+    "bytes": 24778,
+    "sha256": "1a7bc9be009e1d06da2b8d7ef21c0dff08ade002f984837dca70d12bd0fb1a89"
+  },
+  {
+    "path": "e2e-final/execution.json",
+    "bytes": 508,
+    "sha256": "5944b91033ae67244cf6193ec0f5c53a78781d2456c44fc29e4a465bda27c01e"
+  },
+  {
+    "path": "e2e-final/run.txt",
+    "bytes": 3981,
+    "sha256": "26369845ae6e44845fdd9fca164c577c8f46723a00d39b053aabcb4aea0573f1"
+  },
+  {
+    "path": "e2e-final/trino-audit.json",
+    "bytes": 838,
+    "sha256": "eee3b09f1a7e139d620e14f7ef88127ae96e9670676eefae18ef54184e0b96a2"
+  },
+  {
+    "path": "e2e-final/trino-describe.json",
+    "bytes": 1294,
+    "sha256": "1cf0dad05113f4601aa0f740feb3eac0e3e8fb90d442b2cdf8c6ee8012556564"
+  },
+  {
+    "path": "e2e-final/trino-ny.json",
+    "bytes": 206,
+    "sha256": "a6da47803c6f91b89850b068c2c36eb8345bb63d607da485904b5dde5d51e0c1"
+  },
+  {
+    "path": "e2e-final/trino-run-trips.json",
+    "bytes": 43,
+    "sha256": "2e26b737e2d1e6ec7c1cbe9c1a68d9eb6c8b571d9d5d56d0b7c89ace65f83aec"
+  },
+  {
+    "path": "e2e-final/trino-run-trips_conflict_audit.json",
+    "bytes": 43,
+    "sha256": "2e26b737e2d1e6ec7c1cbe9c1a68d9eb6c8b571d9d5d56d0b7c89ace65f83aec"
+  },
+  {
+    "path": "e2e-final/trino-utc.json",
+    "bytes": 206,
+    "sha256": "a6da47803c6f91b89850b068c2c36eb8345bb63d607da485904b5dde5d51e0c1"
+  },
+  {
+    "path": "environment.json",
+    "bytes": 3206,
+    "sha256": "a96d12c36505afd08c825b7b52ec056397643b6bc1e686c18488ac0eafc2357b"
+  },
+  {
+    "path": "files-changed.json",
+    "bytes": 6418,
+    "sha256": "cb48cf7e0b77aabbb89aec71727c82655b6639d1c6c2e2e6c56bbf90edda78f9"
+  },
+  {
+    "path": "final-batch.json",
+    "bytes": 945,
+    "sha256": "d9c13a77d8d69092edff21e56d54e4fafa3a6ff764f8a68cfbc907a512e85101"
+  },
+  {
+    "path": "final-batch.txt",
+    "bytes": 40649,
+    "sha256": "3343cd377279a8e2969e0ce7de9c8d8e6b7397146945b59ed7d1493b68ca595a"
+  },
+  {
+    "path": "final-unit.json",
+    "bytes": 783,
+    "sha256": "80582366fe7c182d54b12c5e18c1d333fe76fa9acf79ac4fbc8936fe63972280"
+  },
+  {
+    "path": "final-unit.txt",
+    "bytes": 53655,
+    "sha256": "7ba5b3ad13989f4b3c1d276051a63656bdf5437b82605f8188456c72d0da834d"
+  },
+  {
+    "path": "issue26.json",
+    "bytes": 779,
+    "sha256": "d9ef5f0d8db542d9bc52022faad8fc5e7e8eb1ecc09f299be1148f72f119a801"
+  },
+  {
+    "path": "publication-initial.json",
+    "bytes": 9195,
+    "sha256": "6bf378596c201c47512ae190f13291f65bf881ff39d5a5bbd81b42dfe9c76e43"
+  },
+  {
+    "path": "publication-recovered.json",
+    "bytes": 9195,
+    "sha256": "b9d633776a61cc54b71bb9cadfe9adab82ac37c2edf9d6aac04bd7cbed667bb2"
+  },
+  {
+    "path": "publication-refused.json",
+    "bytes": 9195,
+    "sha256": "b9d633776a61cc54b71bb9cadfe9adab82ac37c2edf9d6aac04bd7cbed667bb2"
+  },
+  {
+    "path": "publication-rerun.json",
+    "bytes": 9195,
+    "sha256": "819156fc7600559f15867642aecd16693cb8caf71ab095d7a245d996cdd29e7c"
+  },
+  {
+    "path": "regression-streaming.json",
+    "bytes": 962,
+    "sha256": "f84d0b5531f3141f4e2d016216d4baad22695f9b3063c715708a49fe980eb4fe"
+  },
+  {
+    "path": "regression-streaming.txt",
+    "bytes": 6035,
+    "sha256": "9cc6aaa7b9a91d14c27f191969c0ce9839f5d01214ef89fa46ad85ae7aeb4b39"
+  },
+  {
+    "path": "review.md",
+    "bytes": 1337,
+    "sha256": "f53fe86f50ce771bb598cfc6491bc4f8633c9483ae325eb9f918e683c985794c"
+  },
+  {
+    "path": "source-files.json",
+    "bytes": 658,
+    "sha256": "f7d5f221238d094c45085531a7ca0445b7b9eec05c80567f1e9f656e0f115e6f"
+  },
+  {
+    "path": "static.json",
+    "bytes": 1788,
+    "sha256": "e1ed70a8762af7553afc2769df1d9056550a14e81ea18c6815137f74d3234ab9"
+  },
+  {
+    "path": "static.txt",
+    "bytes": 1724,
+    "sha256": "e7d571bc4b5abf7d22c9ff45f8a910f73e5a4e27897212fc53a6254f2bd251e4"
+  },
+  {
+    "path": "summary.json",
+    "bytes": 2719,
+    "sha256": "a6e4b096060f09a0f24d453a18524ce3afa3f5b1c335167023a3116c4144015a"
+  }
+]

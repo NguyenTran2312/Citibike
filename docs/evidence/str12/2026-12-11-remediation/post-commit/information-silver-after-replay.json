@@ -1,0 +1,254 @@
+{
+  "checkpoints": {
+    "s3a://checkpoints/str12-acceptance-4b8d89b86386/information": {
+      "commits": [
+        0
+      ],
+      "commits_entries": {
+        "0": "v1\n{\"nextBatchWatermarkMs\":0}"
+      },
+      "last_commits": "v1\n{\"nextBatchWatermarkMs\":0}",
+      "last_offsets": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796978833405,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"gbfs.information.str12test.4b8d89b86386\":{\"2\":1,\"1\":1,\"0\":1}}",
+      "metadata": "{\"id\":\"dd7e610b-0d6c-4f07-8f35-1515ab267836\"}",
+      "offsets": [
+        0
+      ],
+      "offsets_entries": {
+        "0": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796978833405,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"gbfs.information.str12test.4b8d89b86386\":{\"2\":1,\"1\":1,\"0\":1}}"
+      },
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/information"
+    },
+    "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information": {
+      "commits": [
+        0
+      ],
+      "commits_entries": {
+        "0": "v1\n{\"nextBatchWatermarkMs\":0}"
+      },
+      "last_commits": "v1\n{\"nextBatchWatermarkMs\":0}",
+      "last_offsets": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796979233452,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"version\":1,\"snapshot_id\":7014281510639191502,\"position\":1,\"scan_all_files\":false}",
+      "metadata": "{\"id\":\"8143d82c-b927-42b8-a65a-6076657bac46\"}",
+      "offsets": [
+        0
+      ],
+      "offsets_entries": {
+        "0": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796979233452,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"version\":1,\"snapshot_id\":7014281510639191502,\"position\":1,\"scan_all_files\":false}"
+      },
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information"
+    },
+    "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_status": {
+      "commits": [
+        0
+      ],
+      "commits_entries": {
+        "0": "v1\n{\"nextBatchWatermarkMs\":0}"
+      },
+      "last_commits": "v1\n{\"nextBatchWatermarkMs\":0}",
+      "last_offsets": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796978495728,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"version\":1,\"snapshot_id\":90183686336373454,\"position\":1,\"scan_all_files\":false}",
+      "metadata": "{\"id\":\"fa2fc917-4e5e-462e-9fb5-692555d578b0\"}",
+      "offsets": [
+        0
+      ],
+      "offsets_entries": {
+        "0": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796978495728,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"version\":1,\"snapshot_id\":90183686336373454,\"position\":1,\"scan_all_files\":false}"
+      },
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_status"
+    },
+    "s3a://checkpoints/str12-acceptance-4b8d89b86386/status": {
+      "commits": [
+        0
+      ],
+      "commits_entries": {
+        "0": "v1\n{\"nextBatchWatermarkMs\":0}"
+      },
+      "last_commits": "v1\n{\"nextBatchWatermarkMs\":0}",
+      "last_offsets": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796978165514,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"gbfs.status.str12test.4b8d89b86386\":{\"2\":1,\"1\":1,\"0\":1}}",
+      "metadata": "{\"id\":\"9f413f28-f69f-4072-a149-bd85401568e1\"}",
+      "offsets": [
+        0
+      ],
+      "offsets_entries": {
+        "0": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796978165514,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"gbfs.status.str12test.4b8d89b86386\":{\"2\":1,\"1\":1,\"0\":1}}"
+      },
+      "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/status"
+    }
+  },
+  "kafka_watermarks": {
+    "information": {
+      "0": [
+        0,
+        1
+      ],
+      "1": [
+        0,
+        1
+      ],
+      "2": [
+        0,
+        1
+      ]
+    },
+    "status": {
+      "0": [
+        0,
+        1
+      ],
+      "1": [
+        0,
+        1
+      ],
+      "2": [
+        0,
+        1
+      ]
+    }
+  },
+  "tables": {
+    "lakehouse.bronze.gbfs_information_str12test_4b8d89b86386": {
+      "current_snapshot_id": 7014281510639191502,
+      "rows": [
+        {
+          "collected_at": "2026-11-20 12:00:00",
+          "dq_error_message": null,
+          "dq_error_type": null,
+          "dq_is_valid": true,
+          "ingested_at": "2026-12-11 08:47:13.405000",
+          "kafka_key": "station-002",
+          "kafka_offset": 0,
+          "kafka_partition": 2,
+          "kafka_timestamp": "2026-12-11 08:34:42.790000",
+          "kafka_topic": "gbfs.information.str12test.4b8d89b86386",
+          "poll_id": "initial",
+          "raw_value": "{\"capacity\": 12, \"collected_at\": \"2026-11-20T12:00:00Z\", \"is_charging\": true, \"is_virtual_station\": false, \"last_updated\": 1795176000, \"lat\": 40.002, \"lon\": -73.002, \"name\": \"Station 2 / initial\", \"poll_id\": \"initial\", \"region_id\": \"71\", \"rental_uris\": {\"android\": null, \"ios\": \"citibike://station\", \"web\": \"https://fixture.invalid/\"}, \"short_name\": \"2\", \"station_id\": \"station-002\"}",
+          "station_id": "station-002"
+        },
+        {
+          "collected_at": "2026-11-20 12:00:00",
+          "dq_error_message": null,
+          "dq_error_type": null,
+          "dq_is_valid": true,
+          "ingested_at": "2026-12-11 08:47:13.405000",
+          "kafka_key": "station-001",
+          "kafka_offset": 0,
+          "kafka_partition": 1,
+          "kafka_timestamp": "2026-12-11 08:34:42.790000",
+          "kafka_topic": "gbfs.information.str12test.4b8d89b86386",
+          "poll_id": "initial",
+          "raw_value": "{\"capacity\": 11, \"collected_at\": \"2026-11-20T12:00:00Z\", \"is_charging\": false, \"is_virtual_station\": false, \"last_updated\": 1795176000, \"lat\": 40.001, \"lon\": -73.001, \"name\": \"Station 1 / initial\", \"poll_id\": \"initial\", \"region_id\": \"71\", \"rental_uris\": {\"android\": null, \"ios\": \"citibike://station\", \"web\": \"https://fixture.invalid/\"}, \"short_name\": null, \"station_id\": \"station-001\"}",
+          "station_id": "station-001"
+        },
+        {
+          "collected_at": "2026-11-20 12:00:00",
+          "dq_error_message": null,
+          "dq_error_type": null,
+          "dq_is_valid": true,
+          "ingested_at": "2026-12-11 08:47:13.405000",
+          "kafka_key": "station-000",
+          "kafka_offset": 0,
+          "kafka_partition": 0,
+          "kafka_timestamp": "2026-12-11 08:34:42.790000",
+          "kafka_topic": "gbfs.information.str12test.4b8d89b86386",
+          "poll_id": "initial",
+          "raw_value": "{\"capacity\": 10, \"collected_at\": \"2026-11-20T12:00:00Z\", \"is_charging\": true, \"is_virtual_station\": false, \"last_updated\": 1795176000, \"lat\": 40.0, \"lon\": -73.0, \"name\": \"Station 0 / initial\", \"poll_id\": \"initial\", \"region_id\": \"71\", \"rental_uris\": {\"android\": null, \"ios\": \"citibike://station\", \"web\": \"https://fixture.invalid/\"}, \"short_name\": \"0\", \"station_id\": \"station-000\"}",
+          "station_id": "station-000"
+        }
+      ],
+      "snapshots": [
+        {
+          "id": 7014281510639191502,
+          "operation": "append",
+          "parent": null,
+          "timestamp_ms": 1796978860338
+        }
+      ]
+    },
+    "lakehouse.silver.gbfs_information_str12test_4b8d89b86386": {
+      "current_snapshot_id": 2369840262238455494,
+      "rows": [
+        {
+          "bronze_ingested_at": "2026-12-11 08:47:13.405000",
+          "capacity": 11,
+          "collected_at": "2026-11-20 12:00:00",
+          "is_charging": false,
+          "is_virtual_station": false,
+          "kafka_offset": 0,
+          "kafka_partition": 1,
+          "last_updated": "2026-11-20 12:00:00",
+          "lat": 40.001,
+          "lon": -73.001,
+          "name": "Station 1 / initial",
+          "poll_id": "initial",
+          "region_id": "71",
+          "rental_uris": {
+            "android": null,
+            "ios": "citibike://station",
+            "web": "https://fixture.invalid/"
+          },
+          "short_name": null,
+          "silver_processed_at": "2026-12-11 08:54:00.415111",
+          "station_id": "station-001"
+        },
+        {
+          "bronze_ingested_at": "2026-12-11 08:47:13.405000",
+          "capacity": 10,
+          "collected_at": "2026-11-20 12:00:00",
+          "is_charging": true,
+          "is_virtual_station": false,
+          "kafka_offset": 0,
+          "kafka_partition": 0,
+          "last_updated": "2026-11-20 12:00:00",
+          "lat": 40.0,
+          "lon": -73.0,
+          "name": "Station 0 / initial",
+          "poll_id": "initial",
+          "region_id": "71",
+          "rental_uris": {
+            "android": null,
+            "ios": "citibike://station",
+            "web": "https://fixture.invalid/"
+          },
+          "short_name": "0",
+          "silver_processed_at": "2026-12-11 08:54:00.415111",
+          "station_id": "station-000"
+        },
+        {
+          "bronze_ingested_at": "2026-12-11 08:47:13.405000",
+          "capacity": 12,
+          "collected_at": "2026-11-20 12:00:00",
+          "is_charging": true,
+          "is_virtual_station": false,
+          "kafka_offset": 0,
+          "kafka_partition": 2,
+          "last_updated": "2026-11-20 12:00:00",
+          "lat": 40.002,
+          "lon": -73.002,
+          "name": "Station 2 / initial",
+          "poll_id": "initial",
+          "region_id": "71",
+          "rental_uris": {
+            "android": null,
+            "ios": "citibike://station",
+            "web": "https://fixture.invalid/"
+          },
+          "short_name": "2",
+          "silver_processed_at": "2026-12-11 08:54:00.415111",
+          "station_id": "station-002"
+        }
+      ],
+      "snapshots": [
+        {
+          "id": 6635579677887704118,
+          "operation": "append",
+          "parent": null,
+          "timestamp_ms": 1796979256320
+        },
+        {
+          "id": 2369840262238455494,
+          "operation": "append",
+          "parent": 6635579677887704118,
+          "timestamp_ms": 1796979410303
+        }
+      ]
+    }
+  }
+}

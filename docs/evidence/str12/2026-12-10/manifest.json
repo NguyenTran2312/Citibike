@@ -1,0 +1,143 @@
+{
+  "algorithm": "sha256",
+  "files": [
+    {
+      "bytes": 4356,
+      "path": "README.md",
+      "sha256": "b3586eac564b0d7d9dc7f2474335157e063672f90d56f92acbe2f857ede5322a"
+    },
+    {
+      "bytes": 358,
+      "path": "archive-receipt.json",
+      "sha256": "a21a09c8c3bc3786d38c6ef9bedbc130e0b0dbd243ab16049f5573f802fd7cb1"
+    },
+    {
+      "bytes": 5115,
+      "path": "baseline-streaming-network.txt",
+      "sha256": "b987c16e231f1026f262aa7b05803c63b32d11bb69352b82b1c1266f4ae66eee"
+    },
+    {
+      "bytes": 627,
+      "path": "candidate.json",
+      "sha256": "538d6e55b5c8fdc09437c4aa7a90aac6e21352e8070cd9f7908dc7648dd2e79f"
+    },
+    {
+      "bytes": 4581,
+      "path": "existing-recovery.txt",
+      "sha256": "3fb9d32488190392bff2a81b1682a27993c7044b7d5d3ecb1970148f53e7cde3"
+    },
+    {
+      "bytes": 2328,
+      "path": "files-changed.json",
+      "sha256": "671ad260f29774c09a7ec5b1ff85192cb7698e31934751a8cea6bcf0c695d434"
+    },
+    {
+      "bytes": 371957,
+      "path": "four-query/after-recovery.json",
+      "sha256": "a8480af04b3fe26eacd0248a4eb39b82094468939b789789af43e9d936c20924"
+    },
+    {
+      "bytes": 634,
+      "path": "four-query/identity.json",
+      "sha256": "b0fce96ccd47345e7c4472b0d3cf7ef8f82714b7b6f405c30684934032842cb7"
+    },
+    {
+      "bytes": 133220,
+      "path": "four-query/produced.json",
+      "sha256": "346b430d0bf2d7b44f779a1bbe22286e8f8bdb5badc33a99eb0236675783e77f"
+    },
+    {
+      "bytes": 634,
+      "path": "post-commit/identity.json",
+      "sha256": "554f850e30cfff418934569f2657594004ff260b6e47747109b701cddd75db3a"
+    },
+    {
+      "bytes": 7584,
+      "path": "post-commit/information-bronze-after-replay.json",
+      "sha256": "410e40460bc59cfacad8929a2ad5a2f790a7c60126ac4dd796dbea656fab7f4a"
+    },
+    {
+      "bytes": 7537,
+      "path": "post-commit/information-bronze-committed-before-restart.json",
+      "sha256": "491ff9db4c203efe77c76faa6f1b4dd538a53efdb719edca438e494179f5dc8f"
+    },
+    {
+      "bytes": 1109,
+      "path": "post-commit/information-bronze-uncommitted.json",
+      "sha256": "936b1427a3c3977211f6d7a684763de5533602f497f7f6c62f305bb03f6c528a"
+    },
+    {
+      "bytes": 11251,
+      "path": "post-commit/information-silver-after-replay.json",
+      "sha256": "13dc2033144a830eaf8642c3be2a7f7956bf2692e9979bd99a5b07af8714c1e5"
+    },
+    {
+      "bytes": 11032,
+      "path": "post-commit/information-silver-committed-before-restart.json",
+      "sha256": "a7bc92c86e704f54d8020aae034fb0fe2ab88d66e6b0a157ea01e6f715678ced"
+    },
+    {
+      "bytes": 1136,
+      "path": "post-commit/information-silver-uncommitted.json",
+      "sha256": "8a9ad5b3f5abc28ef0dc310f5505bab39153a765469eb4f678ec0ecc9a955853"
+    },
+    {
+      "bytes": 3787,
+      "path": "post-commit/produced.json",
+      "sha256": "0d25ca1e85eb7d921bb9fcf9f6c443d7aff978dcf1800d249e0be3033238f224"
+    },
+    {
+      "bytes": 5568,
+      "path": "post-commit/status-bronze-after-replay.json",
+      "sha256": "9cfcd13bcbc495368259a50bb7b40548e72b25beb51cd73270e2e24ce68f1608"
+    },
+    {
+      "bytes": 5521,
+      "path": "post-commit/status-bronze-committed-before-restart.json",
+      "sha256": "14cff9a1bacdaf815edc7eb629faf34ca76aac4ca96ce3a185a863a14ac82080"
+    },
+    {
+      "bytes": 1099,
+      "path": "post-commit/status-bronze-uncommitted.json",
+      "sha256": "aa442dedc5e000fdd9afb8a11a24199fb552a562c9aa6bcdd6ee2fbdf67a52dc"
+    },
+    {
+      "bytes": 9223,
+      "path": "post-commit/status-silver-after-replay.json",
+      "sha256": "59741946f94bd76db7b9369bf6e3cee6c1f91bf77e6f34459d6c285f91c5d4ca"
+    },
+    {
+      "bytes": 9004,
+      "path": "post-commit/status-silver-committed-before-restart.json",
+      "sha256": "598a3369aa671afcafc4e4891f5333d5156c607899d9754e92496573342be834"
+    },
+    {
+      "bytes": 1131,
+      "path": "post-commit/status-silver-uncommitted.json",
+      "sha256": "1e30fad54858e0110eb52597e4ae0a880e90ee644ec9bdede05c128816d474d0"
+    },
+    {
+      "bytes": 1477,
+      "path": "postgres-recovery.txt",
+      "sha256": "2556ac1ab0ca856975612e045d4fc607d9304a96ed0e7cf9329de681eafd2004"
+    },
+    {
+      "bytes": 2104,
+      "path": "source-files.json",
+      "sha256": "d10e0be45d5a789fa121ba6460cccdd97d6c9d79331ecb50f2ed4b36e0c91de2"
+    },
+    {
+      "bytes": 900,
+      "path": "summary.json",
+      "sha256": "60a2a9dd3e5b79fdab917662323b067a5ae00b3c4ad36ede398efa7172d660c0"
+    },
+    {
+      "bytes": 730,
+      "path": "timing.json",
+      "sha256": "5677425793e0ee61bc5970495ed67da6be093402819a759bd56377b91794bf8d"
+    }
+  ],
+  "original_manifest_member": "candidate/docs/evidence/str12/2026-12-10/manifest.json",
+  "scope": "curated Git evidence after safe finalization",
+  "supplemental_archive_sha256": "f59fb9d64fe825b02917c3ce486e6fdad4870e7e3adf6484ce10ff75a8112972"
+}

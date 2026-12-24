@@ -1,0 +1,45 @@
+{
+  "child_exit_code": 0,
+  "clock_difference_seconds": -0.0027223290055067295,
+  "command": [
+    "/tmp/citibike-str12-venv/bin/python",
+    "/mnt/d/Citibike/str12-remediation-20261211/offline_controls.py"
+  ],
+  "compose_project": "citibike-str12-remediation-20261211-itest",
+  "cwd": "/mnt/c/Users/ADMIN/.codex/worktrees/str12/Citibike",
+  "ended_utc": "2026-12-11T08:37:53.614627+00:00",
+  "git_head_unchanged": true,
+  "git_status_unchanged": true,
+  "github": {
+    "GITHUB_EVENT_NAME": null,
+    "GITHUB_HEAD_REF": null,
+    "GITHUB_REF": null,
+    "GITHUB_RUN_ID": null,
+    "GITHUB_SHA": null
+  },
+  "monotonic_seconds": 7.679573329005507,
+  "requires_unittest": false,
+  "runner_command": [
+    "/tmp/citibike-str12-venv/bin/python",
+    "tests/integration/str12_run.py",
+    "--output",
+    "/mnt/d/Citibike/str12-remediation-20261211/raw/provenance-offline",
+    "--timeout-seconds",
+    "300",
+    "--allow-no-unittest",
+    "--no-containers",
+    "--",
+    "/tmp/citibike-str12-venv/bin/python",
+    "/mnt/d/Citibike/str12-remediation-20261211/offline_controls.py"
+  ],
+  "source_changes": [],
+  "started_utc": "2026-12-11T08:37:45.937776+00:00",
+  "status": "PASS",
+  "tests": {
+    "reason": "no completed unittest result",
+    "valid": false
+  },
+  "timed_out": false,
+  "timeout_seconds": 300,
+  "wall_clock_seconds": 7.676851
+}

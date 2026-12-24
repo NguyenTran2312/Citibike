@@ -1,0 +1,19 @@
+# Fixed fault-only seventh overlay. Append after air02_matrix.compose.yml.
+# Host selects only a reviewed fault enum; DagRun.conf still accepts month only.
+services:
+  airflow-init:
+    environment:
+      AIR02_MATRIX_SCENARIO: ${AIR02_MATRIX_SCENARIO:?Select an explicit reviewed fault scenario}
+    volumes:
+      - ./tests/integration/air02_dags:/opt/airflow/dags:ro
+  airflow-webserver:
+    environment:
+      AIR02_MATRIX_SCENARIO: ${AIR02_MATRIX_SCENARIO:?Select an explicit reviewed fault scenario}
+    volumes:
+      - ./tests/integration/air02_dags:/opt/airflow/dags:ro
+  airflow-scheduler:
+    environment:
+      AIR02_MATRIX_SCENARIO: ${AIR02_MATRIX_SCENARIO:?Select an explicit reviewed fault scenario}
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml,tests/integration/bat-fixture.compose.yml,tests/integration/air02.compose.yml,tests/integration/air02_matrix.compose.yml,tests/integration/air02_matrix_fault.compose.yml
+    volumes:
+      - ./tests/integration/air02_dags:/opt/airflow/dags:ro

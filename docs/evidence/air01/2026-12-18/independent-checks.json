@@ -1,0 +1,78 @@
+{
+  "status": "PASS",
+  "started_job_containers": 58,
+  "overlaps": [],
+  "unfinished": [],
+  "source_and_tests_unchanged": true,
+  "launcher_argv_count": 55,
+  "all_no_deps": true,
+  "labeled_job_creates": 55,
+  "spark_master_events": [
+    {
+      "id": "b1a98919ffbd80bb3e220b045da1ff3ae0f1c1223fcfd75b200d4ec0ba46650e",
+      "action": "create",
+      "time_ns": 1797580434974592087
+    },
+    {
+      "id": "2dd9281cc35bded52c6f7a5b2088c1cb4ad9e77d9ff0fca6ac09ae4448654225",
+      "action": "die",
+      "time_ns": 1797580436098263029
+    },
+    {
+      "id": "2dd9281cc35bded52c6f7a5b2088c1cb4ad9e77d9ff0fca6ac09ae4448654225",
+      "action": "destroy",
+      "time_ns": 1797580436141467056
+    },
+    {
+      "id": "b1a98919ffbd80bb3e220b045da1ff3ae0f1c1223fcfd75b200d4ec0ba46650e",
+      "action": "start",
+      "time_ns": 1797580438606166846
+    }
+  ],
+  "e8": {
+    "grace_seconds": 20.011981401,
+    "lifetime_seconds": 34.779633251
+  },
+  "e19": {
+    "E19a": {
+      "classification": "BLOCKED",
+      "ended_at": "2026-12-18T08:18:26+00:00",
+      "exit_code": null,
+      "job": "probe",
+      "job_id": "citibike-air-probe-5607cd6dd6-t1",
+      "launcher_exit": 65,
+      "month": null,
+      "notes": [
+        "another Batch job is running: citibike-air-probe-91b6909f72-t1 service=air01-probe status=running started=2026-12-18T08:18:25.968896215Z airflow air01_probe_peer/probe try 1 run E19b"
+      ],
+      "project": "citibike-air01-final-20261218-itest",
+      "service": "air01-probe",
+      "started_at": "2026-12-18T08:18:25+00:00"
+    },
+    "E19b": {
+      "classification": "TIMEOUT_STOPPED",
+      "ended_at": "2026-12-18T08:18:56+00:00",
+      "exit_code": 143,
+      "job": "probe",
+      "job_id": "citibike-air-probe-91b6909f72-t1",
+      "launcher_exit": 67,
+      "month": null,
+      "notes": [
+        "no Batch Spark application active"
+      ],
+      "project": "citibike-air01-final-20261218-itest",
+      "service": "air01-probe",
+      "started_at": "2026-12-18T08:18:25+00:00"
+    }
+  },
+  "shared_images_before": {
+    "citibike/python:local": "sha256:134bda172bde5b84c64ed82b2a875a70b33ec6e0d8e7ccdd4acfffeb394157de",
+    "citibike/spark:3.5.6-local": "sha256:d8f114f451d4f174dbbeef09fecca897190190ea2d84bfe11def6d6086c419b1",
+    "citibike/airflow:2.10.5-local": "sha256:da081d784f7635ce224d961934a851d1ae25dfcf47673b4f563ed3cce2876759"
+  },
+  "shared_images_after": {
+    "citibike/python:local": "sha256:134bda172bde5b84c64ed82b2a875a70b33ec6e0d8e7ccdd4acfffeb394157de",
+    "citibike/spark:3.5.6-local": "sha256:d8f114f451d4f174dbbeef09fecca897190190ea2d84bfe11def6d6086c419b1",
+    "citibike/airflow:2.10.5-local": "sha256:da081d784f7635ce224d961934a851d1ae25dfcf47673b4f563ed3cce2876759"
+  }
+}

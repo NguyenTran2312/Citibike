@@ -1,0 +1,13 @@
+# Override used only by the Airflow job launcher (infra/airflow/launcher/citibike_job.py).
+#
+# `docker compose run` builds a service's image first when it has `pull_policy: build`, so a
+# launched job would rebuild citibike/python:local on every run. Here the launched services use
+# the existing image and never build; build or pull images by hand (infra/README.md) before
+# running the DAG. Needs Compose >= 2.24 for !reset.
+services:
+  trip-downloader:
+    build: !reset null
+    pull_policy: never
+  dbt:
+    build: !reset null
+    pull_policy: never

@@ -62,8 +62,12 @@ x-spark: &spark
     - ./tests:/opt/project/tests:ro
     - spark-ivy:/root/.ivy2
 
+# Airflow image = apache/airflow:2.10.5-python3.11 + Docker CLI/Compose (infra/airflow/Dockerfile),
+# built by airflow-init only. Jobs are launched by infra/airflow/launcher/citibike_job.py from
+# airflow-scheduler, the only service with the Docker socket (docs/air01-job-launch.md).
 x-airflow: &airflow
-  image: apache/airflow:2.10.5-python3.11
+  image: citibike/airflow:2.10.5-local
+  pull_policy: never
   profiles: [airflow]
   user: '${AIRFLOW_UID:-50000}:0'
   init: true
@@ -80,6 +84,7 @@ x-airflow: &airflow
     AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: 'true'
   volumes:
     - ./infra/airflow/dags:/opt/airflow/dags:ro
+    - ./infra/airflow/launcher:/opt/airflow/launcher:ro
     - airflow-logs:/opt/airflow/logs
 
 services:
@@ -234,6 +239,14 @@ services:
     pull_policy: build
     hostname: spark-master
     restart: unless-stopped
+    environment:
+      <<: *spark-env
+      # A restarted master must still know the running applications: without this the
+      # streaming job waits for it forever (tests/integration/test_ha_recovery.py, test_8).
+      # The directory survives a container restart, not a recreated container.
+      SPARK_MASTER_OPTS: >-
+        -Dspark.deploy.recoveryMode=FILESYSTEM
+        -Dspark.deploy.recoveryDirectory=/tmp/spark-recovery
     entrypoint: [/opt/spark/bin/spark-class]
     command: [org.apache.spark.deploy.master.Master, --host, spark-master, --port, '7077', --webui-port, '8080']
     ports: ['127.0.0.1:${SPARK_UI_PORT:-8081}:8080']
@@ -317,6 +330,10 @@ services:
 
   airflow-init:
     <<: *airflow
+    build:
+      context: ./infra/airflow
+      provenance: false
+    pull_policy: build
     restart: 'no'
     depends_on:
       airflow-db: {condition: service_healthy}
@@ -346,6 +363,22 @@ services:
     depends_on:
       airflow-init: {condition: service_completed_successfully}
     command: scheduler
+    # Docker access for the job launcher: root-equivalent on the Docker host (approved for the
+    # local stack, docs/air01-job-launch.md). DOCKER_GID: `stat -c %g /var/run/docker.sock`.
+    # The repository is mounted read-only at its host path so that Compose resolves ./batch,
+    # ./infra/spark ... to paths the Docker daemon can bind (CITIBIKE_HOST_REPO, absolute).
+    group_add: ['${DOCKER_GID:-0}']
+    environment:
+      <<: *airflow-env
+      CITIBIKE_HOST_REPO: ${CITIBIKE_HOST_REPO:-}
+      CITIBIKE_COMPOSE_PROJECT: ${CITIBIKE_COMPOSE_PROJECT:-citibike}
+      CITIBIKE_LAUNCHER_LOG_DIR: /opt/airflow/logs/citibike-launcher
+    volumes:
+      - ./infra/airflow/dags:/opt/airflow/dags:ro
+      - ./infra/airflow/launcher:/opt/airflow/launcher:ro
+      - airflow-logs:/opt/airflow/logs
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CITIBIKE_HOST_REPO:-./infra/airflow/launcher}:${CITIBIKE_HOST_REPO:-/opt/citibike-repo-unset}:ro
     healthcheck:
       test: [CMD, curl, --fail, http://localhost:8974/health]
       interval: 20s
@@ -390,6 +423,8 @@ services:
     # Fail fast and let Docker restart with backoff (100 ms doubling, capped at 1 min). Offsets are
     # committed only after the PostgreSQL write, so a restart replays into an idempotent UPSERT.
     restart: unless-stopped
+    # Complete in-flight sync commit/close and join the STALE worker.
+    stop_grace_period: 120s
     command: [python, -m, serving.latest_state_consumer]
     environment:
       TZ: UTC
@@ -403,7 +438,7 @@ services:
       PGUSER: ${POSTGRES_USER:-citibike}
       PGPASSWORD: ${POSTGRES_PASSWORD:-citibike-local-secret}
       LOW_BIKES_THRESHOLD: ${LOW_BIKES_THRESHOLD:-2}
-      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-180}
+      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-300}
     depends_on:
       kafka-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -503,7 +538,7 @@ services:
       PGUSER: ${POSTGRES_USER:-citibike}
       PGPASSWORD: ${POSTGRES_PASSWORD:-citibike-local-secret}
       LOW_BIKES_THRESHOLD: ${LOW_BIKES_THRESHOLD:-2}
-      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-180}
+      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-300}
     depends_on:
       postgres: {condition: service_healthy}
       trino: {condition: service_healthy}

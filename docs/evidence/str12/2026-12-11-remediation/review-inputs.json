@@ -1,0 +1,30 @@
+{
+  "directory": "D:/Citibike/str12-independent-review-20261211",
+  "files": [
+    {
+      "bytes": 52757,
+      "path": "audit-results.json",
+      "sha256": "05c825280413885701a89156e24bddb384bdbdee33bed9d14571d4aeed88fc1c"
+    },
+    {
+      "bytes": 1034,
+      "path": "oracle-blind-spots.json",
+      "sha256": "6a7b0e21f00db7e26f742b70a4f57ca9b2c3bc1e263843216bd4350d9fceec21"
+    },
+    {
+      "bytes": 2264,
+      "path": "replay_negative_control.py",
+      "sha256": "af375f551d5c40b7be83ef1da5373a734ec3a7eb72a640118b667bda312da3b4"
+    },
+    {
+      "bytes": 239,
+      "path": "replay-negative-control.json",
+      "sha256": "85908dafdee255b07e6a1d1cb3ce806f4607065a5beffe245b091922f0e970de"
+    },
+    {
+      "bytes": 1744,
+      "path": "verification-summary.json",
+      "sha256": "bab86ad92c77cdcab8c598a01954a20ce7115e85564c2ac7155f7f0cc5800485"
+    }
+  ]
+}

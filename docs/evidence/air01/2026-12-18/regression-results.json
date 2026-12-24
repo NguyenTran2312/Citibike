@@ -1,0 +1,62 @@
+{
+  "launcher-host": {
+    "collected": 79,
+    "run": 79,
+    "passed": 79,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "deselected": 0,
+    "duration_seconds": 10.793
+  },
+  "launcher-airflow": {
+    "collected": 79,
+    "run": 79,
+    "passed": 79,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "deselected": 0,
+    "duration_seconds": 11.366
+  },
+  "unit-full": {
+    "collected": 292,
+    "run": 292,
+    "passed": 292,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "deselected": 0,
+    "duration_seconds": 19.111
+  },
+  "spark-batch": {
+    "collected": 93,
+    "run": 93,
+    "passed": 93,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "deselected": 0,
+    "duration_seconds": 120.218
+  },
+  "spark-streaming": {
+    "collected": 58,
+    "run": 58,
+    "passed": 58,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "deselected": 0,
+    "duration_seconds": 76.401
+  }
+}

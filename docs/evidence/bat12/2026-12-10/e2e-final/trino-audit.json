@@ -1,0 +1,7 @@
+{"ride_id":"X1","source_month":"2026-03","source_file":"mar-a.csv","row_number":3,"conflict_fields":"end_station_id"}
+{"ride_id":"X1","source_month":"2026-03","source_file":"mar-a.csv","row_number":5,"conflict_fields":"end_station_id"}
+{"ride_id":"X1","source_month":"2026-03","source_file":"mar-a.csv","row_number":7,"conflict_fields":"end_station_id"}
+{"ride_id":"X2","source_month":"2026-03","source_file":"mar-b.csv","row_number":2,"conflict_fields":"rideable_type,member_casual"}
+{"ride_id":"X2","source_month":"2026-11","source_file":"nov-a.csv","row_number":2,"conflict_fields":"rideable_type,member_casual"}
+{"ride_id":"X3","source_month":"2026-11","source_file":"nov-a.csv","row_number":6,"conflict_fields":"end_lat"}
+{"ride_id":"X3","source_month":"2026-11","source_file":"nov-a.csv","row_number":7,"conflict_fields":"end_lat"}

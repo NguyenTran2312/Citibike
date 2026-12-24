@@ -1,0 +1,9 @@
+All checks passed!
+Python 3.8 parse PASS 48
+Shell syntax PASS 13
+warning: in the working copy of 'streaming/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/integration/str12_helper.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/integration/test_latest_state_recovery.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'tests/integration/test_spark_recovery.py', LF will be replaced by CRLF the next time Git touches it
+Collected 9 recovery tests; skip guard rejects empty/skipped runs

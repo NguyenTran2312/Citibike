@@ -16,7 +16,7 @@ from pyspark.sql import functions as F
 
 
 def emit(result) -> None:
-    print("STR12_RESULT " + json.dumps(result, sort_keys=True), flush=True)
+    print("STR12_RESULT " + json.dumps(result, sort_keys=True, default=str), flush=True)
 
 
 def snapshots(spark: SparkSession, table: str) -> int:
@@ -53,12 +53,60 @@ def list_batches(spark: SparkSession, directory: str, sub: str):
     return sorted(int(n) for n in names if n.isdigit())
 
 
+def checkpoint_capture(spark, directory):
+    """Retain query identity and actual checkpoint-managed source offsets/commits."""
+    jvm = spark._jvm
+
+    def read(relative):
+        path = jvm.org.apache.hadoop.fs.Path(f"{directory.rstrip('/')}/{relative}")
+        fs = path.getFileSystem(spark._jsc.hadoopConfiguration())
+        if not fs.exists(path):
+            return None
+        scanner = jvm.java.util.Scanner(fs.open(path), "UTF-8").useDelimiter("\\A")
+        try:
+            return scanner.next() if scanner.hasNext() else ""
+        finally:
+            scanner.close()
+
+    result = {"path": directory, "metadata": read("metadata")}
+    for sub in ("offsets", "commits"):
+        batches = list_batches(spark, directory, sub)
+        result[sub] = batches
+        result[f"last_{sub}"] = read(f"{sub}/{batches[-1]}") if batches else None
+        result[sub + "_entries"] = {str(batch): read(f"{sub}/{batch}") for batch in batches}
+    return result
+
+
+def capture(spark, request):
+    result = {"tables": {}, "checkpoints": {}}
+    for table in request.get("tables", []):
+        if not spark.catalog.tableExists(table):
+            result["tables"][table] = None
+            continue
+        iceberg = spark._jvm.org.apache.iceberg.spark.Spark3Util.loadIcebergTable(
+            spark._jsparkSession, table)
+        result["tables"][table] = {
+            "current_snapshot_id": iceberg.currentSnapshot().snapshotId() if iceberg.currentSnapshot() else None,
+            "rows": [r.asDict(recursive=True) for r in spark.table(table).collect()],
+            "snapshots": [{"id": s.snapshotId(), "parent": s.parentId(),
+                           "timestamp_ms": s.timestampMillis(), "operation": s.operation()}
+                          for s in iceberg.snapshots()],
+        }
+    for directory in request.get("checkpoints", []):
+        result["checkpoints"][directory] = checkpoint_capture(spark, directory)
+    return result
+
+
 def main() -> None:
     action, *args = sys.argv[1:]
     spark = SparkSession.builder.appName(f"str12-{action}").getOrCreate()
     spark.sparkContext.setLogLevel("ERROR")
 
-    if action == "stats":
+    if action == "capture":
+        emit(capture(spark, json.loads(args[0])))
+    elif action == "checkpoint":
+        emit(checkpoint_capture(spark, args[0]))
+    elif action == "stats":
         emit({"bronze": table_stats(spark, args[0], bronze=True),
               "silver": table_stats(spark, args[1], bronze=False)})
     elif action == "batches":

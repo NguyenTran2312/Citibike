@@ -101,12 +101,20 @@ jobs:
           print(\"skipped:\", len(result.skipped))
           sys.exit(0 if result.wasSuccessful() and not result.skipped else 1)
           "'
-      # Bronze trips job on Spark 3.5.6 + Iceberg 1.9.2 (Hadoop catalog in a temp
-      # directory; the Iceberg runtime jar is fetched with spark.jars.packages).
-      # Fixtures are built by ingestion/trip_history/manifest.py. No skips allowed.
+      # Supply the existing test-only JAR override from Maven Central's canonical
+      # endpoint. Verify exact Iceberg 1.9.2 bytes before starting the clean JVM;
+      # the Batch fixtures, assertions and nonempty/no-skips gate stay unchanged.
       - name: Spark Batch tests (apache/spark:3.5.6)
         run: |
-          docker run --rm -v "$PWD":/opt/project:ro -w /opt/project --entrypoint bash \
+          iceberg_jar="$RUNNER_TEMP/iceberg-spark-runtime-3.5_2.12-1.9.2.jar"
+          curl --fail --location --silent --show-error --retry 3 --connect-timeout 15 --max-time 180 \
+            --output "$iceberg_jar" \
+            https://repo.maven.apache.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.9.2/iceberg-spark-runtime-3.5_2.12-1.9.2.jar
+          printf '%s  %s\n' c40ae0a8e2673bb5c01951b7d15aae2224a534f8331f4274ce2082776116a044 "$iceberg_jar" | sha256sum --check --strict
+          docker run --rm -v "$PWD":/opt/project:ro \
+            -v "$iceberg_jar":/opt/test-jars/iceberg-runtime.jar:ro \
+            -e BATCH_TEST_JARS=/opt/test-jars/iceberg-runtime.jar \
+            -w /opt/project --entrypoint bash \
             apache/spark:3.5.6 -c '
               export PYTHONPATH=/opt/project:/opt/spark/python:$(ls /opt/spark/python/lib/py4j-*.zip)
               export PYSPARK_PYTHON=python3 PYSPARK_DRIVER_PYTHON=python3 PYTHONDONTWRITEBYTECODE=1

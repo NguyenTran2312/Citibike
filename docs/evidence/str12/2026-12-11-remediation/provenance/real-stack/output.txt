@@ -1,0 +1,9 @@
+test_actual_crash_after_commit_before_checkpoint_for_each_sink (tests.integration.test_str12_acceptance.StreamingAcceptanceTest.test_actual_crash_after_commit_before_checkpoint_for_each_sink) ... %4|1796978082.766|GETPID|rdkafka#producer-1| [thrd:main]: Failed to acquire idempotence PID from broker localhost:59592/1: Broker: Coordinator load in progress: retrying
+%4|1796978082.798|GETPID|rdkafka#producer-1| [thrd:main]: Failed to acquire idempotence PID from broker localhost:59592/1: Broker: Coordinator load in progress: retrying
+ok
+test_four_query_sigkill_reuses_checkpoints_and_processes_downtime (tests.integration.test_str12_acceptance.StreamingAcceptanceTest.test_four_query_sigkill_reuses_checkpoints_and_processes_downtime) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 1763.364s
+
+OK

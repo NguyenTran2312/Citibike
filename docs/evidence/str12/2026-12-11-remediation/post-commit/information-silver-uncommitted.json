@@ -1,0 +1,30 @@
+{
+  "boundary": {
+    "batch_id": 0,
+    "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information",
+    "query_id": "8143d82c-b927-42b8-a65a-6076657bac46",
+    "source_boundary": [
+      {
+        "position": 1,
+        "scan_all_files": false,
+        "snapshot_id": 7014281510639191502,
+        "version": 1
+      }
+    ]
+  },
+  "checkpoint": {
+    "commits": [],
+    "commits_entries": {},
+    "last_commits": null,
+    "last_offsets": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796979233452,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"version\":1,\"snapshot_id\":7014281510639191502,\"position\":1,\"scan_all_files\":false}",
+    "metadata": "{\"id\":\"8143d82c-b927-42b8-a65a-6076657bac46\"}",
+    "offsets": [
+      0
+    ],
+    "offsets_entries": {
+      "0": "v1\n{\"batchWatermarkMs\":0,\"batchTimestampMs\":1796979233452,\"conf\":{\"spark.sql.streaming.stateStore.providerClass\":\"org.apache.spark.sql.execution.streaming.state.HDFSBackedStateStoreProvider\",\"spark.sql.streaming.join.stateFormatVersion\":\"2\",\"spark.sql.streaming.stateStore.compression.codec\":\"lz4\",\"spark.sql.optimizer.pruneFiltersCanPruneStreamingSubplan\":\"false\",\"spark.sql.streaming.stateStore.rocksdb.formatVersion\":\"5\",\"spark.sql.streaming.statefulOperator.useStrictDistribution\":\"true\",\"spark.sql.streaming.flatMapGroupsWithState.stateFormatVersion\":\"2\",\"spark.sql.streaming.multipleWatermarkPolicy\":\"min\",\"spark.sql.streaming.aggregation.stateFormatVersion\":\"2\",\"spark.sql.shuffle.partitions\":\"8\"}}\n{\"version\":1,\"snapshot_id\":7014281510639191502,\"position\":1,\"scan_all_files\":false}"
+    },
+    "path": "s3a://checkpoints/str12-acceptance-4b8d89b86386/silver_information"
+  },
+  "exit": 137
+}

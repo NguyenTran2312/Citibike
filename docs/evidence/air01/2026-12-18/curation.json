@@ -1,0 +1,20 @@
+[
+  {
+    "file": "integration-run.txt",
+    "source": "full-e1-e19-stdout-stderr.txt",
+    "source_sha256": "f9c38fef1ff01314126ca32906a5493c3451c642ff598d51bc55cfbe360bbeba",
+    "replacements": {
+      "/home/sua_bien": "/home/<user>"
+    },
+    "trailing_whitespace_stripped": true
+  },
+  {
+    "file": "E8-launcher.txt",
+    "source": "e2e/E8 launcher log.log",
+    "source_sha256": "3299dd6db88b6b5a25cca4c1bb9636434cba74e318ac45eb4ed37fc3ee0f2170",
+    "replacements": {
+      "/home/sua_bien": "/home/<user>"
+    },
+    "trailing_whitespace_stripped": true
+  }
+]
