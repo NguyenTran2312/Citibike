@@ -14,8 +14,8 @@
     {
       "id": 1,
       "type": "stat",
-      "title": "Trips with a reliable start time",
-      "description": "Chuyến được đếm khi giờ bắt đầu đáng tin cậy: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Lọc theo giờ bắt đầu (làm tròn xuống giờ) trong khoảng thời gian đang chọn, theo giờ New York. Chuyến bắt đầu trước khoảng chọn không được tính, dù nằm trong file của tháng đó; đối chiếu với cột counted_in_range của panel \"Rows by source_month\".",
+      "title": "Trips (OK or uncertain end only)",
+      "description": "Chuyến được đếm: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Không đếm: ENDED_BEFORE_STARTED, UNPARSABLE (kể cả khi giờ bắt đầu đọc được) và UNCERTAIN có giờ bắt đầu AMBIGUOUS hoặc NONEXISTENT. Lọc theo giờ bắt đầu (làm tròn xuống giờ) trong khoảng thời gian đang chọn, theo giờ New York. Chuyến bắt đầu trước khoảng chọn không được tính, dù nằm trong file của tháng đó; đối chiếu với cột counted_in_range của panel \"Rows by source_month\".",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -91,8 +91,8 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Trips by start hour (New York local time)",
-      "description": "Chuyến được đếm khi giờ bắt đầu đáng tin cậy: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Trục thời gian là giờ địa phương New York (nhãn UTC của Grafana chỉ để không quy đổi). Mỗi điểm là một giờ của một ngày; giờ không có chuyến không có điểm.",
+      "title": "Trips by start hour (New York local time; keep the dashboard time zone on UTC)",
+      "description": "Chuyến được đếm: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Không đếm: ENDED_BEFORE_STARTED, UNPARSABLE (kể cả khi giờ bắt đầu đọc được) và UNCERTAIN có giờ bắt đầu AMBIGUOUS hoặc NONEXISTENT. Trục thời gian là giờ địa phương New York (nhãn UTC của Grafana chỉ để không quy đổi). Mỗi điểm là một giờ của một ngày; giờ không có chuyến nào được đếm thì không có điểm. Vì vậy 02:00 ngày 08/03/2026 (NONEXISTENT) và 01:00 ngày 01/11/2026 (AMBIGUOUS) không có điểm, dù Silver có thể có dòng bắt đầu trong giờ đó.",
       "gridPos": {
         "x": 0,
         "y": 4,
@@ -115,7 +115,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Trips by start day (New York local time)",
-      "description": "Chuyến được đếm khi giờ bắt đầu đáng tin cậy: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Trục thời gian là giờ địa phương New York (nhãn UTC của Grafana chỉ để không quy đổi). Ngày ở đầu hoặc cuối khoảng chọn chỉ đủ khi khoảng chọn trọn ngày.",
+      "description": "Chuyến được đếm: trip_validity = OK, hoặc UNCERTAIN mà started_tz_status = OK (chỉ giờ kết thúc rơi vào khoảng đổi giờ DST). Không đếm: ENDED_BEFORE_STARTED, UNPARSABLE (kể cả khi giờ bắt đầu đọc được) và UNCERTAIN có giờ bắt đầu AMBIGUOUS hoặc NONEXISTENT. Trục thời gian là giờ địa phương New York (nhãn UTC của Grafana chỉ để không quy đổi). Ngày ở đầu hoặc cuối khoảng chọn chỉ đủ khi khoảng chọn trọn ngày.",
       "gridPos": {
         "x": 0,
         "y": 12,
@@ -161,7 +161,7 @@
       "id": 6,
       "type": "table",
       "title": "Rows by source_month (whole table)",
-      "description": "silver_rows: mọi dòng của tháng nguồn, không theo khoảng thời gian đang chọn. counted_in_range: dòng thỏa điều kiện đếm và có giờ bắt đầu trong khoảng đang chọn; tổng cột này bằng panel \"Trips with a reliable start time\". File của một tháng có thể chứa chuyến bắt đầu cuối tháng trước, nên hai cột có thể khác nhau.",
+      "description": "silver_rows: mọi dòng của tháng nguồn, không theo khoảng thời gian đang chọn. counted_in_range: dòng thỏa điều kiện đếm và có giờ bắt đầu trong khoảng đang chọn; tổng cột này bằng panel \"Trips (OK or uncertain end only)\". File của một tháng có thể chứa chuyến bắt đầu cuối tháng trước, nên hai cột có thể khác nhau.",
       "gridPos": {
         "x": 12,
         "y": 20,

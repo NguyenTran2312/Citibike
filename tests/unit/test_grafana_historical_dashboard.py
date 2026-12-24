@@ -13,15 +13,16 @@ GRAFANA = pathlib.Path(__file__).parents[2] / "infra/grafana"
 DASHBOARD = GRAFANA / "dashboards/citibike-historical.json"
 TIME_SERIES, TABLE = 0, 1
 FORMAT_BY_PANEL_TYPE = {"timeseries": TIME_SERIES, "stat": TABLE, "table": TABLE}
-# One definition of a counted trip: its start time is certain (docs/contracts.md 1.2, D3).
+# One definition of a counted trip: OK, or only its end time is uncertain (docs/contracts.md 1.2, D3).
 COUNT_RULE = "(trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK'))"
 # start_date/start_hour are New York wall-clock values without a zone.
 START_HOUR = "CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR"
 WHOLE_TABLE = "(whole table)"
+TIME_COLUMN = {3: START_HOUR, 4: "date_trunc('day', CAST(start_date AS timestamp))"}  # by panel id
 
 
 def provisioned_datasources():
-    """{uid: type} from datasources.yml (the unit image has no YAML parser)."""
+    """{uid: type} from datasources.yml (regex: PyYAML is not a direct dependency)."""
     text = (GRAFANA / "datasources.yml").read_text(encoding="utf-8")
     found = {}
     for block in re.split(r"(?m)^  - ", text)[1:]:
@@ -38,12 +39,11 @@ class HistoricalDashboardTests(unittest.TestCase):
         cls.targets = [(p, t) for p in cls.panels for t in p["targets"]]
 
     def test_every_panel_has_a_query(self):
-        self.assertTrue(self.panels)
-        ids = [p["id"] for p in self.panels]
-        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(sorted(p["id"] for p in self.panels), [1, 2, 3, 4, 5, 6])
         for panel in self.panels:
             with self.subTest(panel=panel["id"]):
                 self.assertTrue(panel["targets"])
+                self.assertFalse([t for t in panel["targets"] if t.get("hide")])
 
     def test_sql_is_in_the_field_the_plugin_reads(self):
         for panel, target in self.targets:
@@ -82,6 +82,18 @@ class HistoricalDashboardTests(unittest.TestCase):
                 self.assertEqual(sql.count(COUNT_RULE), 1)
                 self.assertNotRegex(sql.replace(COUNT_RULE, ""), r"trip_validity\s*(=|<>|IN)|tz_status")
 
+    def test_time_axis_is_the_local_start(self):
+        for panel, target in self.targets:
+            if panel["type"] == "timeseries":
+                with self.subTest(panel=panel["id"]):
+                    self.assertTrue(target.get("rawSQL", "").startswith(
+                        f"SELECT {TIME_COLUMN[panel['id']]} AS time, count(*) AS trips FROM "))
+
+    def test_approximate_counts_are_labelled(self):
+        for panel, target in self.targets:
+            with self.subTest(panel=panel["id"]):
+                self.assertEqual("approx_" in target.get("rawSQL", ""), "estimate" in panel["title"])
+
     def test_time_filter_is_on_the_local_start_hour(self):
         """Every panel follows the time range, or says in its title that it does not."""
         for panel, target in self.targets:
@@ -89,6 +101,8 @@ class HistoricalDashboardTests(unittest.TestCase):
                 sql = target.get("rawSQL", "")
                 if WHOLE_TABLE in panel["title"]:
                     self.assertNotIn("WHERE", sql)
+                    in_range = f"count_if({COUNT_RULE} AND $__timeFilter({START_HOUR})) AS counted_in_range"
+                    self.assertEqual(in_range in sql, panel["id"] == 6)
                 else:
                     self.assertIn(f"WHERE {COUNT_RULE} AND $__timeFilter({START_HOUR})", sql)
 
