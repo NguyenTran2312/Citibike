@@ -308,7 +308,7 @@ Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; 
 | **Iceberg REST** | 1 fixture + SQLite | Production REST Catalog + HA database |
 | **Airflow** | 1 scheduler | HA schedulers, workers và metadata database |
 
-**Phạm vi:** Bảng này ghi lại trạng thái local tại thời điểm lập contract và **mục tiêu nâng cấp**. Không khẳng định Compose hiện tại đã thực hiện mọi hạng mục HA. Khi chạy tất cả container trên một máy, vẫn còn single point of failure ở host.
+**Phạm vi:** Bảng này ghi lại trạng thái local tại thời điểm lập contract và **mục tiêu nâng cấp**. Không khẳng định Compose hiện tại đã thực hiện mọi hạng mục HA. Khi chạy tất cả container trên một máy, vẫn còn single point of failure ở host. Khả năng phục hồi đã kiểm chứng trên một máy và giới hạn của nó: [ha-runbook.md](ha-runbook.md).
 
 ### 2.2. Nguyen ↔ Khang — Batch Runtime & Storage
 
@@ -589,7 +589,7 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Số Kafka partitions | **Đã hiện thực 3; chờ benchmark** | Nguyen + Quan |
 | Quy tắc Kafka offset commit và Spark checkpoint/replay khi crash | **Đã hiện thực + test** (mục 2.3.4; `tests/integration/test_latest_state_recovery.py`, `tests/integration/test_spark_recovery.py`) | Quan + Nguyen |
 | Airflow job-launch mechanism (Docker CLI qua launcher, mục 2.2.3) | **Đã hiện thực + test trên stack cô lập** (`docs/air01-job-launch.md`, `docs/air02-operations.md`); chưa bật trên stack dùng chung | Nguyen |
-| Mức HA thực tế: local simulation so với triển khai nhiều host | **Định hướng; chưa nghiệm thu** | Nguyen + cả nhóm |
+| Mức HA thực tế: local simulation so với triển khai nhiều host | **Local simulation đã nghiệm thu 2026-12-24**, có giới hạn ([ha-runbook.md](ha-runbook.md), mục 5 và 6); nhiều host: định hướng, chưa nghiệm thu | Nguyen + cả nhóm |
 | Rebuild PostgreSQL latest state | **Giai đoạn sau** | Quan + Nguyen |
 | Cờ `trip_validity` (`ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE`) và cách xử lý dòng bất thường | **Đã chấp nhận D3:** gắn cờ, không xóa | Khang + Kien |
 | Chuỗi thời gian không parse được: trạng thái DST là NULL | **Đã chấp nhận D4:** NULL khi timestamp không parse được | Khang (D4); Kien (phối hợp) |

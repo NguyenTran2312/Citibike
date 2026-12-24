@@ -202,14 +202,14 @@ python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project v
 | Kịch bản | Sự cố | Kết quả phải đạt |
 |---|---|---|
 | `test_1` | Không có | Không mất, không trùng, không lần polling nào bị giữ lại |
-| `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên. Producer chỉ chờ 30 giây (`message.timeout.ms`) và cần thời gian kết nối lại (đã gặp: Kafka trở lại sau 28 giây vẫn có một lần polling bị giữ lại), nên sau khi Kafka crash luôn chạy lệnh replay dưới đây; không có gì bị giữ thì lệnh không làm gì |
-| `test_3` | Kafka bị kill giữa một lần polling, dừng 90 giây rồi được chạy lại (`docker compose start kafka`) | Ít nhất một lần polling được giữ lại; một lệnh replay (dưới đây) đưa tất cả về hoàn tất trong khi poller vẫn chạy. Test còn giả lập một lần replay chết ngay sau khi Kafka xác nhận, để mọi message của các lần polling đó được gửi hai lần; sau đó vẫn như trên |
+| `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên. Producer chỉ chờ 30 giây (`message.timeout.ms`) và cần thời gian kết nối lại (đã gặp: Kafka trở lại sau 28 giây vẫn có một lần polling bị giữ lại), nên sau khi Kafka crash luôn chạy lệnh replay; không có gì bị giữ thì lệnh không làm gì |
+| `test_3` | Kafka bị kill giữa một lần polling, dừng 90 giây rồi được chạy lại (`docker compose start kafka`) | Ít nhất một lần polling được giữ lại; một lệnh replay đưa tất cả về hoàn tất trong khi poller vẫn chạy. Test còn giả lập một lần replay chết ngay sau khi Kafka xác nhận, để mọi message của các lần polling đó được gửi hai lần; sau đó vẫn như trên |
 | `test_4` | MinIO bị kill, dừng 90 giây rồi được chạy lại | PostgreSQL vẫn nhận dữ liệu mới trong lúc MinIO mất; Spark tự chạy tiếp; cùng lệnh replay đó đưa file raw còn thiếu lên MinIO |
 | `test_5` | MinIO treo 180 giây (`docker compose pause`): nhận kết nối nhưng không trả lời | Như `test_4` |
 | `test_6` | Iceberg catalog bị kill, dừng 90 giây rồi được chạy lại | Spark dừng, Docker restart nó đến khi catalog trở lại; không cần lệnh nào sau khi catalog chạy lại |
 | `test_7` | Process Spark worker chết, kéo theo executor của job đang chạy | Docker restart worker; Spark tự chạy tiếp, không cần lệnh nào |
 | `test_8` | Process Spark master chết | Docker restart master; master đọc lại job đang chạy từ thư mục recovery (`SPARK_MASTER_OPTS` trong `docker-compose.yml`), Spark tự chạy tiếp, không cần lệnh nào |
-| `test_10` | Mọi container bị kill cùng lúc khi đang polling, rồi chạy lại sai thứ tự và không chờ nhau (như khi máy khởi động lại: Docker không xét `depends_on`) | Mọi service tự chạy tiếp; lệnh replay dưới đây cho lần polling bị cắt ngang |
+| `test_10` | Mọi container bị kill cùng lúc khi đang polling, rồi chạy lại sai thứ tự và không chờ nhau (như khi máy khởi động lại: Docker không xét `depends_on`) | Mọi service tự chạy tiếp; lệnh replay cho lần polling bị cắt ngang |
 | `test_11` | Mất volume PostgreSQL; tạo lại bằng `docker compose up -d postgres` | Kafka offset của consumer không bị lùi; lần polling kế tiếp có đủ mọi trạm nên bảng đầy lại. Trạm không còn trong feed không trở lại, `opened_at` của cảnh báo tính lại từ lúc phục hồi |
 
 Sau sự cố, test đo từ ngoài và in ra: Kafka xác nhận một lần ghi trong 60 giây, PostgreSQL
@@ -217,15 +217,8 @@ có dữ liệu mới thu thập từ khi broker chạy lại trong 240 giây, S
 hồ tính từ lúc phát lệnh kill (`test_2`) hoặc lệnh `start`/`unpause` (các test sau); hai số sau gồm cả
 thời gian chờ lần polling kế tiếp (tối đa 60 giây).
 
-Lệnh gửi lại mọi lần polling bị giữ lại, cũ trước mới sau, chạy được khi poller đang chạy:
-
-```bash
-docker compose --profile pipeline exec gbfs-poller sh -c "find /app/data/gbfs -name raw.json -mmin +3 -printf '%T@ %h\n' | sort -n | cut -d' ' -f2 | xargs -r -n 1 python -m ingestion.gbfs.poller --replay"
-```
-
-`-mmin +3` bỏ qua lần polling đang xử lý (dưới 2 phút), nên chờ hơn 3 phút sau khi Kafka
-hoặc MinIO chạy lại rồi mới chạy lệnh. Mỗi thư mục một process: thư mục không replay được (feed lỗi)
-không chặn các thư mục sau, và lệnh thoát với mã khác 0. Không chạy hai lệnh này cùng lúc.
+Lệnh replay và cách xử lý từng sự cố khi vận hành: [docs/ha-runbook.md](../docs/ha-runbook.md).
+Test dùng đúng lệnh đó (`REPLAY` trong `test_ha_recovery.py`).
 
 `test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng Bronze/Silver, sửa một dòng
 PostgreSQL và yêu cầu từng lỗi phải bị báo. Test này chạy cuối (`test_10`, `test_11` xếp trước
