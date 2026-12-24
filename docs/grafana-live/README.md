@@ -162,8 +162,13 @@ View `station_live` tự tính STALE tại lúc truy vấn từ `last_reported` 
 ([contracts.md](../contracts.md), mục 1.7), không đọc dòng STALE trong `active_alerts`:
 
 - Consumer hoặc Poller dừng: trạm chuyển sang Dữ liệu quá hạn khi lần báo cáo cuối
-  quá 300 giây. Xe sẵn sàng, Vị trí đỗ và Trạm hết xe hiện `—`, hai biểu đồ Top 10
-  không còn dữ liệu, Cập nhật gần nhất đứng yên.
+  quá 300 giây. Khi mọi trạm đã quá hạn, Xe sẵn sàng, Vị trí đỗ và Trạm hết xe hiện
+  `—`, hai biểu đồ Top 10 không còn dữ liệu. Cập nhật gần nhất đứng yên từ đầu.
+- **Trong lúc các trạm lần lượt quá hạn, ba KPI đó chỉ là tổng của những trạm còn dữ
+  liệu mới, không phải toàn thành phố.** Luôn xem cùng KPI Trạm có dữ liệu quá hạn. Ví
+  dụ đo khi dừng consumer: 60 giây sau lần thu thập cuối có 34.520 xe (97 trạm quá hạn),
+  sau 120 giây còn 25.284 xe (752 trạm quá hạn), dù số xe thật gần như không đổi. Lỡ một
+  lần polling cũng có thể làm các KPI này tụt trong thời gian ngắn.
 - Dữ liệu mới về: trạm hết quá hạn ngay, không chờ lượt quét 30 giây của consumer.
 - Trong tối đa một lượt quét, số trạm quá hạn có thể khác số dòng STALE trong
   `active_alerts`.

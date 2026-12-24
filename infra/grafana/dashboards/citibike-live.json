@@ -117,7 +117,7 @@
           "rawSql": "SELECT sum(num_bikes_available) FILTER (WHERE severity < 4 AND is_installed AND is_renting) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
-      "description": "Tổng số xe có thể thuê tại các trạm đã lắp đặt, đang cho thuê và có dữ liệu chưa quá hạn, không có lỗi thời gian."
+      "description": "Tổng số xe có thể thuê tại các trạm đã lắp đặt, đang cho thuê và có dữ liệu chưa quá hạn, không có lỗi thời gian. Chỉ cộng các trạm còn dữ liệu mới: khi một phần trạm quá hạn, số này nhỏ hơn thực tế toàn thành phố; xem cùng KPI Trạm có dữ liệu quá hạn."
     },
     {
       "id": 3,
@@ -170,7 +170,7 @@
           "rawSql": "SELECT sum(num_docks_available) FILTER (WHERE severity < 4 AND is_installed AND is_returning) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
-      "description": "Tổng số vị trí khóa xe còn trống tại các trạm đang nhận trả xe, đã lắp đặt và có dữ liệu chưa quá hạn, không có lỗi thời gian. Một trạm có thể có nhiều vị trí đỗ."
+      "description": "Tổng số vị trí khóa xe còn trống tại các trạm đang nhận trả xe, đã lắp đặt và có dữ liệu chưa quá hạn, không có lỗi thời gian. Một trạm có thể có nhiều vị trí đỗ. Chỉ cộng các trạm còn dữ liệu mới: khi một phần trạm quá hạn, số này nhỏ hơn thực tế toàn thành phố; xem cùng KPI Trạm có dữ liệu quá hạn."
     },
     {
       "id": 4,
@@ -223,7 +223,7 @@
           "rawSql": "SELECT CASE WHEN count(*) FILTER (WHERE severity < 4) > 0 THEN count(*) FILTER (WHERE severity=2) END AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
-      "description": "Số trạm có trạng thái chính là hết xe. Hiện — khi không còn trạm nào có dữ liệu mới."
+      "description": "Số trạm có trạng thái chính là hết xe. Chỉ đếm các trạm còn dữ liệu mới: khi một phần trạm quá hạn, số này nhỏ hơn thực tế toàn thành phố; xem cùng KPI Trạm có dữ liệu quá hạn. Hiện — khi không còn trạm nào có dữ liệu mới."
     },
     {
       "id": 5,
@@ -402,9 +402,45 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "lat"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lon"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "severity"
             },
             "properties": [
+              {
+                "id": "displayName",
+                "value": "Trạng thái"
+              },
               {
                 "id": "thresholds",
                 "value": {
