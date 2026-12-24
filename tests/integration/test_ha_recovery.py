@@ -67,7 +67,7 @@ PROBE_TOPIC = "ha.probe"
 # Every service that keeps running, each before the ones it depends on.
 STACK = ("gbfs-poller", "latest-state-consumer", "spark-streaming", "trino", "spark-worker",
          "spark-master", "iceberg-rest", "postgres", "kafka", "minio", "gbfs-mock")
-# The one operator command after an outage (tests/README.md), safe while the poller runs: a poll
+# The one operator command after an outage (docs/ha-runbook.md), safe while the poller runs: a poll
 # is in progress for less than 2 minutes, so raw.json older than 3 belongs to a kept one. Oldest
 # first, one process each: a poll that cannot be replayed does not stop the ones after it.
 REPLAY = """find /app/data/gbfs -name raw.json -mmin +3 -printf '%T@ %h\\n' | sort -n | cut -d' ' -f2 \\
