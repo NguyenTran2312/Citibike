@@ -220,10 +220,10 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT count(*) FILTER (WHERE severity=2) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+          "rawSql": "SELECT CASE WHEN count(*) FILTER (WHERE severity < 4) > 0 THEN count(*) FILTER (WHERE severity=2) END AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
-      "description": "Số trạm có trạng thái chính là hết xe."
+      "description": "Số trạm có trạng thái chính là hết xe. Hiện — khi không còn trạm nào có dữ liệu mới."
     },
     {
       "id": 5,
@@ -276,7 +276,7 @@
           "rawSql": "SELECT count(*) FILTER (WHERE is_stale) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
-      "description": "Số trạm có cảnh báo STALE. Ngưỡng mặc định là 180 giây kể từ lần trạm báo cáo."
+      "description": "Số trạm có lần báo cáo gần nhất cách hiện tại hơn 300 giây (ngưỡng STALE mặc định), tính tại lúc truy vấn nên vẫn đúng khi consumer dừng."
     },
     {
       "id": 6,
@@ -325,7 +325,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT to_char(max(collected_at) AT TIME ZONE 'America/New_York', 'HH24:MI:SS') AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+          "rawSql": "SELECT to_char(max(collected_at) AT TIME ZONE 'America/New_York', 'DD/MM/YYYY HH24:MI:SS') AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
       "description": "Thời điểm hệ thống thu thập dữ liệu trạng thái gần nhất theo múi giờ New York."
@@ -497,7 +497,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "\nSELECT\n    name AS \"Trạm\",\n    lat,\n    lon,\n    severity,\n    num_bikes_available AS \"Xe\",\n    num_docks_available AS \"Chỗ trống\",\n    capacity AS \"Sức chứa\",\n    last_reported AS \"Trạm báo · New York\",\n\nreplace(\n    replace(\n        replace(\n            replace(\n                coalesce(alert_list,'—'),\n                'LOW_BIKES','Sắp hết xe'\n            ),\n            'EMPTY','Hết xe'\n        ),\n        'UNAVAILABLE','Hạn chế dịch vụ'\n    ),\n    'STALE','Dữ liệu quá hạn'\n) AS \"Cảnh báo\"\n\n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n  ORDER BY severity"
+          "rawSql": "\nSELECT\n    name AS \"Trạm\",\n    lat,\n    lon,\n    severity,\n    num_bikes_available AS \"Xe\",\n    num_docks_available AS \"Chỗ trống\",\n    capacity AS \"Sức chứa\",\n    to_char(\n        last_reported AT TIME ZONE 'America/New_York',\n        'DD/MM/YYYY HH24:MI:SS'\n    ) AS \"Trạm báo · New York\",\n\nreplace(\n    replace(\n        replace(\n            replace(\n                coalesce(alert_list,'—'),\n                'LOW_BIKES','Sắp hết xe'\n            ),\n            'EMPTY','Hết xe'\n        ),\n        'UNAVAILABLE','Hạn chế dịch vụ'\n    ),\n    'STALE','Dữ liệu quá hạn'\n) AS \"Cảnh báo\"\n\n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n  ORDER BY severity"
         }
       ]
     },
@@ -644,7 +644,7 @@
           "rawSql": "SELECT count(*) FILTER (WHERE severity=0) AS \"Bình thường\",count(*) FILTER (WHERE severity=1) AS \"Sắp hết xe\",count(*) FILTER (WHERE severity=2) AS \"Hết xe\",count(*) FILTER (WHERE severity=3) AS \"Hạn chế dịch vụ\",count(*) FILTER (WHERE severity=4) AS \"Dữ liệu quá hạn\",count(*) FILTER (WHERE severity=5) AS \"Lỗi thời gian\"\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
         }
       ],
-      "description": "Sắp hết xe: còn 1–2 xe theo cấu hình mặc định. Hết xe: không còn xe cho thuê. Hạn chế dịch vụ: trạm chưa lắp đặt hoặc không cho thuê hoặc không nhận trả xe. Dữ liệu quá hạn: quá ngưỡng thời gian báo cáo. Lỗi thời gian: thiếu thời gian báo cáo hoặc thời gian báo cáo nằm trong tương lai. Mỗi trạm được tính một lần theo trạng thái ưu tiên."
+      "description": "Sắp hết xe: còn 1–2 xe theo cấu hình mặc định. Hết xe: không còn xe cho thuê. Hạn chế dịch vụ: trạm chưa lắp đặt hoặc không cho thuê hoặc không nhận trả xe. Dữ liệu quá hạn: lần báo cáo gần nhất cách hiện tại hơn 300 giây. Lỗi thời gian: thiếu thời gian báo cáo hoặc thời gian báo cáo nằm trong tương lai. Mỗi trạm được tính một lần theo trạng thái ưu tiên."
     },
     {
       "id": 12,
@@ -936,7 +936,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "\nSELECT\n    coalesce(name, station_id) AS \"Trạm\",\n\n    severity AS \"Trạng thái\",\n\n    num_bikes_available AS \"Xe\",\n\n    num_docks_available AS \"Chỗ trống\",\n\n    capacity AS \"Sức chứa\",\n\n    replace(\n        replace(\n            replace(\n                replace(\n                    coalesce(\n                        nullif(\n                            array_to_string(\n                                array_remove(\n                                    string_to_array(\n                                        alert_list, ', '\n                                    ),\n                                    CASE severity\n                                        WHEN 1 THEN 'LOW_BIKES'\n                                        WHEN 2 THEN 'EMPTY'\n                                        WHEN 3 THEN 'UNAVAILABLE'\n                                        WHEN 4 THEN 'STALE'\n                                        ELSE ''\n                                    END\n                                ),\n                                ', '\n                            ),\n                            ''\n                        ),\n                        '—'\n                    ),\n                    'LOW_BIKES', 'Sắp hết xe'\n                ),\n                'EMPTY', 'Hết xe'\n            ),\n            'UNAVAILABLE', 'Hạn chế dịch vụ'\n        ),\n        'STALE', 'Dữ liệu quá hạn'\n    ) AS \"Cảnh báo khác\",\n\n    to_char(\n        last_reported AT TIME ZONE 'America/New_York',\n        'DD/MM HH24:MI:SS'\n    ) AS \"Trạm báo lúc\"\n\nFROM public.station_live\n\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\nORDER BY\n    (lat IS NULL),\n    severity DESC,\n    name,\n    station_id\n"
+          "rawSql": "\nSELECT\n    coalesce(name, station_id) AS \"Trạm\",\n\n    severity AS \"Trạng thái\",\n\n    num_bikes_available AS \"Xe\",\n\n    num_docks_available AS \"Chỗ trống\",\n\n    capacity AS \"Sức chứa\",\n\n    replace(\n        replace(\n            replace(\n                replace(\n                    coalesce(\n                        nullif(\n                            array_to_string(\n                                array_remove(\n                                    string_to_array(\n                                        alert_list, ', '\n                                    ),\n                                    CASE severity\n                                        WHEN 1 THEN 'LOW_BIKES'\n                                        WHEN 2 THEN 'EMPTY'\n                                        WHEN 3 THEN 'UNAVAILABLE'\n                                        WHEN 4 THEN 'STALE'\n                                        ELSE ''\n                                    END\n                                ),\n                                ', '\n                            ),\n                            ''\n                        ),\n                        '—'\n                    ),\n                    'LOW_BIKES', 'Sắp hết xe'\n                ),\n                'EMPTY', 'Hết xe'\n            ),\n            'UNAVAILABLE', 'Hạn chế dịch vụ'\n        ),\n        'STALE', 'Dữ liệu quá hạn'\n    ) AS \"Cảnh báo khác\",\n\n    to_char(\n        last_reported AT TIME ZONE 'America/New_York',\n        'DD/MM/YYYY HH24:MI:SS'\n    ) AS \"Trạm báo lúc\"\n\nFROM public.station_live\n\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\nORDER BY\n    (lat IS NULL),\n    severity DESC,\n    name,\n    station_id\n"
         }
       ]
     }

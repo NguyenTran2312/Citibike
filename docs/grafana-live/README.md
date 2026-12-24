@@ -74,7 +74,8 @@ Cổng PostgreSQL nội bộ Docker vẫn là 5432.
 docker compose up -d --wait postgres
 ```
 
-Khởi tạo bảng và View cho cả volume cũ và mới:
+Volume mới tự chạy `live_map.sql` khi khởi tạo. Volume đã có từ trước, hoặc đang
+dùng bản View cũ, phải chạy lệnh dưới đây một lần. Chạy lại nhiều lần không mất dữ liệu:
 
 ```bash
 docker compose exec -T postgres sh -c \
@@ -127,9 +128,9 @@ Dashboard được tự động nạp bằng Grafana Provisioning.
 | Tổng số trạm | Số trạm có tọa độ và trạng thái |
 | Xe sẵn sàng cho thuê | Tổng số xe có thể thuê |
 | Vị trí đỗ còn trống | Tổng số vị trí khóa xe còn trống |
-| Trạm hết xe | Số trạm có trạng thái chính EMPTY |
-| Trạm có dữ liệu quá hạn | Số trạm có cảnh báo STALE |
-| Cập nhật gần nhất | Thời điểm thu thập gần nhất |
+| Trạm hết xe | Số trạm có trạng thái chính EMPTY; `—` khi không còn trạm nào có dữ liệu mới |
+| Trạm có dữ liệu quá hạn | Số trạm có lần báo cáo gần nhất cách hiện tại hơn 300 giây |
+| Cập nhật gần nhất | Ngày, giờ thu thập gần nhất (`DD/MM/YYYY HH:MM:SS`, giờ New York) |
 | Geomap | Vị trí và trạng thái các trạm |
 | Legend | Chú thích màu sắc bản đồ |
 | Donut Chart | Phân bố trạng thái |
@@ -145,7 +146,7 @@ Dashboard được tự động nạp bằng Grafana Provisioning.
 | 1 | Sắp hết xe | Còn 1–2 xe theo cấu hình mặc định |
 | 2 | Hết xe | Không còn xe và đang cho thuê |
 | 3 | Hạn chế dịch vụ | Chưa lắp đặt hoặc ngừng cho thuê hoặc nhận trả |
-| 4 | Dữ liệu quá hạn | Tuổi báo cáo vượt ngưỡng mặc định 180 giây |
+| 4 | Dữ liệu quá hạn | Tuổi báo cáo (`now() - last_reported`) lớn hơn 300 giây |
 | 5 | Lỗi thời gian | Thiếu thời gian báo cáo hoặc thời gian trong tương lai |
 
 Mỗi trạm chỉ được tính một lần trong biểu đồ phân bố,
@@ -155,13 +156,30 @@ Các cảnh báo còn lại được hiển thị tại cột Cảnh báo khác.
 
 Lỗi thời gian là trạng thái hiển thị của SQL View.
 
+### Dữ liệu quá hạn khi consumer dừng
+
+View `station_live` tự tính STALE tại lúc truy vấn từ `last_reported` và giờ PostgreSQL
+([contracts.md](../contracts.md), mục 1.7), không đọc dòng STALE trong `active_alerts`:
+
+- Consumer hoặc Poller dừng: trạm chuyển sang Dữ liệu quá hạn khi lần báo cáo cuối
+  quá 300 giây. Xe sẵn sàng, Vị trí đỗ và Trạm hết xe hiện `—`, hai biểu đồ Top 10
+  không còn dữ liệu, Cập nhật gần nhất đứng yên.
+- Dữ liệu mới về: trạm hết quá hạn ngay, không chờ lượt quét 30 giây của consumer.
+- Trong tối đa một lượt quét, số trạm quá hạn có thể khác số dòng STALE trong
+  `active_alerts`.
+
+Ngưỡng nằm ở `settings.stale_after` trong `infra/postgres/live_map.sql` vì PostgreSQL
+không đọc được biến môi trường của consumer. Nếu đổi `STALE_AFTER_SECONDS`, sửa số này
+và chạy lại lệnh ở mục 5.2.
+
 ## 8. Chu kỳ cập nhật
 
 | Thành phần | Chu kỳ mặc định |
 |---|---|
 | station_status | 60 giây |
 | station_information | 24 giờ |
-| STALE sweep | 30 giây |
+| STALE sweep (`active_alerts`) | 30 giây |
+| Tính STALE trên Dashboard | Mỗi lần truy vấn |
 | Grafana refresh | 30 giây |
 | Timezone | America/New_York |
 
@@ -231,9 +249,11 @@ docker compose --profile pipeline logs --tail=30 \
 | Dashboard không xuất hiện | Kiểm tra provisioning và log Grafana |
 | No Data | Kiểm tra station_live và Consumer |
 | Bản đồ không có nền | Kiểm tra kết nối OpenStreetMap |
-| Toàn bộ trạm quá hạn | Kiểm tra Poller và thời gian báo cáo |
+| Toàn bộ trạm quá hạn | Kiểm tra Poller, latest-state-consumer và thời gian báo cáo |
 | PostgreSQL không khởi động | Kiểm tra xung đột cổng |
 | Không có tọa độ | Kiểm tra station-information-consumer |
+| station-information-consumer khởi động lại liên tục, log `station_information_latest" does not exist` | Chưa chạy `live_map.sql` trên volume cũ (mục 5.2) |
+| Mất tọa độ sau khi tạo lại volume PostgreSQL | `docker compose --profile pipeline restart gbfs-poller`: Poller gửi lại station_information khi khởi động, không phải chờ 24 giờ |
 
 ## 12. Dừng hệ thống
 
