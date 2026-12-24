@@ -1,0 +1,1028 @@
+{
+  "uid": "citibike-live",
+  "title": "Citi Bike · Live Station Monitoring",
+  "schemaVersion": 41,
+  "version": 6,
+  "refresh": "30s",
+  "timezone": "America/New_York",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Tổng số trạm trên bản đồ",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#68B7FF"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Tổng số trạm có thông tin trạng thái và tọa độ."
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Xe sẵn sàng cho thuê",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#21C7A0"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT sum(num_bikes_available) FILTER (WHERE severity < 4 AND is_installed AND is_renting) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Tổng số xe có thể thuê tại các trạm đã lắp đặt, đang cho thuê và có dữ liệu chưa quá hạn, không có lỗi thời gian. Chỉ cộng các trạm còn dữ liệu mới: khi một phần trạm quá hạn, số này nhỏ hơn thực tế toàn thành phố; xem cùng KPI Trạm có dữ liệu quá hạn."
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Vị trí đỗ còn trống",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5DCCEE"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT sum(num_docks_available) FILTER (WHERE severity < 4 AND is_installed AND is_returning) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Tổng số vị trí khóa xe còn trống tại các trạm đang nhận trả xe, đã lắp đặt và có dữ liệu chưa quá hạn, không có lỗi thời gian. Một trạm có thể có nhiều vị trí đỗ. Chỉ cộng các trạm còn dữ liệu mới: khi một phần trạm quá hạn, số này nhỏ hơn thực tế toàn thành phố; xem cùng KPI Trạm có dữ liệu quá hạn."
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Trạm hết xe",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#FF606F"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT CASE WHEN count(*) FILTER (WHERE severity < 4) > 0 THEN count(*) FILTER (WHERE severity=2) END AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Số trạm có trạng thái chính là hết xe. Chỉ đếm các trạm còn dữ liệu mới: khi một phần trạm quá hạn, số này nhỏ hơn thực tế toàn thành phố; xem cùng KPI Trạm có dữ liệu quá hạn. Hiện — khi không còn trạm nào có dữ liệu mới."
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Trạm có dữ liệu quá hạn",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#F6BC45"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FILTER (WHERE is_stale) AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Số trạm có lần báo cáo gần nhất cách hiện tại hơn 300 giây (ngưỡng STALE mặc định), tính tại lúc truy vấn nên vẫn đúng khi consumer dừng."
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "Cập nhật gần nhất · NY",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^value$/",
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#BCA2FF"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT to_char(max(collected_at) AT TIME ZONE 'America/New_York', 'DD/MM/YYYY HH24:MI:SS') AS value\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Thời điểm hệ thống thu thập dữ liệu trạng thái gần nhất theo múi giờ New York."
+    },
+    {
+      "id": 7,
+      "type": "geomap",
+      "title": "New York · Trạng thái trạm theo thời gian thực",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 16,
+        "h": 15
+      },
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": 40.734,
+          "lon": -73.952,
+          "zoom": 11
+        },
+        "basemap": {
+          "type": "osm-standard",
+          "name": "OpenStreetMap",
+          "config": {}
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Citi Bike",
+            "tooltip": true,
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
+            "config": {
+              "showLegend": false,
+              "style": {
+                "color": {
+                  "field": "severity",
+                  "fixed": "green"
+                },
+                "opacity": 0.9,
+                "size": {
+                  "fixed": 5,
+                  "min": 2,
+                  "max": 12
+                },
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                }
+              }
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lat"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "lon"
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": true,
+                  "viz": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "severity"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Trạng thái"
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#21C7A0"
+                    },
+                    {
+                      "value": 1,
+                      "color": "#F6BC45"
+                    },
+                    {
+                      "value": 2,
+                      "color": "#FF606F"
+                    },
+                    {
+                      "value": 3,
+                      "color": "#AD86FF"
+                    },
+                    {
+                      "value": 4,
+                      "color": "#8399B7"
+                    },
+                    {
+                      "value": 5,
+                      "color": "#C0C7D2"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Bình thường",
+                        "index": 0,
+                        "color": "#21C7A0"
+                      },
+                      "1": {
+                        "text": "Sắp hết xe",
+                        "index": 1,
+                        "color": "#F6BC45"
+                      },
+                      "2": {
+                        "text": "Hết xe",
+                        "index": 2,
+                        "color": "#FF606F"
+                      },
+                      "3": {
+                        "text": "Hạn chế dịch vụ",
+                        "index": 3,
+                        "color": "#AD86FF"
+                      },
+                      "4": {
+                        "text": "Dữ liệu quá hạn",
+                        "index": 4,
+                        "color": "#8399B7"
+                      },
+                      "5": {
+                        "text": "Lỗi thời gian",
+                        "index": 5,
+                        "color": "#C0C7D2"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "\nSELECT\n    name AS \"Trạm\",\n    lat,\n    lon,\n    severity,\n    num_bikes_available AS \"Xe\",\n    num_docks_available AS \"Chỗ trống\",\n    capacity AS \"Sức chứa\",\n    to_char(\n        last_reported AT TIME ZONE 'America/New_York',\n        'DD/MM/YYYY HH24:MI:SS'\n    ) AS \"Trạm báo · New York\",\n\nreplace(\n    replace(\n        replace(\n            replace(\n                coalesce(alert_list,'—'),\n                'LOW_BIKES','Sắp hết xe'\n            ),\n            'EMPTY','Hết xe'\n        ),\n        'UNAVAILABLE','Hạn chế dịch vụ'\n    ),\n    'STALE','Dữ liệu quá hạn'\n) AS \"Cảnh báo\"\n\n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n  ORDER BY severity"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "piechart",
+      "title": "Phân bố trạng thái trạm",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 4,
+        "w": 8,
+        "h": 17
+      },
+      "options": {
+        "pieType": "donut",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "legend": {
+          "showLegend": true,
+          "displayMode": "table",
+          "placement": "bottom",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Bình thường"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#21C7A0"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sắp hết xe"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#F6BC45"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hết xe"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#FF606F"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hạn chế dịch vụ"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#AD86FF"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dữ liệu quá hạn"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8399B7"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Lỗi thời gian"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#C0C7D2"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT count(*) FILTER (WHERE severity=0) AS \"Bình thường\",count(*) FILTER (WHERE severity=1) AS \"Sắp hết xe\",count(*) FILTER (WHERE severity=2) AS \"Hết xe\",count(*) FILTER (WHERE severity=3) AS \"Hạn chế dịch vụ\",count(*) FILTER (WHERE severity=4) AS \"Dữ liệu quá hạn\",count(*) FILTER (WHERE severity=5) AS \"Lỗi thời gian\"\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n"
+        }
+      ],
+      "description": "Sắp hết xe: còn 1–2 xe theo cấu hình mặc định. Hết xe: không còn xe cho thuê. Hạn chế dịch vụ: trạm chưa lắp đặt hoặc không cho thuê hoặc không nhận trả xe. Dữ liệu quá hạn: lần báo cáo gần nhất cách hiện tại hơn 300 giây. Lỗi thời gian: thiếu thời gian báo cáo hoặc thời gian báo cáo nằm trong tương lai. Mỗi trạm được tính một lần theo trạng thái ưu tiên."
+    },
+    {
+      "id": 12,
+      "type": "text",
+      "title": "",
+      "transparent": true,
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 16,
+        "h": 2
+      },
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"text-align:center\"><span style=\"color:#21C7A0;font-size:18px\">●</span> Bình thường &nbsp; &nbsp; <span style=\"color:#F6BC45;font-size:18px\">●</span> Sắp hết xe &nbsp; &nbsp; <span style=\"color:#FF606F;font-size:18px\">●</span> Hết xe &nbsp; &nbsp; <span style=\"color:#AD86FF;font-size:18px\">●</span> Hạn chế dịch vụ &nbsp; &nbsp; <span style=\"color:#8399B7;font-size:18px\">●</span> Dữ liệu quá hạn &nbsp; &nbsp; <span style=\"color:#C0C7D2;font-size:18px\">●</span> Lỗi thời gian</div>"
+      }
+    },
+    {
+      "id": 10,
+      "type": "barchart",
+      "title": "Top 10 trạm có nhiều xe cho thuê nhất",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 11
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#21C7A0"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT name AS \"Trạm\", num_bikes_available AS \"Số lượng\"\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n AND severity < 4 AND is_installed AND is_renting AND num_bikes_available>0 ORDER BY num_bikes_available DESC, station_id LIMIT 10"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "barchart",
+      "title": "Top 10 trạm có nhiều vị trí đỗ trống nhất",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 11
+      },
+      "options": {
+        "orientation": "horizontal",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#68B7FF"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT name AS \"Trạm\", num_docks_available AS \"Số lượng\"\n \n FROM public.station_live\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\n AND lat IS NOT NULL\n AND lon IS NOT NULL\n \n AND severity < 4 AND is_installed AND is_returning AND num_docks_available>0 ORDER BY num_docks_available DESC, station_id LIMIT 10"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Chi tiết trạm · Giờ New York",
+      "datasource": {
+        "type": "postgres",
+        "uid": "citibike-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 15
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true,
+            "minWidth": 90
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trạng thái"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "value": null,
+                      "color": "#21C7A0"
+                    },
+                    {
+                      "value": 1,
+                      "color": "#F6BC45"
+                    },
+                    {
+                      "value": 2,
+                      "color": "#FF606F"
+                    },
+                    {
+                      "value": 3,
+                      "color": "#AD86FF"
+                    },
+                    {
+                      "value": 4,
+                      "color": "#8399B7"
+                    },
+                    {
+                      "value": 5,
+                      "color": "#C0C7D2"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Bình thường",
+                        "index": 0,
+                        "color": "#21C7A0"
+                      },
+                      "1": {
+                        "text": "Sắp hết xe",
+                        "index": 1,
+                        "color": "#F6BC45"
+                      },
+                      "2": {
+                        "text": "Hết xe",
+                        "index": 2,
+                        "color": "#FF606F"
+                      },
+                      "3": {
+                        "text": "Hạn chế dịch vụ",
+                        "index": 3,
+                        "color": "#AD86FF"
+                      },
+                      "4": {
+                        "text": "Dữ liệu quá hạn",
+                        "index": 4,
+                        "color": "#8399B7"
+                      },
+                      "5": {
+                        "text": "Lỗi thời gian",
+                        "index": 5,
+                        "color": "#C0C7D2"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 180
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Xe"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Chỗ trống"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sức chứa"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trạm báo lúc"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 175
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "citibike-postgres"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "\nSELECT\n    coalesce(name, station_id) AS \"Trạm\",\n\n    severity AS \"Trạng thái\",\n\n    num_bikes_available AS \"Xe\",\n\n    num_docks_available AS \"Chỗ trống\",\n\n    capacity AS \"Sức chứa\",\n\n    replace(\n        replace(\n            replace(\n                replace(\n                    coalesce(\n                        nullif(\n                            array_to_string(\n                                array_remove(\n                                    string_to_array(\n                                        alert_list, ', '\n                                    ),\n                                    CASE severity\n                                        WHEN 1 THEN 'LOW_BIKES'\n                                        WHEN 2 THEN 'EMPTY'\n                                        WHEN 3 THEN 'UNAVAILABLE'\n                                        WHEN 4 THEN 'STALE'\n                                        ELSE ''\n                                    END\n                                ),\n                                ', '\n                            ),\n                            ''\n                        ),\n                        '—'\n                    ),\n                    'LOW_BIKES', 'Sắp hết xe'\n                ),\n                'EMPTY', 'Hết xe'\n            ),\n            'UNAVAILABLE', 'Hạn chế dịch vụ'\n        ),\n        'STALE', 'Dữ liệu quá hạn'\n    ) AS \"Cảnh báo khác\",\n\n    to_char(\n        last_reported AT TIME ZONE 'America/New_York',\n        'DD/MM/YYYY HH24:MI:SS'\n    ) AS \"Trạm báo lúc\"\n\nFROM public.station_live\n\n WHERE (\n     ${tram:sqlstring}='__all__'\n     OR station_id=${tram:sqlstring}\n )\n AND (\n     ${tt:sqlstring}='__all__'\n     OR severity::text=${tt:sqlstring}\n )\n\nORDER BY\n    (lat IS NULL),\n    severity DESC,\n    name,\n    station_id\n"
+        }
+      ]
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "citibike-postgres"
+        },
+        "name": "tram",
+        "label": "Trạm",
+        "query": "\n            SELECT\n                'Tất cả' AS __text,\n                '__all__' AS __value\n\n            UNION ALL\n\n            (\n                SELECT\n                    coalesce(name,station_id)\n                    || ' · ' || right(station_id,6),\n                    station_id\n                FROM public.station_live\n                ORDER BY 1\n            )\n            ",
+        "definition": "\n            SELECT\n                'Tất cả' AS __text,\n                '__all__' AS __value\n\n            UNION ALL\n\n            (\n                SELECT\n                    coalesce(name,station_id)\n                    || ' · ' || right(station_id,6),\n                    station_id\n                FROM public.station_live\n                ORDER BY 1\n            )\n            ",
+        "refresh": 1,
+        "sort": 0,
+        "options": [],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "current": {
+          "text": "Tất cả",
+          "value": "__all__"
+        }
+      },
+      {
+        "type": "query",
+        "datasource": {
+          "type": "postgres",
+          "uid": "citibike-postgres"
+        },
+        "name": "tt",
+        "label": "Trạng thái",
+        "query": "\n            SELECT * FROM (\n                VALUES\n                    ('Tất cả','__all__'),\n                    ('Bình thường','0'),\n                    ('Sắp hết xe','1'),\n                    ('Hết xe','2'),\n                    ('Hạn chế dịch vụ','3'),\n                    ('Dữ liệu quá hạn','4'),\n                    ('Lỗi thời gian','5')\n            ) AS t(__text,__value)\n            ",
+        "definition": "\n            SELECT * FROM (\n                VALUES\n                    ('Tất cả','__all__'),\n                    ('Bình thường','0'),\n                    ('Sắp hết xe','1'),\n                    ('Hết xe','2'),\n                    ('Hạn chế dịch vụ','3'),\n                    ('Dữ liệu quá hạn','4'),\n                    ('Lỗi thời gian','5')\n            ) AS t(__text,__value)\n            ",
+        "refresh": 1,
+        "sort": 0,
+        "options": [],
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "current": {
+          "text": "Tất cả",
+          "value": "__all__"
+        }
+      }
+    ]
+  }
+}

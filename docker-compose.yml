@@ -443,6 +443,27 @@ services:
       kafka-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
 
+  station-information-consumer:
+    <<: *app
+    profiles: [pipeline]
+    restart: unless-stopped
+    stop_grace_period: 120s
+    command: [python, -m, serving.station_information_consumer]
+    environment:
+      TZ: UTC
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      KAFKA_GROUP_ID: citibike-postgres-information
+      GBFS_INFORMATION_TOPIC: gbfs.station_information
+      GBFS_INVALID_TOPIC: gbfs.invalid
+      PGHOST: postgres
+      PGPORT: '5432'
+      PGDATABASE: citibike
+      PGUSER: ${POSTGRES_USER:-citibike}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-citibike-local-secret}
+    depends_on:
+      kafka-init: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+
   spark-streaming:
     <<: *spark
     profiles: [pipeline]
