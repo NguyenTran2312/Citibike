@@ -182,6 +182,51 @@ thái nào khác.
 Thời gian chạy khoảng 2,5 phút. Trước khi sửa, `test_2` (dừng sau ~92 s) và `test_5`
 (mất thư mục giữ lại) đều fail.
 
+### Mất hoặc trùng dữ liệu sau sự cố (INF-04)
+
+`test_ha_recovery.py` dựng pipeline thật với GBFS giả lập trong một Compose project
+riêng (`ha.compose.yml`: image, subnet và cổng riêng; chạy cạnh stack dev được nếu còn
+khoảng 7 GB RAM), rồi đối chiếu bằng cách đọc thẳng Kafka, Iceberg (qua Trino) và
+PostgreSQL, không dùng số đếm của job. Cần `infra/python/requirements.txt` trên host.
+
+```bash
+export COMPOSE_PROJECT_NAME=citibike-ha-itest   # tên khác *-itest bị từ chối
+python -m unittest tests.integration.test_ha_recovery -v   # tự xóa project và volume khi xong; HA_KEEP=1 để giữ lại
+```
+
+| Kiểm tra | Nội dung |
+|---|---|
+| Không mất | Mỗi lần polling có `raw.json` đã hoàn tất hoặc được giữ lại (như `test_poller_shutdown.py`); mọi message trong log Kafka có trong Bronze, đúng vị trí, timestamp và nội dung |
+| Không trùng | Bronze không lặp vị trí Kafka, Silver không lặp `(station_id, poll_id)` và có đúng các khóa trong Kafka; PostgreSQL bằng Silver mới nhất (`latest_state_reconcile.sh`) |
+
+| Kịch bản | Sự cố | Kết quả phải đạt |
+|---|---|---|
+| `test_1` | Không có | Không mất, không trùng, không lần polling nào bị giữ lại |
+| `test_2` | Process broker Kafka chết đúng lúc poller đang gửi (`kill -SEGV 1` trong container); test kiểm Docker đã restart container | Như trên. Producer chỉ chờ 30 giây (`message.timeout.ms`) và cần thời gian kết nối lại (đã gặp: Kafka trở lại sau 28 giây vẫn có một lần polling bị giữ lại), nên sau khi Kafka crash luôn chạy lệnh replay; không có gì bị giữ thì lệnh không làm gì |
+| `test_3` | Kafka bị kill giữa một lần polling, dừng 90 giây rồi được chạy lại (`docker compose start kafka`) | Ít nhất một lần polling được giữ lại; một lệnh replay đưa tất cả về hoàn tất trong khi poller vẫn chạy. Test còn giả lập một lần replay chết ngay sau khi Kafka xác nhận, để mọi message của các lần polling đó được gửi hai lần; sau đó vẫn như trên |
+| `test_4` | MinIO bị kill, dừng 90 giây rồi được chạy lại | PostgreSQL vẫn nhận dữ liệu mới trong lúc MinIO mất; Spark tự chạy tiếp; cùng lệnh replay đó đưa file raw còn thiếu lên MinIO |
+| `test_5` | MinIO treo 180 giây (`docker compose pause`): nhận kết nối nhưng không trả lời | Như `test_4` |
+| `test_6` | Iceberg catalog bị kill, dừng 90 giây rồi được chạy lại | Spark dừng, Docker restart nó đến khi catalog trở lại; không cần lệnh nào sau khi catalog chạy lại |
+| `test_7` | Process Spark worker chết, kéo theo executor của job đang chạy | Docker restart worker; Spark tự chạy tiếp, không cần lệnh nào |
+| `test_8` | Process Spark master chết | Docker restart master; master đọc lại job đang chạy từ thư mục recovery (`SPARK_MASTER_OPTS` trong `docker-compose.yml`), Spark tự chạy tiếp, không cần lệnh nào |
+| `test_10` | Mọi container bị kill cùng lúc khi đang polling, rồi chạy lại sai thứ tự và không chờ nhau (như khi máy khởi động lại: Docker không xét `depends_on`) | Mọi service tự chạy tiếp; lệnh replay cho lần polling bị cắt ngang |
+| `test_11` | Mất volume PostgreSQL; tạo lại bằng `docker compose up -d postgres` | Kafka offset của consumer không bị lùi; lần polling kế tiếp có đủ mọi trạm nên bảng đầy lại. Trạm không còn trong feed không trở lại, `opened_at` của cảnh báo tính lại từ lúc phục hồi |
+
+Sau sự cố, test đo từ ngoài và in ra: Kafka xác nhận một lần ghi trong 60 giây, PostgreSQL
+có dữ liệu mới thu thập từ khi broker chạy lại trong 240 giây, Silver trong 10 phút. Đồng
+hồ tính từ lúc phát lệnh kill (`test_2`) hoặc lệnh `start`/`unpause` (các test sau); hai số sau gồm cả
+thời gian chờ lần polling kế tiếp (tối đa 60 giây).
+
+Lệnh replay và cách xử lý từng sự cố khi vận hành: [docs/ha-runbook.md](../docs/ha-runbook.md).
+Test dùng đúng lệnh đó (`REPLAY` trong `test_ha_recovery.py`).
+
+`test_9` cố tình xóa một dòng Bronze, nhân đôi một dòng Bronze/Silver, sửa một dòng
+PostgreSQL và yêu cầu từng lỗi phải bị báo. Test này chạy cuối (`test_10`, `test_11` xếp trước
+`test_1` theo tên). Kịch bản sự cố mới dùng `self.scenario(fault=...)`. Phần so sánh và việc từ chối project khác
+được kiểm không cần Docker trong `tests/unit/test_ha_oracle.py`. Cả bộ mất khoảng 75 phút.
+Trên GitHub: workflow `integration`, chạy tay với `ha_recovery` (không chạy hằng đêm), chia
+bốn job song song `kafka`, `storage`, `spark` và `stack` theo tên test.
+
 ## BAT-12 Silver Data Quality
 
 Chạy toàn bộ `tests/batch` trong một process bằng lệnh ở trên để có Bronze/Silver
@@ -226,3 +271,17 @@ push không có hosted PASS. Phạm vi, commands, reconciliation và evidence:
 Latest-state recovery probes dùng IPv4 để khớp listener Compose publish trên
 `127.0.0.1`; cleanup khóa parent rows, xóa child alerts trước stations trong cùng
 transaction, chỉ với prefix của run hiện tại. Không đổi alert policy hoặc schema.
+
+## AIR-02 development validation
+
+Pure contracts, launcher, resource, and HTTP tests remain in `tests/unit`, so the
+existing Python CI unit discovery continues to run without installing Airflow.
+Tests requiring real Airflow 2.10.5 are in `tests/airflow` and run in the separate
+mandatory `air02 / airflow-unit` job. Both suites reject skipped tests; the
+Airflow job also rejects empty discovery. Spark suites and their runtime images
+remain unchanged.
+
+See [AIR-02 Airflow validation](airflow/README.md) for the exact isolated
+container command, temporary SQLite metadata setup, pure unit command, and
+existing Ruff rules. These are development validation commands; runtime and
+real-data acceptance require separate evidence.

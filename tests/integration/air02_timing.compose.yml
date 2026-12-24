@@ -1,0 +1,63 @@
+# Owned timing-only overlay, appended AFTER tests/integration/air02.compose.yml.
+# No new long-lived service: this reuses the accepted AIR-01 one-off probe.
+# Parent setup must refresh the independent resource report for the new resolved
+# identity and download_trip_history stage before dispatch. Full Gate A PASS is
+# not required: these targeted runs supply its missing timing evidence.
+# Core cleanup1800/container1900 remain candidates, not a general path guarantee.
+services:
+  air01-probe:
+    image: ${AIR02_PYTHON_IMAGE:?Use the existing owned pinned Python image}
+    pull_policy: never
+    profiles: [tools]
+    restart: 'no'
+    init: true
+    networks: [citibike]
+    working_dir: /app
+    mem_limit: 64m
+    cpus: 0.25
+    volumes: ['./tests:/app/tests:ro']
+    command: [python, -I, /app/tests/integration/air01_probe.py]
+  airflow-init:
+    volumes:
+      - ./tests/integration/air02_timing_dags:/opt/airflow/dags:ro
+  airflow-webserver:
+    volumes:
+      - ./tests/integration/air02_timing_dags:/opt/airflow/dags:ro
+  airflow-scheduler:
+    environment:
+      CITIBIKE_ENABLE_TEST_JOBS: '1'
+      CITIBIKE_STOP_GRACE_SECONDS: '30'
+      CITIBIKE_DOCKER_TIMEOUT_SECONDS: '60'
+      CITIBIKE_SPARK_CONFIRM_SECONDS: '90'
+      CITIBIKE_LAUNCH_LOCK_WAIT_SECONDS: '120'
+      AIR02_TIMING_SCOPE: owned-targeted-timing-only
+      AIRFLOW__SCHEDULER__SCHEDULER_ZOMBIE_TASK_THRESHOLD: '60'
+      PATH: /opt/airflow/air02-timing-bin:/home/airflow/.local/bin:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
+      AIR02_TIMING_AUTHORIZATION: /opt/airflow/air02-resource/timing-scope.json
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml,tests/integration/bat-fixture.compose.yml,tests/integration/air02.compose.yml,tests/integration/air02_timing.compose.yml
+    volumes:
+      - ./tests/integration/air02_timing_dags:/opt/airflow/dags:ro
+      - ./tests/integration/air02_timing_bin:/opt/airflow/air02-timing-bin:ro
+
+  air01-spark-probe:
+    image: ${AIR02_SPARK_IMAGE:?Use the existing pinned Spark image}
+    pull_policy: never
+    profiles: [tools]
+    restart: 'no'
+    init: true
+    user: '0:0'
+    hostname: air01-spark-probe
+    networks: [citibike]
+    mem_limit: 1536m
+    cpus: 1.0
+    environment:
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER:-citibike}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD:-citibike-local-secret}
+      AWS_REGION: us-east-1
+      PYTHONPATH: /opt/project
+    volumes:
+      - ./infra/spark:/opt/spark/conf:ro
+      - ./tests:/opt/project/tests:ro
+      - spark-ivy:/root/.ivy2
+    entrypoint: [/opt/spark/bin/spark-submit]
+    command: [--master, 'spark://spark-master:7077', --deploy-mode, client, --conf, spark.driver.host=air01-spark-probe, --conf, spark.driver.bindAddress=0.0.0.0, /opt/project/tests/integration/air01_spark_probe.py]

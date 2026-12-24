@@ -233,7 +233,7 @@ Trạm không có cảnh báo đang mở được coi là `NORMAL`.
 | `LOW_BIKES` | Số xe từ 1 đến `LOW_BIKES_THRESHOLD`, mặc định 2 |
 | `EMPTY` | Còn 0 xe và `is_renting = true` |
 | `UNAVAILABLE` | Ít nhất một trong ba cờ `is_installed`, `is_renting`, `is_returning` là `false` |
-| `STALE` | `now() - last_reported` lớn hơn `STALE_AFTER_SECONDS`, mặc định 180 giây |
+| `STALE` | `now() - last_reported` lớn hơn `STALE_AFTER_SECONDS`, mặc định 300 giây |
 
 Consumer cập nhật ba cảnh báo theo message trong cùng transaction với
 trạng thái trạm, trước khi commit Kafka offset. Chỉ bản ghi được chấp nhận
@@ -251,7 +251,7 @@ các chủ sở hữu liên quan đồng ý cả A1–A6. Không thay đổi imp
 | ID | Chính sách được chấp nhận |
 |---|---|
 | A1 | `UNAVAILABLE` mở khi bất kỳ cờ `is_installed`, `is_renting`, `is_returning` là `false` |
-| A2 | `STALE` dùng thời gian PostgreSQL trừ `last_reported`, **lớn hơn** ngưỡng (mặc định 180 giây; đúng 180 giây chưa stale) |
+| A2 | `STALE` dùng thời gian PostgreSQL trừ `last_reported`, **lớn hơn** ngưỡng (mặc định 300 giây; đúng 300 giây chưa stale). Project Owner đổi mặc định từ 180 thành 300 giây ngày 2026-12-24, vì 180 giây quá sát độ trễ bình thường của feed |
 | A3 | `last_reported = NULL` trong PostgreSQL không mở `STALE`; **không** được coi là bằng chứng dữ liệu còn mới. Contract message vẫn yêu cầu integer không NULL |
 | A4 | `last_reported` ở tương lai không mở `STALE` cho tới khi tuổi dữ liệu vượt ngưỡng; đồng hồ nguồn đi trước có thể che khuất độ cũ, không có hiệu chỉnh clock skew tự động |
 | A5 | Cảnh báo stock dùng `collected_at`; `STALE` dùng thời gian PostgreSQL trong transaction của lượt quét; tiếp tục giữ `opened_at` trong cùng đợt cảnh báo |
@@ -308,7 +308,7 @@ Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; 
 | **Iceberg REST** | 1 fixture + SQLite | Production REST Catalog + HA database |
 | **Airflow** | 1 scheduler | HA schedulers, workers và metadata database |
 
-**Phạm vi:** Bảng này ghi lại trạng thái local tại thời điểm lập contract và **mục tiêu nâng cấp**. Không khẳng định Compose hiện tại đã thực hiện mọi hạng mục HA. Khi chạy tất cả container trên một máy, vẫn còn single point of failure ở host.
+**Phạm vi:** Bảng này ghi lại trạng thái local tại thời điểm lập contract và **mục tiêu nâng cấp**. Không khẳng định Compose hiện tại đã thực hiện mọi hạng mục HA. Khi chạy tất cả container trên một máy, vẫn còn single point of failure ở host. Khả năng phục hồi đã kiểm chứng trên một máy và giới hạn của nó: [ha-runbook.md](ha-runbook.md).
 
 ### 2.2. Nguyen ↔ Khang — Batch Runtime & Storage
 
@@ -397,7 +397,7 @@ Downloader → MinIO (S3) → Spark Bronze → Spark Silver → Iceberg → Trin
 | Spark ↔ Iceberg | Spark có tạo bảng và ghi dữ liệu qua Iceberg REST Catalog thành công không? |
 | Trino ↔ Iceberg | Trino có đọc được đúng bảng Spark vừa ghi không? |
 
-**Pending:** Airflow hiện chưa có job-launch mechanism hoàn chỉnh. **Đề xuất** dùng Docker CLI để khởi chạy container/job; cần review cách cấp quyền và bảo mật trước khi triển khai.
+**Airflow job-launch:** Airflow khởi chạy container/job bằng Docker CLI qua launcher `infra/airflow/launcher/citibike_job.py`; chỉ `airflow-scheduler` được mount Docker socket. Quyền, bảo mật và quy tắc single writer: [air01-job-launch.md](air01-job-launch.md). DAG Batch chạy tay `citibike_batch_pipeline` đã kiểm thử trên stack cô lập một máy, kèm các giới hạn trong [air02-operations.md](air02-operations.md); **chưa bật trên stack dùng chung**.
 
 ### 2.3. Nguyen ↔ Quan — Kafka Runtime & Ingestion
 
@@ -588,14 +588,14 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Mapping giữa Trip History station ID và GBFS station ID | **Issue nghiên cứu** | Kien + Khang/Quan |
 | Số Kafka partitions | **Đã hiện thực 3; chờ benchmark** | Nguyen + Quan |
 | Quy tắc Kafka offset commit và Spark checkpoint/replay khi crash | **Đã hiện thực + test** (mục 2.3.4; `tests/integration/test_latest_state_recovery.py`, `tests/integration/test_spark_recovery.py`) | Quan + Nguyen |
-| Airflow job-launch mechanism (Docker CLI mới là đề xuất) | **Pending** | Nguyen |
-| Mức HA thực tế: local simulation so với triển khai nhiều host | **Định hướng; chưa nghiệm thu** | Nguyen + cả nhóm |
+| Airflow job-launch mechanism (Docker CLI qua launcher, mục 2.2.3) | **Đã hiện thực + test trên stack cô lập** (`docs/air01-job-launch.md`, `docs/air02-operations.md`); chưa bật trên stack dùng chung | Nguyen |
+| Mức HA thực tế: local simulation so với triển khai nhiều host | **Local simulation đã nghiệm thu 2026-12-24**, có giới hạn ([ha-runbook.md](ha-runbook.md), mục 5 và 6); nhiều host: định hướng, chưa nghiệm thu | Nguyen + cả nhóm |
 | Rebuild PostgreSQL latest state | **Giai đoạn sau** | Quan + Nguyen |
 | Cờ `trip_validity` (`ENDED_BEFORE_STARTED`, `UNCERTAIN`, `UNPARSABLE`) và cách xử lý dòng bất thường | **Đã chấp nhận D3:** gắn cờ, không xóa | Khang + Kien |
 | Chuỗi thời gian không parse được: trạng thái DST là NULL | **Đã chấp nhận D4:** NULL khi timestamp không parse được | Khang (D4); Kien (phối hợp) |
 | Bảng `silver.trips` dev do bản đầu của PR #45 tạo (cột local kiểu `timestamptz`): đổi tên giữ lại hay bỏ | **Chờ quyết định; job từ chối ghi, không tự sửa/xóa** (`batch/README.md`, "Kiểu thời gian") | Nguyen + Kien |
 | Silver publish bằng hai commit (audit rồi `silver.trips`), nhận biết bằng `citibike.silver-run-id`; dừng giữa chừng = `PARTIAL`, khôi phục bằng chạy lại | **Đã chấp nhận D6** | Kien + Nguyen |
-| Ranh giới hiển thị Silver cho bên đọc: một Silver writer; batch phía sau không chồng lên Silver và chỉ chạy khi Silver exit 0 + trạng thái `COMPLETE`; `PARTIAL`/`UNKNOWN` phải chạy lại Silver trước; bên đọc trực tiếp không có nhất quán giữa hai bảng trong lúc publish (`batch/README.md`, "Hợp đồng với bên đọc") | **Đã chấp nhận D6:** chạy tuần tự; chưa nối vào Airflow (ngoài phạm vi) | Nguyen + Kien |
+| Ranh giới hiển thị Silver cho bên đọc: một Silver writer; batch phía sau không chồng lên Silver và chỉ chạy khi Silver exit 0 + trạng thái `COMPLETE`; `PARTIAL`/`UNKNOWN` phải chạy lại Silver trước; bên đọc trực tiếp không có nhất quán giữa hai bảng trong lúc publish (`batch/README.md`, "Hợp đồng với bên đọc") | **Đã chấp nhận D6:** chạy tuần tự; đã nối vào DAG `citibike_batch_pipeline`, chưa bật trên stack dùng chung | Nguyen + Kien |
 | Tháng conflict mà nguồn staging không kiểm chứng được (Bronze cũ không có thuộc tính snapshot, snapshot bị expire, có ghi tay sau Bronze) bị từ chối; cách xử lý là chạy lại Bronze tháng đó | **Đã triển khai (đề xuất, chờ xác nhận)** | Khang + Kien |
 
 ---

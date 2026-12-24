@@ -2,7 +2,7 @@
 
 A four-member data engineering project that combines NYC Citi Bike trip history and live station feeds into a reproducible lakehouse. The system supports historical demand analysis and near-real-time station monitoring, with a focus on data quality, replay safety and recoverability.
 
-**Current status (15 December 2026):** Batch ingestion, Bronze/Silver trip processing, GBFS ingestion, streaming history, latest-state serving and recovery tests are implemented on `main`. Gold analytics models, Grafana dashboards and Airflow DAGs remain integration milestones.
+**Current status (22 December 2026):** Batch ingestion, Bronze/Silver trip processing, GBFS ingestion, streaming history, latest-state serving and recovery tests are implemented on `main`. A manual Airflow DAG for the monthly Batch pipeline is implemented and tested on isolated stacks; it is not enabled on the default stack yet. Gold analytics models, Grafana dashboards and the remaining Airflow DAGs are still integration milestones.
 
 ## Problem and scope
 
@@ -46,7 +46,7 @@ flowchart LR
     R["MinIO checkpoints"] --- J
 ```
 
-Solid paths represent implemented data flows; dashed paths indicate pending analytics and visualization integration. Iceberg tables use a shared REST catalog and MinIO-backed storage. Airflow infrastructure is available under an optional Compose profile, but production DAGs are not yet committed.
+Solid paths represent implemented data flows; dashed paths indicate pending analytics and visualization integration. Iceberg tables use a shared REST catalog and MinIO-backed storage. Airflow is available under an optional Compose profile with one manual Batch DAG, which currently runs only on isolated test stacks (see [AIR-02 operations](docs/air02-operations.md)).
 
 See the original [project scope](docs/scope.md), [architecture diagram](docs/architechture.png) and [data/infrastructure contracts](docs/contracts.md).
 
@@ -164,7 +164,7 @@ See [infrastructure setup](infra/README.md) and [test guide](tests/README.md) fo
 | [`tests/`](tests/) | Unit, smoke, Spark and integration tests |
 | [`docs/`](docs/) | Scope, contracts, design decisions and acceptance evidence |
 
-**Technology:** Python, Pydantic, Apache Kafka, Apache Spark / PySpark, Spark Structured Streaming, Apache Iceberg, MinIO, PostgreSQL, Trino, Docker Compose and GitHub Actions. Airflow, dbt and Grafana are part of the planned analytics/orchestration stack; their infrastructure setup does not imply completed application workflows.
+**Technology:** Python, Pydantic, Apache Kafka, Apache Spark / PySpark, Spark Structured Streaming, Apache Iceberg, MinIO, PostgreSQL, Trino, Docker Compose and GitHub Actions. Airflow runs the manual Batch DAG on isolated test stacks. dbt and Grafana are part of the planned analytics stack; their infrastructure setup does not imply completed application workflows.
 
 ## Project progress and next steps
 
@@ -175,7 +175,8 @@ See [infrastructure setup](infra/README.md) and [test guide](tests/README.md) fo
 | GBFS ingestion and streaming Bronze/Silver | Implemented |
 | Latest-state serving, alerts and streaming recovery validation | Implemented |
 | dbt Gold models, station mapping and Grafana dashboards | Pending |
-| Airflow batch scheduling, maintenance and reconciliation DAGs | Pending on `main` |
+| Airflow manual monthly Batch DAG | Implemented; tested on isolated stacks, not enabled on the default stack |
+| Airflow scheduled runs, maintenance and reconciliation DAGs | Pending |
 | Complete integrated analytics delivery | Pending |
 
 The current deployment is single-host development infrastructure (one Kafka broker and one Iceberg REST catalog). High availability, multi-host failover and production-scale throughput have not been demonstrated. Retention and single-writer constraints must be respected during recovery.

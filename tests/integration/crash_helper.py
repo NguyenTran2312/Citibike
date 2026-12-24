@@ -98,7 +98,7 @@ def crash_process(container, marker, run=subprocess.run, sleep=time.sleep,
     if before.status != "running":
         raise CrashNotVerified(f"{container} is {before.status} before the crash")
 
-    found = run(["docker", "exec", container, "python", "-c", FIND, marker],
+    found = run(["docker", "exec", container, "python3", "-c", FIND, marker],
                 check=True, capture_output=True, text=True).stdout.split()
     # PID 1 is tini, whose command line contains the target's; it cannot be
     # killed from inside the container and does not need to be.
@@ -106,7 +106,7 @@ def crash_process(container, marker, run=subprocess.run, sleep=time.sleep,
     if not targets:
         raise CrashNotVerified(f"no process matching {marker!r} in {container}")
 
-    kill = run(["docker", "exec", container, "python", "-c", KILL, *map(str, targets)],
+    kill = run(["docker", "exec", container, "python3", "-c", KILL, *map(str, targets)],
                capture_output=True, text=True)
     if kill.returncode not in (0, KILLED_WITH_CONTAINER):
         raise subprocess.CalledProcessError(kill.returncode, kill.args, kill.stdout, kill.stderr)

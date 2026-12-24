@@ -1,0 +1,33 @@
+# AIR-02 opt-in overlay; requires separate host resource inventory/report directory.
+# Commands stay paused/manual until acceptance and deployment approval.
+services:
+  airflow-init:
+    environment:
+      PYTHONPATH: /opt/airflow/launcher:/app
+  airflow-webserver:
+    environment:
+      PYTHONPATH: /opt/airflow/launcher:/app
+  airflow-scheduler:
+    # Time for the launcher to stop a cancelled job and confirm it, as in the accepted AIR-02
+    # runs. LocalExecutor tasks run in this container. Not a proven bound (docs/air02-operations.md).
+    stop_grace_period: 1900s
+    environment:
+      AIRFLOW__CORE__KILLED_TASK_CLEANUP_TIME: '1800'
+      PYTHONPATH: /opt/airflow/launcher:/app
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml
+      AIR02_RESOURCE_REPORT: /opt/airflow/air02-resource/attestation.json
+      AIR02_TRINO_ENDPOINT: http://trino:8080
+      AIR02_TRINO_USER: citibike-air02
+    volumes:
+      - type: bind
+        source: ${AIR02_RESOURCE_HOST_DIR:?Set an absolute owned host resource-report directory}
+        target: /opt/airflow/air02-resource
+        read_only: true
+        bind:
+          create_host_path: false
+  spark-batch:
+    volumes:
+      - ./infra/airflow/jobs:/opt/project/airflow_jobs:ro
+  spark-batch-silver:
+    volumes:
+      - ./infra/airflow/jobs:/opt/project/airflow_jobs:ro

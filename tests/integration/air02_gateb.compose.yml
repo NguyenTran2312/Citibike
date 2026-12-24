@@ -1,0 +1,19 @@
+# Seventh overlay for the owned post-audit-commit Gate B test only.
+# No new services, limits, lifecycle overrides or production source mounts.
+services:
+  airflow-init:
+    environment:
+      AIR02_GATEB_SCENARIO: partial-audit-hook
+    volumes:
+      - ./tests/integration/air02_gateb_dags:/opt/airflow/dags:ro
+  airflow-webserver:
+    environment:
+      AIR02_GATEB_SCENARIO: partial-audit-hook
+    volumes:
+      - ./tests/integration/air02_gateb_dags:/opt/airflow/dags:ro
+  airflow-scheduler:
+    environment:
+      AIR02_GATEB_SCENARIO: partial-audit-hook
+      CITIBIKE_COMPOSE_FILES: docker-compose.yml,infra/airflow/compose.launcher.yml,infra/airflow/compose.batch.yml,tests/integration/bat-fixture.compose.yml,tests/integration/air02.compose.yml,tests/integration/air02_matrix.compose.yml,tests/integration/air02_gateb.compose.yml
+    volumes:
+      - ./tests/integration/air02_gateb_dags:/opt/airflow/dags:ro

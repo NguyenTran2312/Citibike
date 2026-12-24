@@ -1,0 +1,25 @@
+..usage: citibike_job.py run [-h] [--month MONTH] [--scenario SCENARIO]
+                           --deadline-seconds DEADLINE_SECONDS
+                           job
+citibike_job.py run: error: the following arguments are required: --deadline-seconds
+..........................2026-12-16T10:51:25+00:00 [citibike-job] stopping a container left by an earlier attempt of this task: old service=spark-batch-silver status=running started=None airflow air01_launcher_poc/spark_silver try 1 run manual__2026-12-15T10:00:00+00:00
+.....2026-12-16T10:51:25+00:00 [citibike-job] docker stop -t 30 job
+.2026-12-16T10:51:25+00:00 [citibike-job] docker stop -t 30 job
+2026-12-16T10:51:25+00:00 [citibike-job] docker stop -t 30 job
+.2026-12-16T10:51:27+00:00 [citibike-job] docker stop -t 30 job
+..2026-12-16T10:51:29+00:00 [citibike-job] docker stop -t 30 job
+.2026-12-16T10:51:31+00:00 [citibike-job] docker stop -t 30 citibike-air-x-t1
+2026-12-16T10:51:33+00:00 [citibike-job] docker stop: failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file
+2026-12-16T10:51:33+00:00 [citibike-job] cannot inspect citibike-air-x-t1: docker inspect exited 1: failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file
+2026-12-16T10:51:33+00:00 [citibike-job] container citibike-air-x-t1 state unknown: docker inspect exited 1: failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file
+2026-12-16T10:51:33+00:00 [citibike-job] job citibike-air-x-t1 may still be running: Batch launches stay blocked while it runs. Recovery: docs/air01-job-launch.md section 'Khôi phục khi STOP_UNCONFIRMED'.
+...........2026-12-16T10:51:35+00:00 [citibike-job] another job launch held /tmp/tmp3eaoep9r/sub/launch.lock for 1s
+.......2026-12-16T10:51:35+00:00 [citibike-job] stopping a container left by an earlier attempt of this task: old service=spark-batch-silver status=running started=None airflow air01_launcher_poc/spark_silver try 1 run manual__2026-12-15T10:00:00+00:00
+2026-12-16T10:51:35+00:00 [citibike-job] earlier attempt old exited 143 at None; last log lines:
+log tail
+
+....................
+----------------------------------------------------------------------
+Ran 76 tests in 10.309s
+
+OK

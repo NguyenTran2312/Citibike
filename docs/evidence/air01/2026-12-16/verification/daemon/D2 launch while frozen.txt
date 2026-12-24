@@ -1,0 +1,2 @@
+2026-12-16T10:45:58+00:00 [citibike-job] Batch container state unknown, refusing to launch: `docker ps` timed out after 5s
+CITIBIKE_RESULT {"classification": "BLOCKED", "ended_at": "2026-12-16T10:45:58+00:00", "exit_code": null, "job": "probe", "job_id": "citibike-air-probe-07e0a800f1-t1", "launcher_exit": 65, "month": null, "notes": ["Batch container state unknown, refusing to launch: `docker ps` timed out after 5s"], "project": "citibike-air01d-itest", "service": "air01-probe", "started_at": "2026-12-16T10:45:53+00:00"}

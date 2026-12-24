@@ -84,7 +84,9 @@ docker compose --profile tools run --rm dbt debug --profiles-dir /app/profiles
 docker compose --profile tools run --rm dbt build --profiles-dir /app/profiles
 ```
 
-Lần đầu chạy, image Python (`citibike/python:local`) được build từ [python/requirements.txt](python/requirements.txt); Spark tải jar Iceberg/Kafka/S3A từ Maven ở lần `spark-submit` đầu và cache vào volume `spark-ivy`.
+Lần đầu chạy, image Python (`citibike/python:local`) được build từ [python/requirements.txt](python/requirements.txt); jar Iceberg/Kafka/S3A của Spark được tải từ Maven Central và kiểm SHA-256 ngay lúc build image ([spark/Dockerfile](spark/Dockerfile), thêm khoảng 450 MB), nằm ở `/root/.m2/repository`. `spark-submit` vẫn chạy Ivy như trước (`spark.jars.packages`, cache trong volume `spark-ivy`) nhưng lấy jar từ đó, nên job khởi động được khi không có Internet, kể cả khi `spark-ivy` trống. Trường hợp chậm duy nhất: `spark-ivy` trống và DNS bị treo (không trả lời) thì Ivy vẫn thử tìm 13 POM cha trên mạng, mất vài phút rồi chạy tiếp.
+
+Image build trước thay đổi này vẫn chạy như cũ (tải từ Maven); build lại bằng `docker compose build spark-master` để có jar sẵn. Khi đổi version trong `spark.jars.packages`, phải cập nhật [spark/connectors.sha256](spark/connectors.sha256) (mỗi dòng: SHA-256 và đường dẫn trên Maven Central của một jar hoặc POM): chạy một `spark-submit` có mạng với `spark-ivy` trống, danh sách cần có là các file `*.jar` và `ivy-*.xml.original` (POM) trong `/root/.ivy2/cache`. Nếu quên, Ivy tải phần thiếu từ mạng như trước. `air02_runtime.py` và `air02_resources.py` cũng khóa SHA-256 của `spark-defaults.conf`.
 
 Truy vấn nhanh để kiểm tra kết quả:
 
@@ -111,6 +113,7 @@ Lưu ý: user/password PostgreSQL và Airflow DB chỉ được áp dụng khi v
 | `pull access denied for minio/minio` | MinIO đã ngừng phát hành image Docker. Compose dùng `bitnamilegacy/minio:2025.4.22` (cùng commit với RELEASE.2025-04-22). Không đổi lại `minio/minio` |
 | `catalog-init` hoặc `trino` không lên | Xem `docker compose logs iceberg-rest catalog-init`; iceberg-rest cần MinIO đã healthy và bucket đã tạo |
 | Spark job treo ở `Initial job has not accepted any resources` | Worker hết core (mỗi app dùng tối đa 1 core, worker có 2). Dừng bớt job hoặc tăng `SPARK_WORKER_CORES` |
+| Kafka, MinIO, catalog, Spark hoặc PostgreSQL chết; Bronze/Silver ngừng cập nhật; máy hoặc Docker Desktop vừa khởi động lại; `airflow-webserver` báo `Already running on PID` | [docs/ha-runbook.md](../docs/ha-runbook.md) |
 | `error mounting ... to rootfs at "/init_topics.sh"` (Docker Desktop + WSL) | Docker Desktop giữ mount tới đường dẫn cũ sau khi git ghi lại file hoặc xóa/tạo lại thư mục (pull, switch, rebase). Job init mount cả `./infra` (có trên mọi nhánh) nên không bị; service chạy lâu mount theo thư mục con. Nếu gặp sau khi đổi nhánh: `docker compose up -d --force-recreate`. Khi thêm mount mới, mount thư mục, không mount từng file |
 | `No such image: citibike/spark:3.5.6-local` khi chạy job profile `tools`/`pipeline` | Chưa build image Spark: chạy `docker compose up -d --build` (stack mặc định) trước |
 | Grafana không cài được `trino-datasource` | Plugin tải từ Internet lúc khởi động; kiểm tra mạng rồi `docker compose restart grafana` |
@@ -131,7 +134,7 @@ docker compose down -v              # XÓA toàn bộ dữ liệu (MinIO, Kafka,
 - **MinIO** dùng bản build Bitnami legacy vì image `minio/minio` không còn tải được; phiên bản không đổi so với cấu hình ban đầu.
 - **Spark**: driver và executor dùng chung image [spark/Dockerfile](spark/Dockerfile), cùng `PYTHONPATH=/opt/project` và các mount `batch/`, `streaming/`, `tests/`. `spark.cores.max=1` để batch và streaming chia sẻ worker 2 core.
 - **Build image**: mỗi image chỉ do một service build (`spark-master` cho `citibike/spark`, `gbfs-poller`/các tool một lần cho `citibike/python`), các service khác dùng lại với `pull_policy: never`. Nếu nhiều service cùng build một tag, Compose gắn nhãn tên service vào image nên các bản build ghi đè nhau và mỗi lần `up -d --build` sẽ tạo lại container (làm đứt job streaming). Vì vậy các service profile `tools`/`pipeline` dùng image Spark cần stack mặc định đã được `up` ít nhất một lần.
-- **Airflow** (INF-09) chưa có DAG; bật bằng `docker compose --profile airflow up -d`. DAG đặt trong `infra/airflow/dags/`.
+- **Airflow** (INF-03) có DAG Batch chạy tay `citibike_batch_pipeline` (AIR-02), mặc định tạm dừng và cần thêm overlay `infra/airflow/compose.batch.yml`; chưa được phép bật trên stack dùng chung. Lệnh bật đầy đủ, giới hạn và khôi phục: [docs/air02-operations.md](../docs/air02-operations.md#starting-airflow). Nếu chỉ dùng `docker compose --profile airflow up -d --build`, Airflow vẫn chạy nhưng DAG này báo lỗi import `air02_contracts`, không job nào được khởi chạy. DAG đặt trong `infra/airflow/dags/`. Task chạy job qua launcher `infra/airflow/launcher/citibike_job.py` (`docker compose run --no-deps`); chỉ `airflow-scheduler` được mount Docker socket, cần `CITIBIKE_HOST_REPO` và `DOCKER_GID` trong `.env`. Thiết kế, bảo mật và quy tắc single writer: [docs/air01-job-launch.md](../docs/air01-job-launch.md).
 - **Grafana/dbt** (INF-06): datasource và profile đã có; dashboard JSON đặt trong `infra/grafana/dashboards/`.
 
 ## Tài liệu tham chiếu

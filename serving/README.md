@@ -60,7 +60,7 @@ thay đổi cảnh báo. Cả ba loại dùng `collected_at` và giữ nguyên
   `is_renting`, `is_returning` là `false`.
 - `STALE` được quét lúc khởi động và mỗi 30 giây, kể cả khi Kafka im lặng.
   Cảnh báo mở khi `now() - last_reported` vượt `STALE_AFTER_SECONDS`,
-  mặc định 180 giây. `STALE` dùng giờ PostgreSQL tại lượt quét.
+  mặc định 300 giây. `STALE` dùng giờ PostgreSQL tại lượt quét.
 
 Lượt quét chạy trên luồng `stale-sweep`, với kết nối PostgreSQL riêng
 (`application_name=citibike-stale-sweep`), autocommit và transaction riêng

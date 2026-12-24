@@ -1,0 +1,74 @@
+launcher /home/<user>/Citibike-air01/infra/airflow/launcher/citibike_job.py (launch lock: True); project citibike-air01f-itest; Spark stub http://127.0.0.1:39139
+2026-12-16T10:37:20+00:00 [citibike-job] job probe: container citibike-air-probe-fc3294b6ea-t1, deadline 30s
+2026-12-16T10:37:20+00:00 [citibike-job] argv: ["docker", "compose", "-p", "citibike-air01f-itest", "--project-directory", "/home/<user>/Citibike-air01", "-f", "/home/<user>/Citibike-air01/docker-compose.yml", "-f", "/home/<user>/Citibike-air01/infra/airflow/compose.launcher.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/air01.compose.yml", "--profile", "tools", "run", "--no-deps", "-T", "--name", "citibike-air-probe-fc3294b6ea-t1", "--label", "org.citibike.airflow.dag_id=faults_normal", "--label", "org.citibike.airflow.run_id=faults", "--label", "org.citibike.airflow.task_id=probe", "--label", "org.citibike.airflow.try_number=1", "--label", "org.citibike.role=writer", "--label", "org.citibike.job=probe", "-e", "CITIBIKE_JOB_ID=citibike-air-probe-fc3294b6ea-t1", "-e", "AIR01_SCENARIO=exit0", "air01-probe"]
+ Network citibike-air01f-itest_citibike Creating
+ Network citibike-air01f-itest_citibike Creating
+ Network citibike-air01f-itest_citibike Created
+ Network citibike-air01f-itest_citibike Created
+ Container citibike-air-probe-fc3294b6ea-t1 Creating
+ Container citibike-air-probe-fc3294b6ea-t1 Created
+AIR01_PROBE start scenario=exit0 job_id=citibike-air-probe-fc3294b6ea-t1 pid=7
+AIR01_PROBE exiting 0
+AIR01_PROBE stderr line scenario=exit0
+[PASS] C01 normal run: exit0 succeeds and leaves nothing {"launcher_exit": 0, "classification": "SUCCEEDED"}
+[PASS] C02 preflight with a running writer and docker inspect daemon error: launch refused {"preflight_ok": false, "writer": "running", "notes": ["Batch container state unknown, refusing to launch: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'"]}
+[PASS] C02 preflight with a running writer and docker inspect timeout: launch refused {"preflight_ok": false, "writer": "running", "notes": ["Batch container state unknown, refusing to launch: `docker inspect` timed out after 60s"]}
+[PASS] C02 preflight with a running writer and docker inspect CLI not runnable: launch refused {"preflight_ok": false, "writer": "running", "notes": ["Batch container state unknown, refusing to launch: `docker inspect` could not run: [Errno 2] No such file or directory: 'docker'"]}
+[PASS] C02 preflight with a running writer and docker inspect malformed JSON: launch refused {"preflight_ok": false, "writer": "running", "notes": ["Batch container state unknown, refusing to launch: docker inspect exited 0 with malformed output: '[{\"Id\": \"abc\", \"State\":'"]}
+[PASS] C02 preflight with a running writer and docker inspect partial JSON: launch refused {"preflight_ok": false, "writer": "running", "notes": ["Batch container state unknown, refusing to launch: docker inspect returned incomplete container data"]}
+[PASS] C03 recovery: healthy Docker sees the writer (blocked), then allows once it is gone {"blocked_notes": ["another Batch job is running: citibike-air-probe-073df6695d-t1 service=air01-probe status=running started=2026-12-16T10:37:27.127246671Z airflow faults_writer/probe try 1 run faults"], "allowed": true}
+2026-12-16T10:37:28+00:00 [citibike-job] docker stop -t 2 citibike-air-probe-073df6695d-t1
+[PASS] C04 stop_job when stop and inspect fail: never confirms a running job as stopped {"confirmed": false, "writer": "running", "notes": ["cannot inspect citibike-air-probe-073df6695d-t1: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'", "container citibike-air-probe-073df6695d-t1 state unknown: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'"]}
+2026-12-16T10:37:31+00:00 [citibike-job] docker stop -t 2 citibike-air-probe-073df6695d-t1
+[PASS] C04 stop_job when stop and inspect time out: never confirms a running job as stopped {"confirmed": false, "writer": "running", "notes": ["cannot inspect citibike-air-probe-073df6695d-t1: `docker inspect` timed out after 60s", "container citibike-air-probe-073df6695d-t1 state unknown: `docker inspect` timed out after 60s"]}
+2026-12-16T10:37:34+00:00 [citibike-job] docker stop -t 2 citibike-air-probe-073df6695d-t1
+[PASS] C04 stop_job when stop fails, inspect partial: never confirms a running job as stopped {"confirmed": false, "writer": "running", "notes": ["cannot inspect citibike-air-probe-073df6695d-t1: docker inspect returned incomplete container data", "container citibike-air-probe-073df6695d-t1 state unknown: docker inspect returned incomplete container data"]}
+2026-12-16T10:37:36+00:00 [citibike-job] job probe: container citibike-air-probe-14f58be193-t1, deadline 60s
+2026-12-16T10:37:36+00:00 [citibike-job] argv: ["docker", "compose", "-p", "citibike-air01f-itest", "--project-directory", "/home/<user>/Citibike-air01", "-f", "/home/<user>/Citibike-air01/docker-compose.yml", "-f", "/home/<user>/Citibike-air01/infra/airflow/compose.launcher.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/air01.compose.yml", "--profile", "tools", "run", "--no-deps", "-T", "--name", "citibike-air-probe-14f58be193-t1", "--label", "org.citibike.airflow.dag_id=faults_retry", "--label", "org.citibike.airflow.run_id=faults", "--label", "org.citibike.airflow.task_id=probe", "--label", "org.citibike.airflow.try_number=1", "--label", "org.citibike.role=writer", "--label", "org.citibike.job=probe", "-e", "CITIBIKE_JOB_ID=citibike-air-probe-14f58be193-t1", "-e", "AIR01_SCENARIO=ignore-term", "air01-probe"]
+ Container citibike-air-probe-14f58be193-t1 Creating
+ Container citibike-air-probe-14f58be193-t1 Created
+2026-12-16T10:37:37+00:00 [citibike-job] docker stop -t 2 citibike-air-probe-14f58be193-t1
+AIR01_PROBE start scenario=ignore-term job_id=citibike-air-probe-14f58be193-t1 pid=7
+AIR01_PROBE heartbeat 0
+AIR01_PROBE stderr line scenario=ignore-term
+AIR01_PROBE heartbeat 1
+AIR01_PROBE heartbeat 2
+AIR01_PROBE heartbeat 3
+AIR01_PROBE heartbeat 4
+AIR01_PROBE heartbeat 5
+AIR01_PROBE heartbeat 6
+AIR01_PROBE heartbeat 7
+AIR01_PROBE heartbeat 8
+AIR01_PROBE heartbeat 9
+
+2026-12-16T10:37:49+00:00 [citibike-job] docker stop: `docker stop` timed out after 62s
+2026-12-16T10:37:49+00:00 [citibike-job] docker stop (again): `docker stop` timed out after 62s
+2026-12-16T10:37:49+00:00 [citibike-job] container citibike-air-probe-14f58be193-t1 is still running
+2026-12-16T10:37:49+00:00 [citibike-job] job citibike-air-probe-14f58be193-t1 may still be running: Batch launches stay blocked while it runs. Recovery: docs/air01-job-launch.md section 'Khôi phục khi STOP_UNCONFIRMED'.
+[PASS] C05 docker stop times out during cancellation: structured STOP_UNCONFIRMED, no exception {"launcher_exit": 68, "classification": "STOP_UNCONFIRMED", "job": "running", "notes": ["docker stop (again): `docker stop` timed out after 62s", "container citibike-air-probe-14f58be193-t1 is still running", "job citibike-air-probe-14f58be193-t1 may still be running: Batch launches stay blocked while it runs. Recovery: docs/air01-job-launch.md section 'Kh\u00f4i ph\u1ee5c khi STOP_UNCONFIRMED'."]}
+2026-12-16T10:37:50+00:00 [citibike-job] Batch container state unknown, refusing to launch: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'
+[PASS] C06 retry while the earlier attempt's state is unknown: refused, no second writer {"launcher_exit": 65, "classification": "BLOCKED", "attempt1": "running", "attempt2_created": false, "notes": ["Batch container state unknown, refusing to launch: docker inspect exited 1 with malformed output: 'Cannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?'"]}
+2026-12-16T10:37:50+00:00 [citibike-job] stopping a container left by an earlier attempt of this task: citibike-air-probe-14f58be193-t1 service=air01-probe status=running started=2026-12-16T10:37:50.528498157Z airflow faults_retry/probe try 1 run faults
+2026-12-16T10:37:53+00:00 [citibike-job] earlier attempt citibike-air-probe-14f58be193-t1 exited 137 at 2026-12-16T10:37:53.048728426Z; last log lines:
+AIR01_PROBE start scenario=ignore-term job_id=citibike-air-probe-14f58be193-t1 pid=7
+AIR01_PROBE heartbeat 0
+AIR01_PROBE SIGTERM ignored
+AIR01_PROBE heartbeat 1
+AIR01_PROBE heartbeat 2
+AIR01_PROBE stderr line scenario=ignore-term
+
+2026-12-16T10:37:53+00:00 [citibike-job] stopped earlier attempt citibike-air-probe-14f58be193-t1
+2026-12-16T10:37:53+00:00 [citibike-job] removed earlier attempt citibike-air-probe-14f58be193-t1 (exit 137)
+2026-12-16T10:37:53+00:00 [citibike-job] job probe: container citibike-air-probe-14f58be193-t3, deadline 30s
+2026-12-16T10:37:53+00:00 [citibike-job] argv: ["docker", "compose", "-p", "citibike-air01f-itest", "--project-directory", "/home/<user>/Citibike-air01", "-f", "/home/<user>/Citibike-air01/docker-compose.yml", "-f", "/home/<user>/Citibike-air01/infra/airflow/compose.launcher.yml", "-f", "/home/<user>/Citibike-air01/tests/integration/air01.compose.yml", "--profile", "tools", "run", "--no-deps", "-T", "--name", "citibike-air-probe-14f58be193-t3", "--label", "org.citibike.airflow.dag_id=faults_retry", "--label", "org.citibike.airflow.run_id=faults", "--label", "org.citibike.airflow.task_id=probe", "--label", "org.citibike.airflow.try_number=3", "--label", "org.citibike.role=writer", "--label", "org.citibike.job=probe", "-e", "CITIBIKE_JOB_ID=citibike-air-probe-14f58be193-t3", "-e", "AIR01_SCENARIO=exit0", "air01-probe"]
+ Container citibike-air-probe-14f58be193-t3 Creating
+ Container citibike-air-probe-14f58be193-t3 Created
+AIR01_PROBE start scenario=exit0 job_id=citibike-air-probe-14f58be193-t3 pid=7
+AIR01_PROBE exiting 0
+AIR01_PROBE stderr line scenario=exit0
+[PASS] C07 Docker healthy again: the retry stops attempt 1 first, then runs {"launcher_exit": 0, "attempt1": "absent", "notes": ["stopped earlier attempt citibike-air-probe-14f58be193-t1", "removed earlier attempt citibike-air-probe-14f58be193-t1 (exit 137)"]}
+[PASS] C08 launcher killed (SIGKILL) while its job runs: the orphan blocks others, the retry reaps it {"other_exit": 65, "retry_exit": 0, "orphan": "absent", "retry_notes": ["stopped earlier attempt citibike-air-probe-cf4a5fa985-t1", "removed earlier attempt citibike-air-probe-cf4a5fa985-t1 (exit 143)"]}
+[PASS] C09 four DAGs launch at once (preflight widened by 2 s): exactly one job runs {"exits": [67, 65, 65, 65], "ran": ["faults_dag_0"], "blocked_notes": [["no Batch Spark application active"], ["another Batch job is running: citibike-air-probe-66efb33a6e-t1 service=air01-probe status=running started=2026-12-16T10:38:00.530967682Z airflow faults_dag_0/probe try 1 run faults"], ["another Batch job is running: citibike-air-probe-66efb33a6e-t1 service=air01-probe status=running started=2026-12-16T10:38:00.530967682Z airflow faults_dag_0/probe try 1 run faults"], ["another Batch job is running: citibike-air-probe-66efb33a6e-t1 service=air01-probe status=running started=2026-12-16T10:38:00.530967682Z airflow faults_dag_0/probe try 1 run faults"]]}
+[PASS] C10 lock holder killed: the lock is released by the kernel, the next launch proceeds {"while_held": 65, "held_note": ["another job launch held <tmp>/launch.lock for 3s"], "after_kill": 0}
+[PASS] G1 no two probe containers ever ran at once {"containers": 17, "overlaps": []}
+AIR-01 lifecycle faults: 17 passed, 0 failed, 0 skipped
