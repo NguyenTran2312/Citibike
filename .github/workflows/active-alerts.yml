@@ -73,6 +73,14 @@ jobs:
               unittest.defaultTestLoader.discover('tests/integration', pattern='test_active_alerts.py'))
           sys.exit(0 if result.wasSuccessful() and result.testsRun and not result.skipped else 1)
           PY
+      - name: Live dashboard view, migration, queries and station_information consumer (no skips)
+        run: |
+          python - <<'PY'
+          import sys, unittest
+          result = unittest.TextTestRunner(verbosity=2).run(
+              unittest.defaultTestLoader.discover('tests/integration', pattern='test_station_live.py'))
+          sys.exit(0 if result.wasSuccessful() and result.testsRun and not result.skipped else 1)
+          PY
       - name: Real 45-second Kafka failure at t=29, unchanged 30-second sweep cadence
         run: python tests/integration/check_stale_kafka_failure.py
       - name: Real idle Kafka, STALE open/close, offset commit and SIGTERM at default cadence
