@@ -233,7 +233,7 @@ Trạm không có cảnh báo đang mở được coi là `NORMAL`.
 | `LOW_BIKES` | Số xe từ 1 đến `LOW_BIKES_THRESHOLD`, mặc định 2 |
 | `EMPTY` | Còn 0 xe và `is_renting = true` |
 | `UNAVAILABLE` | Ít nhất một trong ba cờ `is_installed`, `is_renting`, `is_returning` là `false` |
-| `STALE` | `now() - last_reported` lớn hơn `STALE_AFTER_SECONDS`, mặc định 180 giây |
+| `STALE` | `now() - last_reported` lớn hơn `STALE_AFTER_SECONDS`, mặc định 300 giây |
 
 Consumer cập nhật ba cảnh báo theo message trong cùng transaction với
 trạng thái trạm, trước khi commit Kafka offset. Chỉ bản ghi được chấp nhận
@@ -251,7 +251,7 @@ các chủ sở hữu liên quan đồng ý cả A1–A6. Không thay đổi imp
 | ID | Chính sách được chấp nhận |
 |---|---|
 | A1 | `UNAVAILABLE` mở khi bất kỳ cờ `is_installed`, `is_renting`, `is_returning` là `false` |
-| A2 | `STALE` dùng thời gian PostgreSQL trừ `last_reported`, **lớn hơn** ngưỡng (mặc định 180 giây; đúng 180 giây chưa stale) |
+| A2 | `STALE` dùng thời gian PostgreSQL trừ `last_reported`, **lớn hơn** ngưỡng (mặc định 300 giây; đúng 300 giây chưa stale). Project Owner đổi mặc định từ 180 thành 300 giây ngày 2026-12-24, vì 180 giây quá sát độ trễ bình thường của feed |
 | A3 | `last_reported = NULL` trong PostgreSQL không mở `STALE`; **không** được coi là bằng chứng dữ liệu còn mới. Contract message vẫn yêu cầu integer không NULL |
 | A4 | `last_reported` ở tương lai không mở `STALE` cho tới khi tuổi dữ liệu vượt ngưỡng; đồng hồ nguồn đi trước có thể che khuất độ cũ, không có hiệu chỉnh clock skew tự động |
 | A5 | Cảnh báo stock dùng `collected_at`; `STALE` dùng thời gian PostgreSQL trong transaction của lượt quét; tiếp tục giữ `opened_at` trong cùng đợt cảnh báo |

@@ -438,7 +438,7 @@ services:
       PGUSER: ${POSTGRES_USER:-citibike}
       PGPASSWORD: ${POSTGRES_PASSWORD:-citibike-local-secret}
       LOW_BIKES_THRESHOLD: ${LOW_BIKES_THRESHOLD:-2}
-      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-180}
+      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-300}
     depends_on:
       kafka-init: {condition: service_completed_successfully}
       postgres: {condition: service_healthy}
@@ -538,7 +538,7 @@ services:
       PGUSER: ${POSTGRES_USER:-citibike}
       PGPASSWORD: ${POSTGRES_PASSWORD:-citibike-local-secret}
       LOW_BIKES_THRESHOLD: ${LOW_BIKES_THRESHOLD:-2}
-      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-180}
+      STALE_AFTER_SECONDS: ${STALE_AFTER_SECONDS:-300}
     depends_on:
       postgres: {condition: service_healthy}
       trino: {condition: service_healthy}

@@ -299,7 +299,7 @@ def main() -> None:
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
 
-    stale_after_seconds = int(os.getenv("STALE_AFTER_SECONDS", "180"))
+    stale_after_seconds = int(os.getenv("STALE_AFTER_SECONDS", "300"))
     if stale_after_seconds <= 0:
         raise ValueError("STALE_AFTER_SECONDS phải lớn hơn 0")
 
