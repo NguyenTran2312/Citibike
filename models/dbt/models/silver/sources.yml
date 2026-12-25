@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: silver
+    database: iceberg
+    schema: "{{ var('silver_schema', 'silver') }}"
+    tables:
+      - name: trips
+        description: >
+          Trip History đã làm sạch, 1 dòng = 1 ride_id (docs/contracts.md 1.3). Do Spark ghi
+          (batch/jobs/trips_silver.py). Chỉ chạy dbt khi trạng thái Silver là COMPLETE.
+      - name: gbfs_station_information
+        description: >
+          1 dòng = (station_id, poll_id); mỗi lần poll là danh sách trạm đầy đủ
+          (docs/contracts.md 1.5, 1.8). Do Spark Streaming ghi.
