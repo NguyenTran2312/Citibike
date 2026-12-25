@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: station_hourly_metrics
+    description: >
+      Số lượt START/END theo trạm và giờ địa phương New York (docs/contracts.md 1.6).
+      Grain: station_id x trip_date x trip_hour x direction. Giờ không có lượt nào thì không có dòng.
+    columns:
+      - name: station_id
+        description: ID trạm của Trip History, giữ nguyên chuỗi. NULL là nhóm các lượt thiếu ID trạm.
+      - name: trip_date
+        description: Ngày địa phương New York của đầu chuyến tương ứng với direction.
+        data_tests: [not_null]
+      - name: trip_hour
+        description: Giờ địa phương New York, 0-23.
+        data_tests: [not_null]
+      - name: direction
+        description: START (trạm và giờ bắt đầu) hoặc END (trạm và giờ kết thúc).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [START, END]
+      - name: trip_count
+        description: Số lượt, luôn lớn hơn 0.
+        data_tests: [not_null]
+
+  - name: station_id_bridge_current
+    description: >
+      Current mapping between Trip History station ids and GBFS station ids
+      through station_information.short_name (docs/station_mapping_policy.md).
+      Join trips on trip_station_id.
+    columns:
+      - name: mapping_key
+        data_tests: [not_null, unique]
+      - name: trip_station_id
+        description: Raw Trip History id; NULL on rows that exist only in GBFS.
+        data_tests: [unique]
+      - name: gbfs_station_id
+        description: NULL when unmatched or ambiguous.
+      - name: gbfs_candidate_count
+        description: GBFS stations sharing this short_name; more than 1 is AMBIGUOUS.
+      - name: mapping_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [MATCHED, UNMATCHED_TRIP, UNMATCHED_GBFS, AMBIGUOUS]
+
+unit_tests:
+  - name: station_hourly_metrics_matches_silver_fixture
+    description: >
+      8 dòng Silver sinh ra từ tests/batch/silver_fixtures.py (FULL_SILVER_IDS),
+      gồm DST gap, DST overlap, kết thúc trước khi bắt đầu, thời gian không parse được và thiếu ID trạm.
+    model: station_hourly_metrics
+    given:
+      - input: source('silver', 'trips')
+        format: sql
+        rows: |
+          select 'A1' as ride_id, date '2026-11-01' as start_date, 1 as start_hour, 'AMBIGUOUS' as started_tz_status, timestamp '2026-11-01 02:10:00.000000' as ended_at_local, 'OK' as ended_tz_status, '100' as start_station_id, '200' as end_station_id, 'UNCERTAIN' as trip_validity
+          union all select 'B1', date '2026-11-05', 10, 'OK', timestamp '2026-11-05 10:00:00.000000', 'OK', '100', '200', 'ENDED_BEFORE_STARTED'
+          union all select 'C1', date '2026-03-08', 1, 'OK', timestamp '2026-03-08 03:10:00.000000', 'OK', '100', '200', 'OK'
+          union all select 'D1', date '2026-03-10', 8, 'OK', timestamp '2026-03-10 08:20:00.000000', 'OK', '100', '200', 'OK'
+          union all select 'E1', date '2026-03-31', 23, 'OK', timestamp '2026-04-01 00:10:00.000000', 'OK', '100', '200', 'OK'
+          union all select 'G1', date '2026-03-08', 2, 'NONEXISTENT', timestamp '2026-03-08 03:30:00.000000', 'OK', '100', '200', 'UNCERTAIN'
+          union all select 'Q1', date '2026-03-10', 8, 'OK', timestamp '2026-03-10 08:20:00.000000', 'OK', null, '200', 'OK'
+          union all select 'U1', cast(null as date), cast(null as integer), null, timestamp '2026-03-10 08:20:00.000000', 'OK', '100', '200', 'UNPARSABLE'
+    expect:
+      rows:
+        - {station_id: '100', trip_date: '2026-03-08', trip_hour: 1, direction: START, trip_count: 1}
+        - {station_id: null, trip_date: '2026-03-10', trip_hour: 8, direction: START, trip_count: 1}
+        - {station_id: '100', trip_date: '2026-03-10', trip_hour: 8, direction: START, trip_count: 1}
+        - {station_id: '100', trip_date: '2026-03-31', trip_hour: 23, direction: START, trip_count: 1}
+        - {station_id: '200', trip_date: '2026-03-08', trip_hour: 3, direction: END, trip_count: 2}
+        - {station_id: '200', trip_date: '2026-03-10', trip_hour: 8, direction: END, trip_count: 2}
+        - {station_id: '200', trip_date: '2026-04-01', trip_hour: 0, direction: END, trip_count: 1}
+        - {station_id: '200', trip_date: '2026-11-01', trip_hour: 2, direction: END, trip_count: 1}
+
+  - name: station_hourly_metrics_excludes_dst_ends_per_direction
+    description: >
+      Giờ kết thúc lặp lại (01/11/2026 01:00-01:59) hoặc không tồn tại chỉ loại lượt END;
+      lượt START của cùng chuyến vẫn được đếm. Fixture Silver không có trường hợp này.
+    model: station_hourly_metrics
+    given:
+      - input: source('silver', 'trips')
+        format: sql
+        rows: |
+          select date '2026-11-01' as start_date, 0 as start_hour, 'OK' as started_tz_status, timestamp '2026-11-01 01:10:00.000000' as ended_at_local, 'AMBIGUOUS' as ended_tz_status, '100' as start_station_id, '200' as end_station_id, 'UNCERTAIN' as trip_validity
+          union all select date '2026-03-08', 1, 'OK', timestamp '2026-03-08 02:10:00.000000', 'NONEXISTENT', '100', '200', 'UNCERTAIN'
+          union all select date '2026-11-01', 1, 'AMBIGUOUS', timestamp '2026-11-01 01:50:00.000000', 'AMBIGUOUS', '100', '200', 'UNCERTAIN'
+    expect:
+      rows:
+        - {station_id: '100', trip_date: '2026-11-01', trip_hour: 0, direction: START, trip_count: 1}
+        - {station_id: '100', trip_date: '2026-03-08', trip_hour: 1, direction: START, trip_count: 1}

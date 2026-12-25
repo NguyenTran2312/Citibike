@@ -1,0 +1,14 @@
+version: 2
+
+snapshots:
+  - name: station_mapping_snapshot
+    description: >
+      Observed history of GBFS station_id to short_name, starting at the first
+      dbt snapshot run. It says nothing about earlier dates.
+    columns:
+      - name: station_id
+        data_tests: [not_null]
+      - name: dbt_scd_id
+        data_tests: [not_null, unique]
+      - name: dbt_valid_from
+        data_tests: [not_null]
