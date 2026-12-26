@@ -16,8 +16,8 @@ staged month; no dedup (that is Silver, BAT-08).
 
 | Column | Type | Content |
 |---|---|---|
-| 13 source fields (`ride_id` … `member_casual`, `docs/contracts.md` 1.1) | `string` | Source text verbatim: timestamps are not parsed, IDs keep leading zeros, quoted commas/quotes/newlines are kept. An empty source value is `NULL` |
-| `source_month` | `string` | `YYYY-MM` of the manifest |
+| 13 source fields (`ride_id` … `member_casual`, `docs/contracts.md` 1.1) | `string` | Source text verbatim: timestamps are not parsed, IDs keep leading zeros, quoted commas/quotes/newlines are kept, except that Spark reads a CRLF inside a quoted field as LF. Months of 2013 to 2019 are converted before staging and have a generated `ride_id` (`ingestion/trip_history/README.md`). An empty source value is `NULL` |
+| `source_month` | `string` | `YYYY-MM` of the manifest (the archive's month; a trip may have started outside it) |
 | `source_file` | `string` | Staged CSV file name (`csv_members[].source_file`); the ZIP path is `member_name` in the manifest |
 | `ingested_at` | `string` | ISO-8601 UTC start of the Bronze run |
 

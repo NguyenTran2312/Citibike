@@ -1,8 +1,8 @@
 # Trip History: download, raw staging and Bronze (BAT-01..06)
 
 `downloader.py` stages NYC Citi Bike monthly archives into MinIO; `manifest.py`
-verifies each archive and builds its manifest; `batch/jobs/trips_bronze.py`
-loads a verified month into `lakehouse.bronze.citibike_trips`. See
+verifies each archive and builds its manifest; `legacy.py` converts the files of
+2013 to 2019; `batch/jobs/trips_bronze.py` loads a verified month into `lakehouse.bronze.citibike_trips`. See
 `batch/README.md` for the Bronze table and `docs/contracts.md` 2.2 for the
 storage contract.
 
@@ -26,7 +26,7 @@ PySpark, if used, must be 3.5.6 like the Compose runtime.
 |---|---|---|
 | Raw archive | `s3://raw/trip_history/nyc/year=YYYY/month=MM/<YYYYMM>-citibike-tripdata.zip` | Uploaded only after full verification |
 | Manifest | `s3://raw/trip_history/nyc/year=YYYY/month=MM/manifest.json` | Written last; the only readiness signal |
-| Staged CSVs | `s3://raw/trip_history/staging/YYYY-MM/<generation>/<file>.csv` | `<generation>` = first 16 hex of the archive SHA-256; exact ZIP member bytes |
+| Staged CSVs | `s3://raw/trip_history/staging/YYYY-MM/<generation>/<file>.csv` | `<generation>` = first 16 hex of the archive SHA-256; exact ZIP member bytes (2013 to 2019: converted, see below) |
 | Bronze | `lakehouse.bronze.citibike_trips` (Trino `iceberg.bronze.citibike_trips`), files under `s3://warehouse/bronze/citibike_trips/` | Partition `source_month` |
 
 ## Supported input
@@ -34,6 +34,14 @@ PySpark, if used, must be 3.5.6 like the Compose runtime.
 - Archive: the exact NYC name `<YYYYMM>-citibike-tripdata.zip` (or `.csv.zip`).
   `JC-*` (Jersey City) archives are never used; a month without an NYC archive
   is a failure, not a warning.
+- Yearly archives: 2020 to 2023 are published as `<YYYY>-citibike-tripdata.zip`
+  holding one `<YYYYMM>-citibike-tripdata.zip` per month. When a month has no
+  archive of its own, the year is downloaded once per run and the month's ZIP is
+  taken out of it, then verified, stored and staged like any other month. The
+  manifest's `archive_name`, `size_bytes` and `sha256` describe the month's ZIP;
+  `source_url`, `source_etag` and `source_size` describe the yearly archive.
+- 2013 to 2019 are yearly archives of CSVs with 15 older columns; see
+  "2013 to 2019" below.
 - Trip CSVs: ZIP members ending in `.csv`, at any depth, except anything under a
   `__MACOSX/` component and hidden/AppleDouble files (`.*`, `._*`). Other members
   are not staged but are still CRC-checked. Staged under their file name, which
@@ -51,6 +59,36 @@ logical CSV records (`csv.reader`), not physical lines; `multiline_records`
 counts records with a newline inside a quoted field. Bronze parses with the
 same dialect and requires the same per-file counts.
 
+## 2013 to 2019
+
+These files have no `ride_id` or `rideable_type`. `legacy.py` rewrites each CSV
+with the 13 contract fields for staging, one record per original record, so
+Bronze and Silver read these months like any other. The month's raw ZIP is built
+from the yearly archive and holds the original CSVs unchanged, including the
+columns that are not staged (`tripduration`, `bikeid`, `birth year`, `gender`).
+
+| Staged field | From |
+|---|---|
+| `ride_id` | **Generated, not a Citi Bike ID:** `legacy-` + first 32 hex of the SHA-256 of all 15 original values (after the clean-up below), joined with `0x1F` |
+| `rideable_type` | Empty (Bronze `NULL`): not in the source |
+| `started_at`, `ended_at` | `starttime`, `stoptime`; `9/1/2014 0:05` is rewritten as `2014-09-01 00:05:00`, which Silver can parse. Other text is kept |
+| Station names, IDs, coordinates | Same values; IDs written as `3162.0` become `3162` |
+| `member_casual` | `usertype`: `Subscriber` → `member`, `Customer` → `casual`; other text is kept |
+
+`NULL` and `\N` become empty. The generated ID is the same on every run. An exact
+repeat of a record gets the same ID, so Silver keeps one of them. Any difference,
+such as the bike number, gives another ID. To find these trips, use
+`ride_id LIKE 'legacy-%'`.
+
+2013 and 2018 hold every month twice: as a whole file
+(`<YYYYMM>-citibike-tripdata.csv`) and as numbered parts with the same trips.
+Only the whole file is used when there is one.
+
+Some months of 2015 give times to the minute only, so seconds are `00` there.
+
+The conversion is not part of the archive's SHA-256: after changing `legacy.py`,
+delete the manifests of the affected months so that they are staged again.
+
 ## Manifest (version 2)
 
 `month`, `source_url`, `archive_name`, `raw_key`, `size_bytes`, `sha256`,
@@ -59,7 +97,9 @@ bucket listing), `zip_members` (all members), `generation`, `staging_prefix`,
 `total_records`, `csv_dialect`, `status`, `error_message`, `downloaded_at`, and
 per CSV: `member_name` (path in the ZIP), `source_file`, `staged_key`,
 `size_bytes`, `sha256`, `zip_crc32`, `headers`, `row_count`,
-`multiline_records`, `object_etag`.
+`multiline_records`, `object_etag`, `source_headers` (original header of a
+converted 2013 to 2019 CSV, otherwise `null`; `size_bytes`, `sha256` and
+`headers` describe the converted file, `zip_crc32` the original).
 
 `status` is `ready` (every listed object uploaded and checked) or `staging`
 (readiness withdrawn: objects the manifest lists are about to be, or are being,
@@ -76,7 +116,7 @@ For each month the downloader:
    staged CSV) has the size and upload ETag recorded in the manifest. Nothing
    is downloaded or written.
 2. Otherwise **downloads** to a temporary directory (retries below), checks the
-   body against `Content-Length`, verifies the ZIP structure and every member's
+   body against `Content-Length` and the size in the bucket listing, verifies the ZIP structure and every member's
    CRC, extracts the trip CSVs and validates them. Nothing is uploaded until
    this has passed, so a failed download or invalid archive leaves the stored
    month exactly as it was.
@@ -124,7 +164,7 @@ Options (flag or environment):
 ## Retries and failure behavior
 
 - HTTP 408/425/429/500/502/503/504, connection errors, timeouts, truncated
-  bodies and `Content-Length` mismatches are retried up to `TRIP_HTTP_ATTEMPTS`
+  bodies and size mismatches (`Content-Length` or bucket listing) are retried up to `TRIP_HTTP_ATTEMPTS`
   times in total per request, with exponential backoff
   (`TRIP_HTTP_BACKOFF_SECONDS` × 2ⁿ, capped at 60 s). This applies to the
   bucket listing (which follows `IsTruncated` pages) and to each archive.
@@ -158,4 +198,9 @@ Options (flag or environment):
 - The upstream archive is identified by listing ETag and size; an upstream
   change that keeps both is only seen with `--refresh`.
 - The temporary directory needs room for one month's ZIP and extracted CSVs
-  (`choose_temp_root` requires 10 GB free).
+  (`choose_temp_root` requires 10 GB free). It is chosen only when a month has
+  to be downloaded; reused months need no temporary space, and without enough
+  space only the months that need a download fail.
+- A month is the month of the archive, not of each trip: an archive also holds
+  some trips that started outside it (266 of 1,816,391 in 2026-01). Use
+  `started_at`, not `source_month`, for the start month.
