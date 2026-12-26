@@ -17,7 +17,7 @@ import zipfile
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 MANIFEST_VERSION = 2
 STATUS_READY = "ready"
@@ -73,6 +73,7 @@ class CsvMemberInfo:
     zip_crc32: int = 0
     multiline_records: int = 0  # records with a newline inside a quoted field
     object_etag: str = ""  # ETag of the staged object, recorded after upload
+    source_headers: Optional[List[str]] = None  # original header, if the CSV was converted for staging
 
 
 @dataclass
@@ -153,6 +154,30 @@ def intended_csv_members(infos: List[zipfile.ZipInfo]) -> List[zipfile.ZipInfo]:
     ]
 
 
+def extract_month_archive(yearly_zip: Path, archive_name: str, target: Path) -> None:
+    """Copy the month's ZIP out of a yearly archive (one ZIP per month at any depth) to target.
+
+    Raises ArchiveValidationError unless exactly one member has that file name
+    and it passes its CRC check. The month's ZIP itself is not inspected here.
+    """
+    try:
+        with zipfile.ZipFile(yearly_zip, "r") as zf:
+            found = [
+                info for info in zf.infolist()
+                if not info.is_dir()
+                and not is_metadata_member(info.filename)
+                and PurePosixPath(info.filename.replace("\\", "/")).name == archive_name
+            ]
+            if len(found) != 1:
+                raise ArchiveValidationError(
+                    f"{yearly_zip.name}: {len(found)} members named {archive_name}, expected 1")
+            with zf.open(found[0]) as src, target.open("wb") as dst:
+                for chunk in iter(lambda: src.read(1024 * 1024), b""):  # BadZipFile on CRC mismatch
+                    dst.write(chunk)
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, EOFError, NotImplementedError) as exc:
+        raise ArchiveValidationError(f"{yearly_zip.name}: invalid ZIP ({exc})") from exc
+
+
 def validate_csv(path: Path, member: str) -> Tuple[List[str], int, int]:
     """Parse one CSV with the supported dialect. Returns (header, records, multiline records)."""
     records = 0
@@ -193,6 +218,7 @@ def inspect_and_extract_zip(
     month: str,
     raw_key: str = "",
     staging_prefix: str = "",
+    convert: Optional[Callable[[Path, str], List[str]]] = None,
 ) -> Tuple[TripManifest, List[Path]]:
     """Verify the archive and extract its trip CSVs into extract_dir.
 
@@ -203,6 +229,10 @@ def inspect_and_extract_zip(
     Files are written only as extract_dir/<file name>, never at a path taken
     from the archive. The returned manifest has status 'staging'; the caller
     publishes it as 'ready' after uploading every staged object.
+
+    convert (2013 to 2019 only) rewrites each extracted CSV with the 13 fields
+    before it is validated and returns the original header; the manifest then
+    describes the converted file, except member_name and zip_crc32.
     """
     extract_dir.mkdir(parents=True, exist_ok=True)
     sha256 = compute_sha256(zip_path)
@@ -253,6 +283,11 @@ def inspect_and_extract_zip(
                         h.update(buf)
                         size += len(buf)
                         dst.write(buf)
+                source_headers = None
+                if convert is not None:
+                    source_headers = convert(target, info.filename)
+                    size = target.stat().st_size
+                digest = h.hexdigest() if convert is None else compute_sha256(target)
                 headers, records, multiline = validate_csv(target, info.filename)
                 extracted.append(target)
                 csv_members.append(
@@ -263,9 +298,10 @@ def inspect_and_extract_zip(
                         source_file=base,
                         staged_key=f"{prefix}/{base}",
                         size_bytes=size,
-                        sha256=h.hexdigest(),
+                        sha256=digest,
                         zip_crc32=info.CRC,
                         multiline_records=multiline,
+                        source_headers=source_headers,
                     )
                 )
     except (zipfile.BadZipFile, zipfile.LargeZipFile, EOFError, NotImplementedError) as exc:
