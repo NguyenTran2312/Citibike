@@ -524,6 +524,7 @@ services:
     entrypoint: [dbt]
     command: [debug, --profiles-dir, /app/profiles]
     environment:
+      <<: *s3-env
       DBT_PROFILES_DIR: /app/profiles
     depends_on:
       trino: {condition: service_healthy}

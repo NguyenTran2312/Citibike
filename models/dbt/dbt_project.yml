@@ -1,0 +1,16 @@
+name: citibike
+version: "1.0.0"
+config-version: 2
+profile: citibike  # infra/dbt/profiles.yml (schema gold)
+require-dbt-version: ">=1.10.5"
+
+model-paths: [models]
+test-paths: [tests]
+snapshot-paths: [snapshots]
+target-path: target
+clean-targets: [target]
+
+models:
+  citibike:
+    gold:
+      +materialized: table

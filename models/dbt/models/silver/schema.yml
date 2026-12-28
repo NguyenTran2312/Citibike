@@ -1,0 +1,16 @@
+version: 2
+
+models:
+  - name: gbfs_station_information_current
+    description: >
+      Station list of the newest complete station_information poll, one row per
+      GBFS station_id. Built in the dbt target schema (gold), not in silver.
+    columns:
+      - name: station_id
+        data_tests: [not_null, unique]
+      - name: short_name
+        description: Trip History station id; trimmed, blank becomes NULL.
+      - name: poll_id
+        data_tests: [not_null]
+      - name: collected_at
+        data_tests: [not_null]
