@@ -2,7 +2,7 @@ version: 2
 
 sources:
   - name: silver
-    database: iceberg
+    database: "{{ var('silver_catalog', 'iceberg') }}"
     schema: "{{ var('silver_schema', 'silver') }}"
     tables:
       - name: trips

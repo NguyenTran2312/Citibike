@@ -194,8 +194,8 @@ Message `station_information` không có `schema_version`.
 
 ### 1.6. Gold metrics và station mapping
 
-- **Gold:** Chốt **grain của từng metric** trước khi viết SQL; công thức và số liệu phải đối chiếu với **fixture mẫu**.
-- **Station mapping:** Kien mở issue nghiên cứu riêng; chưa tự coi các quy tắc mapping là đã hoàn tất.
+- **Gold:** PR #63 D1 **ACCEPTED**, Project Owner xác nhận 2026-12-28: đếm lượt START/END đủ điều kiện theo giờ New York, giữ nhóm station NULL; xem [owner decisions](pr63-owner-decisions.md). Fixture và backend verification vẫn là gate kỹ thuật riêng.
+- **Station mapping:** PR #63 D2–D4 **ACCEPTED**, Project Owner xác nhận 2026-12-28: exact textual short_name bridge, giữ unmatched/ambiguous; observed-history log không bảo đảm as-of; match rate 95% WARN. F1 partial-poll false removal phải được xử lý và kiểm chứng trước nghiệm thu; xem [policy](station_mapping_policy.md). Không coi owner decisions là technical acceptance hay quyền merge.
 
 ### 1.7. PostgreSQL serving — `station_status_latest` và `active_alerts`
 
@@ -579,13 +579,13 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Chính sách `num_bikes_available = NULL` | **Đã hiện thực reject; chờ Kien xác nhận** | Quan + Kien |
 | Grain/snapshot policy của `station_information` | **Đã hiện thực** `(station_id, poll_id)`, mỗi poll một snapshot, có `poll_id` trong message; **chờ Kien + Quan xác nhận** | Quan + Kien + Nguyen |
 | Điều kiện chính xác của `UNAVAILABLE`; `opened_at` theo `collected_at` hay `now()` (mục 1.7) | **Pending** (#39) | Quan + Kien |
-| Công thức và fixture đối chiếu Gold metrics | **Pending** | Kien + Khang/Quan |
+| Công thức và fixture đối chiếu Gold metrics | **PR #63 D1 ACCEPTED** theo Project Owner 2026-12-28; fixture/backend verification vẫn riêng | Kien + Khang/Quan |
 | Chính sách xử lý `ended_at < started_at` | **Đã chấp nhận D3:** giữ dòng, gắn `trip_validity` theo hiện thực; không xóa | Khang + Kien |
 | Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Đã chấp nhận D1:** bảng Iceberg audit, conflict không vào Silver | Khang + Kien |
 | `row_number` cho audit conflict (BAT-09): **phương án A** (đọc lại CSV staging), định nghĩa là số bản ghi logic sau header, bỏ dòng trống. Phương án B không dùng. | **Đã chấp nhận D2:** logical record sau header theo Bronze Spark reader | Khang + Kien |
 | Schema và tên cột Silver hiện tại (mục 1.3) | **Đã chấp nhận D5** | Khang |
 | Tích hợp giữ lịch sử nhưng thay nội dung hai commit `2bf7f61` và `6492895` bằng remediation đã verification | **Đã chấp nhận I1** | Kien |
-| Mapping giữa Trip History station ID và GBFS station ID | **Issue nghiên cứu** | Kien + Khang/Quan |
+| Mapping giữa Trip History station ID và GBFS station ID | **PR #63 D2–D4 ACCEPTED** theo Project Owner 2026-12-28; F1/backend verification còn là gate nghiệm thu | Kien + Khang/Quan |
 | Số Kafka partitions | **Đã hiện thực 3; chờ benchmark** | Nguyen + Quan |
 | Quy tắc Kafka offset commit và Spark checkpoint/replay khi crash | **Đã hiện thực + test** (mục 2.3.4; `tests/integration/test_latest_state_recovery.py`, `tests/integration/test_spark_recovery.py`) | Quan + Nguyen |
 | Airflow job-launch mechanism (Docker CLI qua launcher, mục 2.2.3) | **Đã hiện thực + test trên stack cô lập** (`docs/air01-job-launch.md`, `docs/air02-operations.md`); chưa bật trên stack dùng chung | Nguyen |

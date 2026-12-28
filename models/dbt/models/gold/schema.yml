@@ -4,7 +4,7 @@ models:
   - name: station_hourly_metrics
     description: >
       Số lượt START/END theo trạm và giờ địa phương New York (docs/contracts.md 1.6).
-      Grain: station_id x trip_date x trip_hour x direction. Giờ không có lượt nào thì không có dòng.
+      Grain: station_id x trip_date x trip_hour x direction. PR63 D1 ACCEPTED: đếm lượt đủ điều kiện, không phải toàn bộ Silver trips; không cộng START+END thành tổng chuyến. Giữ station NULL. Giờ không có lượt nào thì không có dòng.
     columns:
       - name: station_id
         description: ID trạm của Trip History, giữ nguyên chuỗi. NULL là nhóm các lượt thiếu ID trạm.

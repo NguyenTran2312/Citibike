@@ -1,88 +1,111 @@
-# Chính sách mapping station ID (MOD-02, #30)
+# Station mapping — MOD-02 / PR #63
 
-**Trạng thái:** đã hiện thực trong `models/dbt`; quy tắc và các ngưỡng chờ Kien + Khang/Quan xác nhận (`docs/contracts.md`, mục 5).
+D1–D4 are ACCEPTED by Project Owner confirmation on 2026-12-28;
+[decision record](pr63-owner-decisions.md). Technical acceptance still requires
+verification of the candidate and the F1 fix; source merge is not a data migration.
 
-## Hai hệ ID
+## Current bridge (D2)
 
-| Nguồn | Cột | Ví dụ |
-|---|---|---|
-| Trip History (`silver.trips`) | `start_station_id`, `end_station_id` | `5000.01` |
-| GBFS (`silver.gbfs_station_information`) | `station_id`; `short_name` là cầu nối | `abc`; `5000.01` |
+Match Trip station IDs to GBFS station_information.short_name as text after trim.
+Never cast IDs to numbers: 5000.1 differs from 5000.10. Blank short_name is NULL.
+Do not infer identity from coordinates or names.
 
-Hai `station_id` không join trực tiếp được. Mapping là `trips.*_station_id = station_information.short_name`.
+Keep MATCHED, UNMATCHED_TRIP, UNMATCHED_GBFS and AMBIGUOUS rows. A duplicate
+short_name never arbitrarily resolves. Every distinct non-null Trip station ID
+has one bridge row; join trips on raw trip_station_id so a join cannot multiply
+trips. NULL trip IDs stay in Silver/Gold, not in the bridge.
 
-## Quy tắc
+Current labels projected onto January–October 2026 are not a verified historical
+mapping as of those trips. Observed history starts with recording, not earlier.
 
-1. **So khớp chuỗi chính xác sau khi trim.** Không ép sang số: `5000.1` và `5000.10` là hai mã khác nhau. `short_name` rỗng coi là NULL. Không đoán theo tên trạm hoặc tọa độ.
-2. **Một lần poll duy nhất cho phía GBFS** (`gbfs_station_information_current`): lần poll mới nhất có ít nhất 90% số trạm của lần poll lớn nhất (`station_poll_min_completeness`). Lần poll chưa vào Silver đủ sẽ không bị hiểu nhầm thành hàng loạt trạm biến mất.
-3. **Không tự chọn khi trùng, không âm thầm loại trạm.** Mọi ID ở cả hai phía đều có trong bridge, kèm `mapping_status`.
+## Complete-poll boundary — F1
 
-| `mapping_status` | Ý nghĩa | `trip_station_id` | `gbfs_station_id` |
-|---|---|---|---|
-| `MATCHED` | Đúng một trạm GBFS có `short_name` này | có | có |
-| `UNMATCHED_TRIP` | Trip ID không có trong GBFS hiện tại | có | NULL |
-| `UNMATCHED_GBFS` | Trạm GBFS không có `short_name`, hoặc chưa có chuyến nào | NULL | có |
-| `AMBIGUOUS` | Nhiều trạm GBFS cùng `short_name`: một dòng cho trip ID (nếu có) và một dòng cho mỗi trạm GBFS | một trong hai | một trong hai |
+No station-count ratio or waiting period proves completeness. Before dbt writes,
+`python -m models.station_mapping`:
 
-Trip thiếu station ID không tạo dòng trong bridge; `silver.trips` không bị sửa.
+1. Pins the main Iceberg snapshot of silver.gbfs_station_information.
+2. Chooses the latest poll in that immutable snapshot.
+3. Reads its exact existing raw envelope from MinIO:
+   gbfs/station_information/date=YYYY-MM-DD/<poll_id>/raw.json.
+4. Checks raw poll ID and timezone-aware collected_at; requires a nonempty,
+   unique station inventory. Checks exact station-ID set equality, uniqueness,
+   count and collected_at against the pinned Silver poll.
+5. Invokes dbt in-process with the internally generated proof and snapshot ID.
 
-## Các bảng (schema `gold`)
+A missing raw archive, partial poll, mismatched identity, duplicate ID or unknown
+snapshot refuses with MAPPING_REFUSED and non-zero exit **before publication**.
+There is no fallback to an older poll, a percentage, or an empty station list.
+After streaming has delivered the remainder, rerun. A real population decrease
+is allowed when the new poll exactly matches its own raw inventory.
 
-| Bảng | Grain | Dùng để |
-|---|---|---|
-| `gbfs_station_information_current` | 1 dòng = 1 `station_id` GBFS | Danh sách trạm hiện tại |
-| `station_id_bridge_current` | 1 dòng = 1 `mapping_key`; mỗi `trip_station_id` có đúng 1 dòng | `LEFT JOIN` từ `silver.trips` hoặc `gold.station_hourly_metrics` theo `trip_station_id`; không nhân đôi số chuyến |
-| `station_mapping_snapshot` | 1 dòng = 1 phiên bản `short_name` của 1 `station_id` GBFS (SCD2) | Lịch sử mapping quan sát được |
+The current model reads only the proven snapshot/poll and rechecks its inventory
+in a pre-hook. The snapshot pre-hook also verifies the current table is exactly
+that projection before any invalidation. A direct dbt snapshot/run without proof
+refuses. Proof variables are internal trusted-wrapper input, not a user-supplied
+override or cryptographic attestation: do not forge/edit/reuse them manually.
+Use the guarded command, one dbt writer at a time; arbitrary manual SQL or altered
+project code is outside this operating boundary.
 
-## Lịch sử (SCD2)
+Raw archive is trusted source evidence already produced by the GBFS poller.
+MinIO archive failure can block this analytics job while live serving continues.
+No change to ingestion, Kafka or Spark contracts is required. Snapshot expiry
+causes refusal; rerun to obtain a new bound proof. The 20,000-station / 32 MiB raw
+limits bound this local feed check, not historical Trip processing.
 
-- `short_name` đổi: dòng cũ đóng, dòng mới mở tại `collected_at` của lần poll (không phải giờ chạy dbt). Đổi tên trạm không tạo phiên bản mới.
-- Trạm không còn trong lần poll hiện tại: dòng đang mở được đóng theo **giờ chạy dbt**; trạm quay lại thì mở dòng mới.
-- Danh sách trạm rỗng làm test `gbfs_station_information_current_not_empty` lỗi và `dbt build` bỏ qua snapshot, nên lịch sử không bị đóng hàng loạt. Chạy `dbt snapshot` riêng lẻ **không** có lớp bảo vệ này.
+## Observed history, not as-of mapping (D3)
 
-**Giới hạn:**
+station_mapping_snapshot records observed short_name changes and removals.
+Changes open at collected_at; removals close at dbt run time. Return observations
+can overlap a previous closed interval; overlap remains WARN, while multiple
+open rows or non-positive closed intervals fail. This is an accepted observed-log
+limitation, not an as-of guarantee. Do not join this log to historical trips as
+though exactly one version must match every instant.
 
-- Lịch sử bắt đầu từ lần chạy snapshot đầu tiên. Thay đổi xảy ra rồi mất đi giữa hai lần chạy sẽ không được ghi; nên chạy ít nhất một lần mỗi ngày, theo chu kỳ poll 24 giờ.
-- Trip History 01–10/2026 có trước thời điểm quan sát. Dùng `station_id_bridge_current` cho giai đoạn này là **áp ngược mapping hiện tại**, không phải mapping đã kiểm chứng tại thời điểm chuyến đi.
-- Nếu mạng lưới thật sự giảm hơn 10% số trạm, mọi lần poll mới sẽ bị coi là chưa đủ. Test cảnh báo `gbfs_station_information_current_is_newest_poll` báo việc này; khi đó cần xem lại ngưỡng.
+A partial poll must never manufacture a removal/return cycle. D3 does not waive
+the F1 boundary. Genuine removal/return remains supported.
 
-## Kiểm tra
+## Coverage (D4)
 
-| Test | Mức |
-|---|---|
-| Khóa duy nhất/not null, `accepted_values` của `mapping_status` (`schema.yml`) | error |
-| `station_id_bridge_current_keeps_all_ids`, `..._status_consistent` | error |
-| `gbfs_station_information_current_not_empty` | error |
-| `station_mapping_snapshot_scd2_valid`: tối đa một dòng mở mỗi trạm | error |
-| `station_hourly_metrics_grain_unique`, `station_hourly_metrics_reconciles_silver_trips` | error |
-| `station_id_bridge_current_match_rate`: dưới 95% lượt START/END có ID khớp được (`station_mapping_min_match_rate`; **số tạm, chờ xác nhận**; kết quả đo thật ở dưới) | warn |
-| `station_id_bridge_current_no_ambiguous`, `gbfs_station_information_current_is_newest_poll`, `station_mapping_snapshot_no_overlap` | warn |
+The 95% match-rate threshold is WARN-only and provisional. Denominator: START/END
+endpoints with a station ID; publish numerator/denominator and observed period.
+Keep unmatched and ambiguous. The author's January measurement was 96.5%
+(3,494,591 / 3,622,649 present-ID endpoints against 25 December GBFS); it is not
+independent full-workload acceptance and does not validate historical identity.
 
-**Đo trên dữ liệu thật (Trip History 2026-01, đối chiếu với danh sách trạm GBFS lấy ngày 25/12/2026):** 96,5% lượt START/END có ID khớp được (3.494.591 / 3.622.649), không có ID `AMBIGUOUS`. 85 trip ID không khớp; 68 trong số đó có một trạm GBFS hiện tại trong vòng 150 m, nên có thể đã dời chỗ hoặc đổi mã (chưa kiểm chứng). Mới đo một tháng; ngưỡng 95% vẫn là số tạm.
+## Gold metric meaning (D1)
 
-## Cách chạy
+station_hourly_metrics grain is station x New York local date x hour x direction.
+Count a START or END only for trip validity OK/UNCERTAIN and that endpoint's
+timezone status OK. ENDED_BEFORE_STARTED/UNPARSABLE trips are excluded entirely;
+AMBIGUOUS/NONEXISTENT endpoints are excluded. NULL station is a retained group.
+trip_count is eligible endpoint count; never sum START+END as total trips.
 
-Chỉ chạy khi Silver Batch đã `COMPLETE` (`batch/README.md`, "Hợp đồng với bên đọc").
+## Run
+
+Prerequisites: existing infrastructure ready; raw archival enabled; Batch Silver
+exit 0 AND publication COMPLETE exit 0; no overlapping Silver/dbt writer.
+This command does not schedule Airflow or replace its Silver publication gate.
 
 ```bash
-# Mapping, snapshot và test của chúng (đúng thứ tự, có lớp bảo vệ danh sách rỗng)
-docker compose --profile tools run --rm dbt build \
-  --select +station_id_bridge_current +station_mapping_snapshot --indirect-selection cautious
-
-# Chạy riêng từng bước
-docker compose --profile tools run --rm dbt run --select +station_id_bridge_current
-docker compose --profile tools run --rm dbt snapshot --select station_mapping_snapshot
-docker compose --profile tools run --rm dbt test \
+docker compose --profile tools run --rm --no-deps -w /app --entrypoint python dbt \
+  -m models.station_mapping build --profiles-dir /app/profiles \
   --select +station_id_bridge_current +station_mapping_snapshot \
   --indirect-selection cautious
 
-# Hai test của station_hourly_metrics (cần chạy model của #29 trước)
-docker compose --profile tools run --rm dbt test \
-  --select station_hourly_metrics_grain_unique station_hourly_metrics_reconciles_silver_trips
+# Gold only (no GBFS snapshot invalidation)
+docker compose --profile tools run --rm --no-deps dbt run --select station_hourly_metrics
 
-# Test tích hợp: tự tạo và xóa schema mod02_itest_*, không đụng silver/gold
-docker compose --profile tools run --rm -v "$PWD/tests:/app/tests:ro" -w /app \
-  --entrypoint python dbt tests/data_quality/test_station_mapping.py -v
+# Isolated fixtures: creates/removes only owned mod02_itest_* schemas and raw buckets.
+docker compose --profile tools run --rm --no-deps -w /app \
+  -v "$PWD/tests:/app/tests:ro" --entrypoint python dbt \
+  -m unittest tests.data_quality.test_station_mapping -v
 ```
 
-`--indirect-selection cautious` bỏ qua test cần model ngoài phần được chọn, ở đây là test của `station_hourly_metrics`.
+dbt needs the configured read access to raw MinIO (same Compose S3 environment)
+and Trino. Targets still follow the dbt profile. Tests need a disposable backend;
+do not point acceptance fixtures at production. They also support
+PR63_EVIDENCE_DIR to retain per-invocation manifest/run_results/logs.
+
+Do not bypass the wrapper with manually supplied station_information_poll_proof.
+Do not run unguarded snapshot commands or downstream after a refusal. Stop on
+non-zero exit; resolve raw delivery/ingestion and rerun the guarded command.

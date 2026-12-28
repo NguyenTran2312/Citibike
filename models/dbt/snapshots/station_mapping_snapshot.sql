@@ -9,6 +9,7 @@
 {{
     config(
         unique_key='station_id',
+        pre_hook="{{ mapping_guard(true) }}",
         strategy='check',
         check_cols=['short_name'],
         updated_at='collected_at',

@@ -11,6 +11,10 @@ import subprocess
 import tempfile
 import unittest
 import uuid
+import sys
+import shutil
+
+import boto3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -77,6 +81,11 @@ class StationMappingTest(unittest.TestCase):
         run = uuid.uuid4().hex[:8]
         self.silver = f"mod02_itest_{run}_silver"
         self.gold = f"mod02_itest_{run}_gold"
+        self.bucket = f"mod02-itest-{run}"
+        self.s3 = boto3.client("s3", endpoint_url=os.environ["S3_ENDPOINT_URL"])
+        self.s3.create_bucket(Bucket=self.bucket)
+        self.addCleanup(self.s3.close)
+        self.addCleanup(self.drop_bucket)
         self.connection = trino.dbapi.connect(host=HOST, port=PORT, user="mod02-itest",
                                               catalog=CATALOG)
         self.addCleanup(self.connection.close)
@@ -103,6 +112,12 @@ class StationMappingTest(unittest.TestCase):
             for ride, start_id, end_id, start, end, start_tz, end_tz, validity in TRIPS)
         self.sql(f"INSERT INTO {CATALOG}.{self.silver}.trips VALUES {rows}")
 
+    def drop_bucket(self):
+        for page in self.s3.get_paginator("list_objects_v2").paginate(Bucket=self.bucket):
+            for obj in page.get("Contents", []):
+                self.s3.delete_object(Bucket=self.bucket, Key=obj["Key"])
+        self.s3.delete_bucket(Bucket=self.bucket)
+
     def drop_schema(self, schema):
         for (table,) in self.sql(f"SHOW TABLES FROM {CATALOG}.{schema}"):
             self.sql(f'DROP TABLE {CATALOG}.{schema}."{table}"')
@@ -113,7 +128,15 @@ class StationMappingTest(unittest.TestCase):
         cursor.execute(statement)
         return cursor.fetchall()
 
-    def add_poll(self, poll_id, stations, collected_at):
+    def add_poll(self, poll_id, stations, collected_at, arrived_ids=None):
+        envelope = {"poll_id": poll_id, "collected_at": collected_at.isoformat(),
+                    "payload": {"data": {"stations": [{"station_id": s} for s in stations]}}}
+        key = f"gbfs/station_information/date={collected_at:%Y-%m-%d}/{poll_id}/raw.json"
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=json.dumps(envelope).encode())
+        observed = stations if arrived_ids is None else {s: stations[s] for s in arrived_ids}
+        self.insert_poll_rows(poll_id, observed, collected_at)
+
+    def insert_poll_rows(self, poll_id, stations, collected_at):
         stamp = collected_at.strftime("%Y-%m-%d %H:%M:%S") + " UTC"
         rows = ", ".join(
             f"('{station}', '{poll_id}', TIMESTAMP '{stamp}', 'Station {station}', "
@@ -121,21 +144,44 @@ class StationMappingTest(unittest.TestCase):
             for station, short_name in stations.items())
         self.sql(f"INSERT INTO {CATALOG}.{self.silver}.gbfs_station_information VALUES {rows}")
 
-    def dbt(self, *arguments):
+    def dbt(self, *arguments, direct=False, proof=None):
         """Run dbt; return (exit code, {node name: status})."""
         target = Path(self.workdir.name, "target")
+        guarded = not direct and (arguments[0] == "snapshot" or any(
+            "station_id_bridge_current" in a or "station_mapping_snapshot" in a for a in arguments))
+        executable = [sys.executable, "-m", "models.station_mapping"] if guarded else ["dbt"]
+        variables = {"silver_schema": self.silver}
+        if proof is not None:
+            variables["station_information_poll_proof"] = proof
+        extra = ["--silver-schema", self.silver] if guarded else []
+        report_path = target / "run_results.json"
+        report_path.unlink(missing_ok=True)
         result = subprocess.run(
-            ["dbt", *arguments, "--project-dir", str(PROJECT),
+            [*executable, *arguments, *extra, "--project-dir", str(PROJECT),
              "--profiles-dir", self.workdir.name, "--target-path", str(target),
              "--log-path", self.workdir.name, "--no-partial-parse",
-             "--vars", json.dumps({"silver_schema": self.silver})],
+             "--vars", json.dumps(variables)],
             capture_output=True, text=True,
-            env={**os.environ, "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+            env={**os.environ, "RAW_BUCKET": self.bucket, "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
         self.assertIn(result.returncode, (0, 1), result.stdout + result.stderr)
         self.output = result.stdout + result.stderr
-        report = json.loads((target / "run_results.json").read_text())
+        evidence_root = os.getenv("PR63_EVIDENCE_DIR")
+        if evidence_root:
+            self.evidence_run = getattr(self, "evidence_run", 0) + 1
+            evidence = Path(evidence_root) / self._testMethodName / str(self.evidence_run)
+            evidence.mkdir(parents=True, exist_ok=True)
+            (evidence / "output.log").write_text(self.output)
+            for name in ("run_results.json", "manifest.json"):
+                if (target / name).exists():
+                    shutil.copyfile(target / name, evidence / name)
+            dbt_log = Path(self.workdir.name) / "dbt.log"
+            if dbt_log.exists():
+                shutil.copyfile(dbt_log, evidence / "dbt.log")
+        if not report_path.exists():
+            return result.returncode, {}
+        report = json.loads(report_path.read_text())
         return result.returncode, {
-            r["unique_id"].split(".")[2]: r["status"] for r in report["results"]}
+            r["unique_id"].split(".")[3 if r["unique_id"].startswith("unit_test.") else 2]: r["status"] for r in report["results"]}
 
     def build_mapping(self):
         code, statuses = self.dbt("build", *MAPPING)
@@ -192,9 +238,7 @@ class StationMappingTest(unittest.TestCase):
 
         # g1 changes id, g2 disappears, g8 is new; the partial poll is ignored.
         self.add_poll("p2", CHANGED_POLL, second)
-        self.add_poll("p2-partial", {"g1": "1.1"}, second + timedelta(hours=1))
-        statuses = self.build_mapping()
-        self.assertEqual(statuses["gbfs_station_information_current_is_newest_poll"], "warn")
+        self.build_mapping()
         rows = self.history()
         self.assertEqual([r for r in rows if r[0] == "g1"], [
             ("g1", "5000.1", first.timestamp(), False),
@@ -218,8 +262,7 @@ class StationMappingTest(unittest.TestCase):
         self.sql(f"DELETE FROM {CATALOG}.{self.silver}.gbfs_station_information")
         code, statuses = self.dbt("build", *MAPPING)
         self.assertEqual(code, 1)
-        self.assertEqual(statuses["station_mapping_snapshot"], "skipped")
-        self.assertEqual(statuses["station_id_bridge_current"], "skipped")
+        self.assertIn("MAPPING_REFUSED", self.output)
         self.assertEqual(self.history(), before)
 
     def test_station_hourly_metrics_tests_detect_bad_rows(self):
@@ -235,6 +278,92 @@ class StationMappingTest(unittest.TestCase):
         self.sql(f"INSERT INTO {table} SELECT * FROM {table} WHERE station_id IS NULL")
         code, statuses = self.dbt("test", "--select", *names)
         self.assertEqual((code, statuses), (1, dict.fromkeys(names, "fail")), self.output)
+
+
+    def test_partial_poll_refusal_completion_removal_and_return(self):
+        stations = {f"g{i}": f"s{i}" for i in range(100)}
+        first, second = NOW - 5 * DAY, NOW - 4 * DAY
+        self.add_poll("full100", stations, first)
+        self.build_mapping()
+        before = self.history()
+        current = f"{CATALOG}.{self.gold}.gbfs_station_information_current"
+        before_current = self.sql(f"SELECT * FROM {current} ORDER BY station_id")
+        self.add_poll("partial95", stations, second, arrived_ids=list(stations)[:95])
+        code, _ = self.dbt("build", *MAPPING)
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("MAPPING_REFUSED", self.output)
+        self.assertEqual(self.history(), before)
+        self.assertEqual(self.sql(f"SELECT * FROM {current} ORDER BY station_id"), before_current)
+
+        self.insert_poll_rows("partial95", {s: stations[s] for s in list(stations)[95:]}, second)
+        self.build_mapping()
+        self.assertEqual(self.history(), before, "no false close/reopen after completion")
+        self.assertEqual(self.sql(f"SELECT count(*) FROM {current}"), [[100]])
+        self.build_mapping()
+        self.assertEqual(self.history(), before, "rerun must not add versions")
+
+        removed = dict(list(stations.items())[:80])
+        self.add_poll("real_removal80", removed, NOW - 3 * DAY)
+        self.build_mapping()
+        self.assertEqual(self.sql(f"SELECT count(*) FROM {current}"), [[80]])
+        self.assertEqual(sum(row[3] for row in self.history()), 80)
+
+        self.add_poll("real_return100", stations, NOW - 2 * DAY)
+        statuses = self.build_mapping()
+        self.assertEqual(sum(row[3] for row in self.history()), 100)
+        self.assertEqual(len(self.history()), 120)
+        self.assertEqual(statuses["station_mapping_snapshot_scd2_valid"], "pass")
+        self.assertEqual(statuses["station_mapping_snapshot_no_overlap"], "warn")
+
+    def test_direct_snapshot_and_wrong_proof_cannot_bypass_guard(self):
+        from models.station_mapping import prepare_poll_proof
+        self.add_poll("p1", FIRST_POLL, NOW - DAY)
+        self.build_mapping()
+        before = self.history()
+        code, _ = self.dbt("snapshot", "--select", "station_mapping_snapshot", direct=True)
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("MAPPING_REFUSED", self.output)
+        self.assertEqual(self.history(), before)
+
+        proof = prepare_poll_proof(self.connection, self.s3, self.bucket, CATALOG, self.silver)
+        proof["station_ids"] = proof["station_ids"][:-1]
+        code, _ = self.dbt("snapshot", "--select", "station_mapping_snapshot", direct=True, proof=proof)
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("MAPPING_REFUSED", self.output)
+        self.assertEqual(self.history(), before)
+
+        proof = prepare_poll_proof(self.connection, self.s3, self.bucket, CATALOG, self.silver)
+        self.sql(f"DELETE FROM {CATALOG}.{self.gold}.gbfs_station_information_current WHERE station_id = 'g1'")
+        code, _ = self.dbt("snapshot", "--select", "station_mapping_snapshot", direct=True, proof=proof)
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("MAPPING_REFUSED", self.output)
+        self.assertEqual(self.history(), before)
+
+    def test_missing_or_mismatched_raw_refuses_before_publication(self):
+        self.add_poll("p1", FIRST_POLL, NOW - DAY)
+        self.build_mapping()
+        before = self.history()
+        p2 = NOW
+        self.add_poll("p2", CHANGED_POLL, p2)
+        key = f"gbfs/station_information/date={p2:%Y-%m-%d}/p2/raw.json"
+        self.s3.delete_object(Bucket=self.bucket, Key=key)
+        code, _ = self.dbt("build", *MAPPING)
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("MAPPING_REFUSED", self.output)
+        self.assertEqual(self.history(), before)
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=json.dumps({
+            "poll_id": "wrong", "collected_at": p2.isoformat(),
+            "payload": {"data": {"stations": [{"station_id": s} for s in CHANGED_POLL]}}}).encode())
+        code, _ = self.dbt("build", *MAPPING)
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("MAPPING_REFUSED", self.output)
+        self.assertEqual(self.history(), before)
+
+    def test_gold_authored_dbt_unit_fixtures(self):
+        code, statuses = self.dbt("test", "--select", "test_type:unit")
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(len(statuses), 2, self.output)
+        self.assertEqual(set(statuses.values()), {"pass"}, self.output)
 
 
 if __name__ == "__main__":
