@@ -81,6 +81,19 @@ snapshot are also sequential, not a multi-table transaction. A failed Gold build
 can leave some new Gold tables visible. No Gold COMPLETE marker or atomic view
 switch is added by this extension.
 
+`station_hourly_metrics` is a full rebuild that runs one query per local month
+(`models/dbt/macros/table_by_month.sql`), because one GROUP BY over many months
+exceeds Trino's 512 MB per-node limit. Months follow `trip_date`, the endpoint's own
+date, not the archive month. All months go to `station_hourly_metrics__dbt_tmp`,
+which replaces the published table only after the last one. A failure keeps the old
+table, and the next build drops the leftover. Its grain test also runs per month.
+
+Measured 2026-12-29 with synthetic trips at the real Jan–Oct monthly counts
+(40.2 million): the one-query build failed on the limit. The monthly build passed
+34/34 dbt nodes in 93 s; its largest insert used 358 MB. The largest query of the
+whole build was the `station_id_bridge_current_keeps_all_ids` test at 395 MB. This
+is Gold memory evidence only, not Spark, disk or real Jan–Oct acceptance.
+
 Use one Silver/Gold writer at a time. Downstream runs only after current Silver
 COMPLETE **and** successful `dbt_gold_and_quality` **and** current-lineage
 `pipeline_summary`/`air02_tasks.py status` PASS. Keep downstream consumers and
