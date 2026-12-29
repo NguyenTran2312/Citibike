@@ -96,6 +96,15 @@ with DAG(
         retry_delay=timedelta(seconds=60),
         execution_timeout=timedelta(minutes=5),
     )
+    gold = AttemptAwareBashOperator(
+        task_id="dbt_gold_and_quality",
+        bash_command="exec python3 /opt/airflow/launcher/citibike_job.py run gold-build --deadline-seconds 3600",
+        append_env=True,
+        skip_on_exit_code=None,
+        do_xcom_push=True,
+        pool=POOL,
+        execution_timeout=timedelta(minutes=95),
+    )
     summary = PythonOperator(
         task_id="pipeline_summary",
         python_callable=pipeline_summary,
@@ -103,6 +112,6 @@ with DAG(
         execution_timeout=timedelta(minutes=2),
     )
 
-    validate >> infrastructure >> download >> bronze >> silver >> gate >> trino
-    for required in (validate, infrastructure, download, bronze, silver, gate, trino):
+    validate >> infrastructure >> download >> bronze >> silver >> gate >> trino >> gold
+    for required in (validate, infrastructure, download, bronze, silver, gate, trino, gold):
         required >> summary

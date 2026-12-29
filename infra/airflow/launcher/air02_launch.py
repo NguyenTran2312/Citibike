@@ -56,12 +56,13 @@ def resource_admission(cfg, ctx, env, month, support):
             raise ValueError("resource admission month disagrees with the dispatched CLI month")
         resources = support("air02_resources")
         expected = resources.observe_identity(observation_config(cfg))
-        if ctx.task_id == "spark_silver":
+        if ctx.task_id in ("spark_silver", "dbt_gold_and_quality"):
             trino = support("air02_trino")
             client = trino.TrinoClient(env.get("AIR02_TRINO_ENDPOINT", "http://trino:8080"),
                                        env.get("AIR02_TRINO_USER", "citibike-air02"))
-            rows, _ = client.query('SELECT partition.source_month FROM iceberg.bronze."citibike_trips$partitions"',
-                                   time.monotonic() + 120)
+            sql = ('SELECT partition.source_month FROM iceberg.bronze."citibike_trips$partitions"'
+                   if ctx.task_id == "spark_silver" else 'SELECT DISTINCT source_month FROM iceberg.silver.trips')
+            rows, _ = client.query(sql, time.monotonic() + 120)
             months = {month}
             for row in rows:
                 if len(row) != 1:

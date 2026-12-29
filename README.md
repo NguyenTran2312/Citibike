@@ -2,6 +2,9 @@
 **Xây dựng hệ thống xử lý dữ liệu Batch và Streaming để phân tích nhu cầu sử dụng và giám sát trạng thái trạm xe đạp Citi Bike**
 
 
+Candidate capstone extension: [Historical Gold dashboard and nine-task orchestration](docs/gold-dashboard-orchestration.md).
+Implementation/fixture checks are separate from scheduler deployment, full NYC Jan–Oct validation and team acceptance.
+
 ## 📁 Project Structure
 
 ```text

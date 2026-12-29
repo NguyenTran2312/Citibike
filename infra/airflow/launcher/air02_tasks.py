@@ -23,9 +23,11 @@ import air02_contracts as contracts
 DAG_ID = "citibike_batch_pipeline"
 EXECUTION_KEY = "air02_execution"
 WRITERS = {"download_trip_history": "download", "spark_bronze": "bronze-receipt",
-           "spark_silver": "silver-bound", "verify_silver_publication": "gate"}
+           "spark_silver": "silver-bound", "verify_silver_publication": "gate",
+           "dbt_gold_and_quality": "gold-build"}
 SERVICES = {"download_trip_history": "trip-downloader", "spark_bronze": "spark-batch",
-            "spark_silver": "spark-batch-silver", "verify_silver_publication": "spark-batch-silver"}
+            "spark_silver": "spark-batch-silver", "verify_silver_publication": "spark-batch-silver",
+            "dbt_gold_and_quality": "dbt"}
 
 
 def _require(condition, reason):
@@ -217,11 +219,14 @@ def _task_env(task_id, identity, dependencies):
     if task_id == "verify_silver_publication":
         values["CITIBIKE_SILVER_RESULT"] = contracts.canonical_bytes(
             dependencies["spark_silver"]["result"]).decode("utf-8")
-    if task_id == "check_trino_readiness":
+    if task_id in ("check_trino_readiness", "dbt_gold_and_quality"):
         values["AIR02_PUBLICATION_RESULT"] = contracts.canonical_bytes(
             dependencies["verify_silver_publication"]["result"]).decode("utf-8")
         values["AIR02_BRONZE_RECEIPT"] = contracts.canonical_bytes(
             dependencies["spark_bronze"]["result"]["bronze"]).decode("utf-8")
+    if task_id == "dbt_gold_and_quality":
+        values["AIR02_GOLD_INPUT"] = contracts.canonical_bytes(
+            dependencies["check_trino_readiness"]["result"]).decode("utf-8")
     return values
 
 
