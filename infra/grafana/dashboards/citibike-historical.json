@@ -3,7 +3,7 @@
   "title": "Citi Bike Historical (Gold)",
   "description": "Public Citi Bike Trip History only; counts do not represent all actual trips. Gold eligible endpoints, not all Silver rides: START and END are separate populations; never add them as total trips. D1: OK/UNCERTAIN trips with the respective endpoint DST status OK. New York local hourly bucket starts in [from,to); choose whole local hours for exact range counts. NULL station is retained in totals/trends and the demand table, omitted from Top 10. Station filter applies everywhere. Direction affects only hour/weekday trends. Names are current labels, not historical station identity.",
   "schemaVersion": 39,
-  "version": 2,
+  "version": 3,
   "editable": true,
   "timezone": "America/New_York",
   "time": {
@@ -107,10 +107,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "locale",
-          "decimals": 0
+          "unit": "string"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
@@ -122,12 +138,23 @@
       "options": {
         "orientation": "vertical",
         "showValue": "auto",
+        "stacking": "none",
+        "barWidth": 0.97,
+        "groupWidth": 0.7,
+        "barRadius": 0,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
         "legend": {
-          "displayMode": "hidden"
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
         },
         "xField": "hour_of_day",
         "tooltip": {
-          "mode": "single"
+          "mode": "single",
+          "sort": "none"
         }
       }
     },
@@ -148,10 +175,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "locale",
-          "decimals": 0
+          "unit": "string"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
@@ -163,12 +206,23 @@
       "options": {
         "orientation": "vertical",
         "showValue": "auto",
+        "stacking": "none",
+        "barWidth": 0.97,
+        "groupWidth": 0.7,
+        "barRadius": 0,
+        "fullHighlight": false,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
         "legend": {
-          "displayMode": "hidden"
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom",
+          "calcs": []
         },
         "xField": "weekday",
         "tooltip": {
-          "mode": "single"
+          "mode": "single",
+          "sort": "none"
         }
       }
     },
@@ -189,10 +243,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "locale",
-          "decimals": 0
+          "unit": "string"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
@@ -222,10 +292,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "locale",
-          "decimals": 0
+          "unit": "string"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {
@@ -255,10 +341,26 @@
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "locale",
-          "decimals": 0
+          "unit": "string"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byType",
+              "options": "number"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
       },
       "targets": [
         {

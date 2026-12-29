@@ -57,6 +57,56 @@ class HistoricalDashboardTests(unittest.TestCase):
         self.assertEqual(direction['current']['value'], 'START')
         self.assertEqual(direction['query'], 'START,END')
 
+    def test_bar_charts_have_complete_rendering_options(self):
+        # Grafana 12.3 provisioned partial options produced empty plot roots even
+        # with valid data. Require the rendering inputs used by BarChartPanel;
+        # changing cosmetic widths remains allowed within the supported range.
+        for panel in self.panels:
+            if panel['type'] != 'barchart':
+                continue
+            with self.subTest(panel=panel['id']):
+                options = panel['options']
+                for key in ('barWidth', 'groupWidth'):
+                    self.assertIn(key, options)
+                    self.assertIsInstance(options[key], (int, float))
+                    self.assertGreater(options[key], 0)
+                    self.assertLessEqual(options[key], 1)
+                self.assertIn(options.get('stacking'), ('none', 'normal', 'percent'))
+                self.assertIsInstance(options.get('fullHighlight'), bool)
+                self.assertIsInstance(options.get('xTickLabelRotation'), (int, float))
+                self.assertIsInstance(options.get('xTickLabelSpacing'), (int, float))
+                # Grafana 12.3 truncates labels to this length, so 0 shows every
+                # category as '...'. Leave it unset or allow a full 'Mon'/'00'.
+                if 'xTickLabelMaxLength' in options:
+                    self.assertGreaterEqual(options['xTickLabelMaxLength'], 3)
+                self.assertEqual(options['xField'],
+                                 'hour_of_day' if panel['id'] == 3 else 'weekday')
+                self.assertFalse(options['legend'].get('showLegend', True))
+                self.assertIn(options['legend']['displayMode'], ('list', 'table'))
+
+    def test_string_dimensions_keep_exact_display_and_counts_are_numeric(self):
+        # String unit prevents Grafana from reinterpreting identifiers such as
+        # 5000.10/5000.1/00007, numeric station names and zero-padded hour labels.
+        # Only numeric fields may receive locale/decimal formatting.
+        for panel in self.panels:
+            if panel['type'] == 'stat':
+                continue
+            with self.subTest(panel=panel['id']):
+                config = panel['fieldConfig']
+                self.assertEqual(config['defaults'].get('unit'), 'string')
+                self.assertNotIn('decimals', config['defaults'])
+                numeric = []
+                for override in config['overrides']:
+                    properties = {p['id']: p['value'] for p in override['properties']}
+                    if properties.get('unit') != 'string' and 'unit' in properties:
+                        self.assertEqual(override['matcher'],
+                                         {'id': 'byType', 'options': 'number'})
+                    if override['matcher'] == {'id': 'byType', 'options': 'number'}:
+                        numeric.append(properties)
+                self.assertEqual(len(numeric), 1)
+                self.assertEqual(numeric[0].get('unit'), 'locale')
+                self.assertEqual(numeric[0].get('decimals'), 0)
+
     def test_datasource_schema_is_gold_live_preserved(self):
         text = (GRAFANA / 'datasources.yml').read_text()
         trino = text[text.index('uid: citibike-trino'):]
