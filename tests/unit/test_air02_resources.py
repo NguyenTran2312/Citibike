@@ -115,6 +115,21 @@ class ResourceFaultTests(unittest.TestCase):
         result = resources.validate_report(report, expected, "spark_silver", "2026-03", now)
         self.assertEqual(result["verdict"], "PASS")
 
+    def test_gold_requires_full_silver_union_and_separate_peak_budget(self):
+        report = self.report()
+        report["stage_demands"]["dbt_gold_and_quality"] = report["stage_demands"]["spark_bronze"]
+        now = "2026-12-20T00:00:01Z"
+        with self.assertRaisesRegex(resources.ResourceError, "union is unknown"):
+            resources.validate_report(report, {"project":"owned-itest"}, "dbt_gold_and_quality", "2026-03", now)
+        expected = {"project":"owned-itest", "required_dataset_months":["2026-03","2026-10"]}
+        with self.assertRaisesRegex(resources.ResourceError, "omits existing"):
+            resources.validate_report(report, expected, "dbt_gold_and_quality", "2026-03", now)
+        report["dataset_months"].append("2026-10")
+        self.assertEqual(resources.validate_report(report, expected, "dbt_gold_and_quality", "2026-03", now)["verdict"],"PASS")
+        del report["stage_demands"]["dbt_gold_and_quality"]
+        with self.assertRaises(resources.ResourceError):
+            resources.validate_report(report, expected, "dbt_gold_and_quality", "2026-03", now)
+
     def test_report_hash_covers_budgets_and_atomic_write_preserves_old_on_failure(self):
         from unittest import mock
         first = self.report()
@@ -874,6 +889,196 @@ class DefaultResourceGuards(unittest.TestCase):
             change(value)
             with self.assertRaises(resources.ResourceError):
                 resources.validate_spark_runtime(value)
+
+
+class GoldCollectorWorkflowTests(unittest.TestCase):
+    """Public collect() plus real dispatch validation, with isolated host observations.
+
+    Missing Gold scope propagation in either collector branch must fail the valid
+    inventory test. The collector's declared scope must never replace the live
+    Silver union independently read by the final launcher callback.
+    """
+    NOW = "2026-12-20T00:00:01Z"
+
+    def setUp(self):
+        fixture = CollectorOwnershipTests()
+        fixture.setUp()
+        self.collector = fixture.collector
+        self.resource_error = self.collector.R.ResourceError
+
+    def _native(self, change):
+        import json
+        import socket
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        R = self.collector.R
+        runtime = runtime_record()
+        image = "sha256:" + "a" * 64
+        identity = {
+            "project": "owned-itest", "daemon_id": "native-daemon", "context": "default",
+            "resource_contract": 2, "images": {"minio": {"id": image}},
+            "spark_runtime_sha256": R.digest(runtime), "minio_container_id": "a" * 64,
+            "mc_image_id": image,
+        }
+        quotas = dict(
+            daemon_id="native-daemon", project="owned-itest", container_id="a" * 64,
+            mc_image_id=image, server_image_id=image, observed_at=self.NOW,
+            tenant_applicability="fixed-standalone-no-external-manager",
+            buckets={bucket: {"status": "success", "bucket": bucket} for bucket in R.BUCKETS})
+        with tempfile.TemporaryDirectory() as directory:
+            backing = pathlib.Path(directory)
+            quota_path = backing / "quota.json"
+            R.write_report(quota_path, {
+                "observed_at": self.NOW, "origin": "isolated test quota observation",
+                "daemon_id": "native-daemon", "domain_id": "shared",
+                "backing_id": "dev:" + str(backing.stat().st_dev),
+                "quota_unlimited": True, "quota_free_bytes": None,
+            })
+            inventory = {
+                "inventory_version": 1,
+                "config": {"project": "owned-itest", "repo": "/owned",
+                           "compose_files": ["compose.yml"]},
+                "month": "2026-03", "dataset_months": ["2026-03", "2026-10"],
+                "mappings": {realm: "shared" for realm in R.REALMS},
+                "bindings": {realm: {"kind": "docker_root" if realm == "docker" else "container_layer"}
+                             for realm in R.REALMS},
+                "domains": {"shared": {"quota_proof": str(quota_path),
+                                       "reserve_bytes": 100, "reserve_inodes": 10}},
+                "stage_demands": {
+                    "spark_silver": {"shared": {"bytes": 500, "inodes": 1}},
+                    "dbt_gold_and_quality": {"shared": {"bytes": 500, "inodes": 1}},
+                },
+            }
+            change(inventory)
+            capacity = SimpleNamespace(f_bavail=1_000_000, f_frsize=1, f_files=1000, f_favail=1000)
+            # Only hardware/Docker observations are mocked. Report assembly,
+            # proof freshness, per-stage validation and publication remain real.
+            with patch.object(R, "observe_identity", return_value=identity), \
+                 patch.object(R, "docker_observations", return_value=(
+                     {"ID": "native-daemon", "Name": socket.gethostname()}, "default", {})), \
+                 patch.object(R, "_run", return_value=json.dumps("unix:///var/run/docker.sock")), \
+                 patch.object(self.collector, "_binding_path", return_value=(backing, None, None)), \
+                 patch.object(self.collector, "_permission", return_value={"origin": "isolated observation"}), \
+                 patch.object(self.collector.os, "statvfs", return_value=capacity), \
+                 patch.object(self.collector, "collect_spark_runtime", return_value=runtime), \
+                 patch.object(self.collector, "collect_minio_quota", return_value=quotas):
+                return self.collector.collect(inventory, now=self.NOW)
+
+    def _desktop(self, change):
+        from unittest.mock import patch
+        fixture = DesktopResourceTests()
+        fixture.setUp()
+        fixture.collector = self.collector
+        fixture.desktop_fixture()
+        fixture.identity["context"] = "desktop-linux"
+        inventory = fixture.inventory
+        inventory.update(inventory_version=1, config={
+            "project": "owned-itest", "repo": "/owned", "compose_files": ["compose.yml"],
+            "docker_timeout": 7})
+        inventory["dataset_months"] = ["2026-03", "2026-10"]
+        inventory["stage_demands"] = {
+            stage: {"virtual": {"bytes": 500, "inodes": 1}, "physical": {"bytes": 500, "inodes": 0}}
+            for stage in ("spark_silver", "dbt_gold_and_quality")}
+        change(inventory)
+        R = self.collector.R
+        with patch.object(R, "observe_identity", return_value=fixture.identity), \
+             patch.object(R, "docker_observations", return_value=(
+                 {"ID": "desktop-daemon", "DockerRootDir": "/var/lib/docker"},
+                 "desktop-linux", fixture.config)):
+            # Real Desktop proof, runtime/quota and ownership validation execute
+            # against the existing structured Docker observation fixture.
+            return self.collector.collect(inventory, fixture.desktop_runner,
+                                          now=self.NOW, desktop_proof=fixture.proof())
+
+    def _collect(self, platform, change=lambda inventory: None):
+        return {"linux": self._native, "desktop": self._desktop}[platform](change)
+
+    def _admit_gold(self, report):
+        import importlib.util
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        spec = importlib.util.spec_from_file_location("gold_collect_launch", PATH.parent / "air02_launch.py")
+        launch = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(launch)
+        spec = importlib.util.spec_from_file_location("gold_collect_contracts", PATH.parent / "air02_contracts.py")
+        contracts = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(contracts)
+        R = self.collector.R
+        def query(sql, deadline):
+            self.assertEqual(sql, "SELECT DISTINCT source_month FROM iceberg.silver.trips")
+            return [["2026-03"], ["2026-10"]], []
+        trino = SimpleNamespace(TrinoClient=lambda *args: SimpleNamespace(query=query))
+        support = {"air02_contracts": contracts, "air02_resources": R, "air02_trino": trino}
+        cfg = SimpleNamespace(log_dir="/owned/logs", lock_path="/owned/logs/launch.lock", docker_timeout=7)
+        ctx = SimpleNamespace(dag_id="citibike_batch_pipeline", run_id="manual__gold_collector",
+                              task_id="dbt_gold_and_quality")
+        env = {"AIR02_RESOURCE_REQUIRED": "1", "AIR02_MONTH": "2026-03",
+               "AIR02_EXECUTION_ID": "12345678-1234-4234-8234-123456789abc",
+               "AIR02_RESOURCE_REPORT": "/owned/attestation.json"}
+        observed = R.utc_now(self.NOW)
+        with patch.object(R, "observe_identity", side_effect=lambda cfg: copy.deepcopy(report["identity"])), \
+             patch.object(R, "read_report", return_value=report), \
+             patch.object(R, "utc_now", return_value=observed):
+            callback, transport = launch.resource_admission(cfg, ctx, env, None, support.__getitem__)
+            callback()
+            callback.dispatch_guard()
+        return transport["proof"]
+
+    def test_silver_and_gold_inventory_publishes_and_dispatches_on_both_platforms(self):
+        for platform in ("linux", "desktop"):
+            with self.subTest(platform=platform):
+                try:
+                    report = self._collect(platform)
+                except self.resource_error as exc:
+                    self.fail("valid Silver+Gold inventory refused on " + platform + ": " + str(exc))
+                self.assertEqual(report["dataset_months"], ["2026-03", "2026-10"])
+                self.assertEqual(set(report["stage_demands"]), {"spark_silver", "dbt_gold_and_quality"})
+                with tempfile.TemporaryDirectory() as directory:
+                    target = pathlib.Path(directory) / "attestation.json"
+                    self.collector.R.write_report(target, report)
+                    self.assertEqual(self.collector.R.read_report(target), report)
+                proof = self._admit_gold(report)
+                self.assertEqual(proof["verdict"], "PASS")
+                self.assertEqual(proof["stage"], "dbt_gold_and_quality")
+
+    def test_missing_gold_stage_remains_refused_at_dispatch(self):
+        for platform in ("linux", "desktop"):
+            with self.subTest(platform=platform):
+                report = self._collect(platform, lambda v: v["stage_demands"].pop("dbt_gold_and_quality"))
+                with self.assertRaisesRegex(self.resource_error, "missing planned stage peak budget"):
+                    self._admit_gold(report)
+
+    def test_incomplete_gold_backing_budget_remains_refused(self):
+        for platform in ("linux", "desktop"):
+            with self.subTest(platform=platform), self.assertRaisesRegex(
+                    self.resource_error, "stage peak must cover each backing domain"):
+                self._collect(platform, lambda v: v["stage_demands"]["dbt_gold_and_quality"].pop(v["mappings"]["docker"]))
+
+    def test_insufficient_gold_capacity_remains_refused(self):
+        for platform in ("linux", "desktop"):
+            def excessive(v):
+                for demand in v["stage_demands"]["dbt_gold_and_quality"].values():
+                    demand["bytes"] = 2 ** 60
+            with self.subTest(platform=platform), self.assertRaisesRegex(self.resource_error, "capacity"):
+                self._collect(platform, excessive)
+
+    def test_out_of_scope_dataset_remains_refused(self):
+        for platform in ("linux", "desktop"):
+            with self.subTest(platform=platform), self.assertRaisesRegex(self.resource_error, "month domain"):
+                self._collect(platform, lambda v: v["dataset_months"].append("2026-11"))
+
+    def test_live_silver_union_cannot_be_replaced_by_declared_scope(self):
+        for platform in ("linux", "desktop"):
+            with self.subTest(platform=platform):
+                report = self._collect(platform, lambda v: v.update(dataset_months=["2026-03"]))
+                with self.assertRaisesRegex(self.resource_error, "omits existing input months"):
+                    self._admit_gold(report)
+
+    def test_desktop_physical_capacity_cannot_be_hidden_by_virtual_budget(self):
+        def excessive(v):
+            v["stage_demands"]["dbt_gold_and_quality"]["physical"]["bytes"] = 2 ** 60
+        with self.assertRaisesRegex(self.resource_error, "capacity"):
+            self._collect("desktop", excessive)
 
 
 if __name__ == "__main__": unittest.main()

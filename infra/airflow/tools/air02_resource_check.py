@@ -16,8 +16,9 @@ quota_proof is independently obtained, fresh JSON:
   {observed_at, origin, daemon_id, domain_id, backing_id: "dev:<stat.st_dev>",
    quota_unlimited: bool, quota_free_bytes: int|null}
 Its exact file digest is recorded. An operator must supply actual quota evidence;
-missing/old/unobservable evidence is NOT_READY. Budgets must cover full Silver
-input; final launcher admission independently compares the actual Bronze union.
+missing/old/unobservable evidence is NOT_READY. Silver/Gold budgets declare the
+full dataset scope. Final launcher admission independently compares the actual
+Bronze union for Silver, or the actual Silver union for Gold.
 
 Native Linux uses verified local paths. Docker Desktop uses --desktop-proof
 from air02_desktop_storage.ps1 plus fixed probes in existing owned services.
@@ -473,7 +474,7 @@ def _collect_desktop(inventory, cfg, identity, config, proof, observed, runner=N
             "Desktop planned stage peak budgets required")
     for stage in report["stage_demands"]:
         expected = dict(identity)
-        if stage == "spark_silver":
+        if stage in ("spark_silver", "dbt_gold_and_quality"):
             expected["required_dataset_months"] = report["dataset_months"]
         R.validate_report(report, expected, stage, report["month"], observed)
     return report
@@ -580,8 +581,8 @@ def collect(inventory, runner=None, now=None, desktop_proof=None):
     R._need(isinstance(stages, dict) and stages, "explicit stage peak budgets required")
     for stage in stages:
         expected = dict(identity)
-        if stage == "spark_silver":
-            # This is a declared budget scope, not proof of actual Bronze union.
+        if stage in ("spark_silver", "dbt_gold_and_quality"):
+            # Declared budget scope is not proof of the actual Bronze/Silver union.
             # The final launcher callback independently supplies the actual union.
             expected["required_dataset_months"] = report["dataset_months"]
         R.validate_report(report, expected, stage, report["month"], now=observed)

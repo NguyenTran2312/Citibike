@@ -25,6 +25,15 @@ services:
         read_only: true
         bind:
           create_host_path: false
+  dbt:
+    # Fixed Python adapter only in the opt-in batch overlay. Default dbt CLI is unchanged.
+    entrypoint: [python]
+    environment:
+      PYTHONPATH: /app:/app/infra/airflow/launcher
+      DBT_SEND_ANONYMOUS_USAGE_STATS: 'false'
+    volumes:
+      - ./models:/app/models:ro
+      - ./infra:/app/infra:ro
   spark-batch:
     volumes:
       - ./infra/airflow/jobs:/opt/project/airflow_jobs:ro

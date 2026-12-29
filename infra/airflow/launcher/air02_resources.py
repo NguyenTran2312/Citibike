@@ -11,7 +11,7 @@ from pathlib import Path
 
 REALMS = ("docker", "minio", "spark_driver", "spark_worker", "launcher_log")
 SERVICES = ("minio", "spark-worker", "spark-batch", "spark-batch-silver",
-            "airflow-scheduler", "trip-downloader")
+            "airflow-scheduler", "trip-downloader", "dbt")
 # docker-compose.yml names every checkout's project "citibike", so on it the services
 # that mount repository code must also come from the checkout being attested.
 SHARED_PROJECT = "citibike"
@@ -164,10 +164,10 @@ def validate_report(report, expected_identity, stage, month, now=None):
     dataset = _months(report.get("dataset_months"))
     _need(month in dataset, "resource dataset omits requested month")
     required = expected_identity.get("required_dataset_months")
-    if stage == "spark_silver":
-        _need(required is not None, "full Bronze union is unknown for Silver admission")
+    if stage in ("spark_silver", "dbt_gold_and_quality"):
+        _need(required is not None, "full input union is unknown for Silver/Gold admission")
     if required is not None:
-        _need(_months(required) <= dataset, "resource budget omits existing Bronze months")
+        _need(_months(required) <= dataset, "resource budget omits existing input months")
     if actual_expected.get("resource_contract") == 2:
         quota = report.get("minio_quota")
         _need(isinstance(quota, dict) and quota.get("daemon_id") == actual_expected.get("daemon_id")

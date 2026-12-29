@@ -23,9 +23,10 @@ PRODUCER_DEPENDENCIES = {
     "spark_silver": ("validate_parameters", "spark_bronze"),
     "verify_silver_publication": ("validate_parameters", "spark_bronze", "spark_silver"),
     "check_trino_readiness": ("validate_parameters", "spark_bronze", "verify_silver_publication"),
+    "dbt_gold_and_quality": ("validate_parameters", "spark_bronze", "verify_silver_publication", "check_trino_readiness"),
     "pipeline_summary": ("validate_parameters", "check_infrastructure", "download_trip_history",
                          "spark_bronze", "spark_silver", "verify_silver_publication",
-                         "check_trino_readiness"),
+                         "check_trino_readiness", "dbt_gold_and_quality"),
 }
 _HEX64 = re.compile(r"\A[0-9a-f]{64}\Z")
 _HEX16 = re.compile(r"\A[0-9a-f]{16}\Z")
@@ -229,7 +230,8 @@ def _writer(producer, value):
     optional = {"service", "started_at", "ended_at", "notes"}
     specific = {"download_trip_history": set(), "spark_bronze": {"bronze"},
                 "spark_silver": {"silver"},
-                "verify_silver_publication": {"expected", "status", "verdict", "reason"}}[producer]
+                "verify_silver_publication": {"expected", "status", "verdict", "reason"},
+                "dbt_gold_and_quality": {"gold"}}[producer]
     # reason is present in the accepted launcher gate, but is diagnostic only.
     required_specific = specific - {"reason"}
     _keys(value, common | required_specific, optional | (specific - required_specific))
@@ -243,10 +245,11 @@ def _writer(producer, value):
     if "service" in value:
         service = {"download_trip_history": "trip-downloader", "spark_bronze": "spark-batch",
                    "spark_silver": "spark-batch-silver",
-                   "verify_silver_publication": "spark-batch-silver"}[producer]
+                   "verify_silver_publication": "spark-batch-silver", "dbt_gold_and_quality": "dbt"}[producer]
         _require(value["service"] == service, "wrong launcher service")
     job = {"download_trip_history": "download", "spark_bronze": "bronze-receipt",
-           "spark_silver": "silver-bound", "verify_silver_publication": "gate"}[producer]
+           "spark_silver": "silver-bound", "verify_silver_publication": "gate",
+           "dbt_gold_and_quality": "gold-build"}[producer]
     _require(value.get("job") == job, "unexpected launcher job")
     _text(value.get("job_id"), "job_id")
     _text(value.get("project"), "project")
@@ -261,7 +264,9 @@ def _writer(producer, value):
         _month(value.get("month"))
     else:
         _require("month" in value and value["month"] is None, "legacy Silver/gate month must be null")
-    if producer == "spark_bronze":
+    if producer == "dbt_gold_and_quality":
+        validate_gold_receipt(value.get("gold"))
+    elif producer == "spark_bronze":
         receipt = _dict(value.get("bronze"), "Bronze receipt")
         _receipt(receipt, value["job_id"], value["month"], receipt.get("execution_id"))
     elif producer == "spark_silver":
@@ -290,7 +295,7 @@ def _result(producer, value):
     _require(producer in PRODUCER_DEPENDENCIES, "unknown producer task")
     _dict(value, "stage result")
     _bounded(value)
-    if producer in ("download_trip_history", "spark_bronze", "spark_silver", "verify_silver_publication"):
+    if producer in ("download_trip_history", "spark_bronze", "spark_silver", "verify_silver_publication", "dbt_gold_and_quality"):
         _writer(producer, value)
     elif producer == "validate_parameters":
         _require(set(value) == {"month", "dag_id", "run_id"}, "invalid Validate payload")
@@ -341,7 +346,7 @@ def _result(producer, value):
         _month(value["month"])
         states = _dict(value["tasks"], "summary task states")
         _require(set(states) == set(PRODUCER_DEPENDENCIES["pipeline_summary"]),
-                 "summary requires all seven task states")
+                 "summary requires all eight producer task states")
         _require(all(state == "success" for state in states.values()),
                  "summary contains an unsuccessful task")
         _require(value.get("verdict") == "PASS", "summary did not pass")
@@ -393,6 +398,12 @@ def validate_bronze_result(result, context, current_execution, dependency_refs):
 
 
 def _lineage(producer, result, dependencies, identity):
+    if producer == "dbt_gold_and_quality":
+        marks = result["gold"]
+        _require(marks["execution_id"] == identity["execution_id"], "Gold execution mismatch")
+        ready = dependencies["check_trino_readiness"]["result"]
+        for field, value in marks["inputs"].items():
+            _require(value == ready[field], "Gold input differs from current Trino readiness: " + field)
     validate = dependencies.get("validate_parameters")
     if validate is not None:
         context = validate["result"]
@@ -472,10 +483,49 @@ def validate_execution_envelope(payload, current_ti, execution_record, dependenc
         _require(proof["verdict"] == "PASS", "resource admission did not pass")
         _text(proof["stage"], "admission stage")
         aliases = {"download_trip_history": "download", "spark_bronze": "bronze-receipt",
-                   "spark_silver": "silver-bound"}
+                   "spark_silver": "silver-bound", "dbt_gold_and_quality": "gold-build"}
         _require(proof["stage"] in (task, aliases.get(task)), "wrong resource admission stage")
         elapsed = (_time(proof["checked_at"], "checked_at") -
                    _time(proof["observed_at"], "observed_at")).total_seconds()
         _require(-5 <= elapsed <= 300, "resource report was not fresh at recorded admission")
     _lineage(task, result, dependencies, producer)
     return payload
+
+
+GOLD_OUTPUTS = ("gold.station_hourly_metrics", "gold.station_id_bridge_current",
+                "gold.gbfs_station_information_current", "gold.station_mapping_snapshot")
+GOLD_INPUTS = ("expected_run_id", "bronze_snapshot_id", "silver_snapshot_id", "audit_snapshot_id")
+
+
+def validate_gold_receipt(value, execution_id=None):
+    _keys(_dict(value, "Gold receipt"), {"contract_version", "execution_id", "inputs", "outputs", "build", "checked_at"})
+    _require(type(value["contract_version"]) is int and value["contract_version"] == 1, "invalid Gold version")
+    validate_execution_id(value["execution_id"])
+    if execution_id is not None:
+        _require(value["execution_id"] == execution_id, "Gold execution mismatch")
+    inputs = _dict(value["inputs"], "Gold inputs")
+    _keys(inputs, set(GOLD_INPUTS))
+    _silver_run(inputs["expected_run_id"])
+    for field in GOLD_INPUTS[1:]:
+        snapshot_id(inputs[field])
+    outputs = _dict(value["outputs"], "Gold outputs")
+    _keys(outputs, set(GOLD_OUTPUTS))
+    for sid in outputs.values():
+        snapshot_id(sid)
+    build = _dict(value["build"], "dbt build")
+    _keys(build, {"invocation_id", "status", "models", "snapshots", "test_pass", "test_warn"})
+    validate_execution_id(build["invocation_id"])
+    _require(build["status"] == "PASS", "dbt build failed")
+    for field in ("models", "snapshots", "test_pass", "test_warn"):
+        _require(type(build[field]) is int and build[field] >= 0, "invalid dbt count")
+    _require(build["models"] == 3 and build["snapshots"] == 1 and
+             build["test_pass"] + build["test_warn"] >= 10, "incomplete dbt build/test coverage")
+    _time(value["checked_at"], "Gold checked_at")
+    _bounded(value)
+    return value
+
+
+def parse_gold_receipt(lines, execution_id):
+    found = [line for line in lines if line.startswith("AIR02_GOLD_RESULT ")]
+    _require(len(found) == 1, "exactly one Gold result required")
+    return validate_gold_receipt(_load_line(found[0], "AIR02_GOLD_RESULT "), execution_id)

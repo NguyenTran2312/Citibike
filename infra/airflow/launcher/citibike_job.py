@@ -119,6 +119,8 @@ JOBS: Dict[str, Job] = {j.name: j for j in (
     Job("silver-bound", "spark-batch-silver", "writer", parse="silver-ok",
         env=(("AIR02_RUNTIME_GUARD", "1"),),
         command=_spark_command("spark-batch-silver", "/opt/project/airflow_jobs/air02_batch.py", "silver")),
+    Job("gold-build", "dbt", "writer", parse="gold-build",
+        command=("/app/infra/airflow/jobs/air02_gold.py",)),
     Job("silver-status", "spark-batch-silver", "reader", env=(("SILVER_STATUS_ONLY", "1"),),
         parse="silver-status"),
     # AIR-01 experiments only (CITIBIKE_ENABLE_TEST_JOBS=1).
@@ -1169,6 +1171,12 @@ def outcome_result(cfg: Config, job: Job, ctx: TaskContext, month: Optional[str]
         result["silver"] = parse_silver_ok(outcome.lines)
     elif job.parse == "silver-status":
         result["status"] = parse_status(outcome.lines)
+    elif job.parse == "gold-build":
+        try:
+            result["gold"] = _air02_support("air02_contracts").parse_gold_receipt(
+                outcome.lines, dict(job.env)["AIR02_EXECUTION_ID"])
+        except (ValueError, KeyError):
+            result["gold"] = None
     elif job.parse == "bronze-receipt":
         try:
             result["bronze"] = _air02_support("air02_contracts").parse_bronze_receipt(
@@ -1231,6 +1239,20 @@ def cmd_run(args, env, docker: Docker, flag: StopFlag) -> int:
                 _air02_support("air02_contracts").validate_run_conf({"month": args.month}, ctx.dag_id, ctx.run_id)
             except ValueError as exc:
                 raise UsageError(str(exc)) from exc
+    elif job.name == "gold-build":
+        if (expected_id is not None or env.get("AIR02_RESOURCE_REQUIRED") != "1"
+                or ctx.task_id != "dbt_gold_and_quality" or ctx.dag_id != "citibike_batch_pipeline"):
+            raise UsageError("Gold requires AIR-02 resource admission and current lineage")
+        contracts = _air02_support("air02_contracts")
+        token = contracts.validate_execution_id(env.get("AIR02_EXECUTION_ID"))
+        keys = ("AIR02_GOLD_INPUT", "AIR02_PUBLICATION_RESULT", "AIR02_BRONZE_RECEIPT")
+        extra = [("AIR02_EXECUTION_ID", token)]
+        for key in keys:
+            text = env.get(key, "")
+            if not text or len(text.encode("utf-8")) > contracts.MAX_BYTES:
+                raise UsageError("missing or oversized Gold input: " + key)
+            extra.append((key, text))
+        job = dataclasses.replace(job, env=job.env + tuple(extra))
     elif expected_id is not None:
         raise UsageError("expected Bronze snapshot only belongs to silver-bound or gate")
     admission, proof = _resource_admission(cfg, ctx, env, args.month)
@@ -1245,6 +1267,8 @@ def cmd_run(args, env, docker: Docker, flag: StopFlag) -> int:
     if proof:
         result["air02_admission"] = proof
     if job.parse == "bronze-receipt" and outcome.launcher_exit == EXIT_OK and result["bronze"] is None:
+        result.update(launcher_exit=EXIT_CONTRACT, classification="CONTRACT_VIOLATION")
+    if job.parse == "gold-build" and outcome.launcher_exit == EXIT_OK and result["gold"] is None:
         result.update(launcher_exit=EXIT_CONTRACT, classification="CONTRACT_VIOLATION")
     if job.parse == "silver-ok" and outcome.launcher_exit == EXIT_OK and result["silver"] is None:
         log("Silver exited 0 without a valid `OK: {...}` line (run_id, bronze_snapshot_id)")

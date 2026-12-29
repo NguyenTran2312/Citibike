@@ -25,9 +25,10 @@ DAG_FILE = ROOT / "infra" / "airflow" / "dags" / "batch_pipeline.py"
 DAG_ID = "citibike_batch_pipeline"
 CHAIN = ("validate_parameters", "check_infrastructure", "download_trip_history",
          "spark_bronze", "spark_silver", "verify_silver_publication",
-         "check_trino_readiness", "pipeline_summary")
+         "check_trino_readiness", "dbt_gold_and_quality", "pipeline_summary")
 RESOURCE_TASKS = CHAIN[1:-1]
 COMMANDS = {
+    "dbt_gold_and_quality": "exec python3 /opt/airflow/launcher/citibike_job.py run gold-build --deadline-seconds 3600",
     "check_infrastructure":
         "exec python3 /opt/airflow/launcher/air02_tasks.py infrastructure",
     "download_trip_history":
@@ -153,7 +154,7 @@ class StaticDagTests(unittest.TestCase):
             self.assertNotEqual(self.dag.get_task(task_id).pool, "citibike_batch")
 
     def test_retry_and_provisional_timeout_policy(self):
-        minutes = dict(zip(CHAIN, (1, 10, 95, 95, 155, 50, 5, 2)))
+        minutes = dict(zip(CHAIN, (1, 10, 95, 95, 155, 50, 5, 95, 2)))
         for task_id in CHAIN:
             task = self.dag.get_task(task_id)
             with self.subTest(task_id=task_id):

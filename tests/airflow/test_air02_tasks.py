@@ -64,7 +64,13 @@ def result(task):
                          tasks.DAG_ID, RUN, task, 1)), service=tasks.SERVICES[task],
                      month="2026-01" if task in ("download_trip_history", "spark_bronze") else None,
                      launcher_exit=0, exit_code=0, classification="SUCCEEDED")
-        if task == "spark_bronze":
+        if task == "dbt_gold_and_quality":
+            value["gold"] = dict(contract_version=1, execution_id=ident["execution_id"],
+                inputs={key: result("check_trino_readiness")[key] for key in c.GOLD_INPUTS},
+                outputs={key: "201" for key in c.GOLD_OUTPUTS},
+                build=dict(invocation_id=str(uuid.UUID(int=5)),status="PASS",models=3,snapshots=1,test_pass=16,test_warn=0),
+                checked_at=OBSERVED)
+        elif task == "spark_bronze":
             value["bronze"] = dict(
                 receipt_version=2, job_id=value["job_id"], execution_id=ident["execution_id"],
                 month="2026-01", table=c.BRONZE_TABLE, table_uuid=str(uuid.UUID(int=2)),
@@ -152,7 +158,7 @@ class MetadataTests(MetadataFixture):
     def test_valid_recursive_current_lineage(self):
         deps = tasks.validate_dependencies(self.context, ("pipeline_summary",))
         self.assertEqual(deps["pipeline_summary"], self.envelopes["pipeline_summary"])
-        self.assertEqual(self.run.get_task_instance.call_count, 8)
+        self.assertEqual(self.run.get_task_instance.call_count, 9)
 
     def test_cleared_retry_uuid_and_old_return_cannot_pass_success(self):
         for case in ("cleared", "retry", "uuid", "start", "missing"):
@@ -203,6 +209,19 @@ class MetadataTests(MetadataFixture):
         actual = tasks.pipeline_summary(**dict(self.context, ti=self.tis["pipeline_summary"]))
         self.assertEqual(actual["result"]["tasks"], {task: "success" for task in
                          c.PRODUCER_DEPENDENCIES["pipeline_summary"]})
+
+    def test_gold_and_trino_clear_retry_or_failure_invalidates_summary(self):
+        for task in ("dbt_gold_and_quality", "check_trino_readiness"):
+            for state in ("failed", "skipped", "upstream_failed", None):
+                original = self.tis[task].state
+                self.tis[task].state = state
+                with self.subTest(task=task,state=state), self.assertRaises(AirflowException):
+                    tasks.pipeline_summary(**dict(self.context, ti=self.tis["pipeline_summary"]))
+                self.tis[task].state = original
+            self.tis[task].try_number += 1
+            with self.assertRaises(c.ContractError):
+                tasks.validate_dependencies(self.context, ("pipeline_summary",))
+            self.tis[task].try_number -= 1
 
     def test_invalid_conf_is_rejected_before_taskinstance_access(self):
         for conf in ({}, {"month": "2026-11"}, {"month": "2026-01", "sql": "SELECT 1"}):
@@ -297,6 +316,14 @@ class BashExecutionTests(MetadataFixture):
         deps = {task: self.envelopes[task] for task in
                 c.PRODUCER_DEPENDENCIES["check_trino_readiness"]}
         env = tasks._task_env("check_trino_readiness", identity("check_trino_readiness"), deps)
+        self.assertEqual(json.loads(env["AIR02_PUBLICATION_RESULT"]), result("verify_silver_publication"))
+        self.assertEqual(json.loads(env["AIR02_BRONZE_RECEIPT"]), result("spark_bronze")["bronze"])
+
+    def test_gold_receives_only_current_readiness_publication_and_receipt(self):
+        deps = {task:self.envelopes[task] for task in c.PRODUCER_DEPENDENCIES["dbt_gold_and_quality"]}
+        env = tasks._task_env("dbt_gold_and_quality", identity("dbt_gold_and_quality"), deps)
+        self.assertEqual(env["AIR02_RESOURCE_REQUIRED"], "1")
+        self.assertEqual(json.loads(env["AIR02_GOLD_INPUT"]), result("check_trino_readiness"))
         self.assertEqual(json.loads(env["AIR02_PUBLICATION_RESULT"]), result("verify_silver_publication"))
         self.assertEqual(json.loads(env["AIR02_BRONZE_RECEIPT"]), result("spark_bronze")["bronze"])
 

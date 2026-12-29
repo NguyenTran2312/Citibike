@@ -1,111 +1,118 @@
-"""Historical dashboard JSON: the settings that fail silently in Grafana.
-
-trino-datasource 1.5.2 (types.ts, datasource.ts) reads the SQL from `rawSQL` and
-drops a target without it before any request: the panel is blank and nothing is
-logged. `format` is a numeric enum: 0 time series, 1 table, 2 logs.
-"""
+"""Provisioning boundary. Actual panel SQL is exercised by the Trino fixture check."""
 import json
 import pathlib
 import re
 import unittest
 
-GRAFANA = pathlib.Path(__file__).parents[2] / "infra/grafana"
-DASHBOARD = GRAFANA / "dashboards/citibike-historical.json"
-TIME_SERIES, TABLE = 0, 1
-FORMAT_BY_PANEL_TYPE = {"timeseries": TIME_SERIES, "stat": TABLE, "table": TABLE}
-# One definition of a counted trip: OK, or only its end time is uncertain (docs/contracts.md 1.2, D3).
-COUNT_RULE = "(trip_validity = 'OK' OR (trip_validity = 'UNCERTAIN' AND started_tz_status = 'OK'))"
-# start_date/start_hour are New York wall-clock values without a zone.
-START_HOUR = "CAST(start_date AS timestamp) + start_hour * INTERVAL '1' HOUR"
-WHOLE_TABLE = "(whole table)"
-TIME_COLUMN = {3: START_HOUR, 4: "date_trunc('day', CAST(start_date AS timestamp))"}  # by panel id
-
-
-def provisioned_datasources():
-    """{uid: type} from datasources.yml (regex: PyYAML is not a direct dependency)."""
-    text = (GRAFANA / "datasources.yml").read_text(encoding="utf-8")
-    found = {}
-    for block in re.split(r"(?m)^  - ", text)[1:]:
-        fields = dict(re.findall(r"(?m)^(?:    )?(uid|type): (\S+)", block))
-        found[fields["uid"]] = fields["type"]
-    return found
+GRAFANA = pathlib.Path(__file__).parents[2] / 'infra/grafana'
 
 
 class HistoricalDashboardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dashboard = json.loads(DASHBOARD.read_text(encoding="utf-8"))
-        cls.panels = cls.dashboard["panels"]
-        cls.targets = [(p, t) for p in cls.panels for t in p["targets"]]
+        cls.dashboard = json.loads((GRAFANA / 'dashboards/citibike-historical.json').read_text())
+        cls.panels = cls.dashboard['panels']
 
-    def test_every_panel_has_a_query(self):
-        self.assertEqual(sorted(p["id"] for p in self.panels), [1, 2, 3, 4, 5, 6])
+    def test_required_seven_panels_and_stable_uid(self):
+        self.assertEqual(self.dashboard['uid'], 'citibike-historical')
+        self.assertEqual([p['id'] for p in self.panels], list(range(1, 8)))
+        self.assertEqual([p['type'] for p in self.panels],
+                         ['stat', 'stat', 'barchart', 'barchart', 'table', 'table', 'table'])
+
+    def test_plugin_boundary_gold_and_filters_everywhere(self):
         for panel in self.panels:
-            with self.subTest(panel=panel["id"]):
-                self.assertTrue(panel["targets"])
-                self.assertFalse([t for t in panel["targets"] if t.get("hide")])
+            with self.subTest(panel=panel['id']):
+                self.assertEqual(panel['datasource'], {'type': 'trino-datasource', 'uid': 'citibike-trino'})
+                self.assertEqual(len(panel['targets']), 1)
+                target = panel['targets'][0]
+                self.assertEqual(target['format'], 1)
+                self.assertNotIn('rawSql', target)
+                sql = target['rawSQL']
+                self.assertIn('iceberg.gold.station_hourly_metrics', sql)
+                self.assertNotIn('iceberg.silver', sql)
+                self.assertNotIn('approx_', sql.lower())
+                for token in ('${__from}', '${__to}', '${station:sqlstring}'):
+                    self.assertIn(token, sql)
+                self.assertEqual('${direction:sqlstring}' in sql, panel['id'] in (3, 4))
+                self.assertIn('America/New_York', sql)
 
-    def test_sql_is_in_the_field_the_plugin_reads(self):
-        for panel, target in self.targets:
-            with self.subTest(panel=panel["id"]):
-                self.assertTrue(target.get("rawSQL", "").strip())
-                self.assertNotIn("rawSql", target)
+    def test_local_timezone_exclusive_range_documented(self):
+        self.assertEqual(self.dashboard['timezone'], 'America/New_York')
+        self.assertEqual(self.dashboard['time'], {'from': '2026-01-01T05:00:00Z', 'to': '2026-11-01T04:00:00Z'})
+        for term in ('[from,to)', 'bucket', 'START', 'END'):
+            self.assertIn(term, self.dashboard['description'])
 
-    def test_format_is_the_plugin_enum_value_for_the_panel_type(self):
-        for panel, target in self.targets:
-            with self.subTest(panel=panel["id"]):
-                self.assertIs(type(target.get("format")), int)
-                self.assertEqual(target["format"], FORMAT_BY_PANEL_TYPE[panel["type"]])
+    def test_station_identity_and_direction_variable(self):
+        variables = {v['name']: v for v in self.dashboard['templating']['list']}
+        self.assertEqual(set(variables), {'station', 'direction'})
+        station = variables['station']
+        self.assertTrue(station['multi'])
+        self.assertTrue(station['includeAll'])
+        self.assertEqual(station['allValue'], "'__all'")
+        self.assertIn('__text', station['query']['rawSQL'])
+        self.assertIn('__value', station['query']['rawSQL'])
+        self.assertIn('id:', station['query']['rawSQL'])
+        self.assertIn('null:', station['query']['rawSQL'])
+        direction = variables['direction']
+        self.assertEqual(direction['current']['value'], 'START')
+        self.assertEqual(direction['query'], 'START,END')
 
-    def test_timezone_shows_new_york_values_unshifted(self):
-        self.assertEqual(self.dashboard.get("timezone"), "utc")
-        self.assertIn("New York", self.dashboard.get("description", ""))
-
-    def test_datasources_are_provisioned(self):
-        provisioned = provisioned_datasources()
+    def test_bar_charts_have_complete_rendering_options(self):
+        # Grafana 12.3 provisioned partial options produced empty plot roots even
+        # with valid data. Require the rendering inputs used by BarChartPanel;
+        # changing cosmetic widths remains allowed within the supported range.
         for panel in self.panels:
-            with self.subTest(panel=panel["id"]):
-                source = panel["datasource"]
-                self.assertEqual(provisioned.get(source["uid"]), source["type"])
-                self.assertEqual(source["type"], "trino-datasource")
+            if panel['type'] != 'barchart':
+                continue
+            with self.subTest(panel=panel['id']):
+                options = panel['options']
+                for key in ('barWidth', 'groupWidth'):
+                    self.assertIn(key, options)
+                    self.assertIsInstance(options[key], (int, float))
+                    self.assertGreater(options[key], 0)
+                    self.assertLessEqual(options[key], 1)
+                self.assertIn(options.get('stacking'), ('none', 'normal', 'percent'))
+                self.assertIsInstance(options.get('fullHighlight'), bool)
+                self.assertIsInstance(options.get('xTickLabelRotation'), (int, float))
+                self.assertIsInstance(options.get('xTickLabelSpacing'), (int, float))
+                # Grafana 12.3 truncates labels to this length, so 0 shows every
+                # category as '...'. Leave it unset or allow a full 'Mon'/'00'.
+                if 'xTickLabelMaxLength' in options:
+                    self.assertGreaterEqual(options['xTickLabelMaxLength'], 3)
+                self.assertEqual(options['xField'],
+                                 'hour_of_day' if panel['id'] == 3 else 'weekday')
+                self.assertFalse(options['legend'].get('showLegend', True))
+                self.assertIn(options['legend']['displayMode'], ('list', 'table'))
 
-    def test_queries_read_silver_trips_only(self):
-        for panel, target in self.targets:
-            with self.subTest(panel=panel["id"]):
-                tables = re.findall(r"(?i)\b(?:from|join)\s+(\S+)", target.get("rawSQL", ""))
-                self.assertEqual(tables, ["iceberg.silver.trips"])
+    def test_string_dimensions_keep_exact_display_and_counts_are_numeric(self):
+        # String unit prevents Grafana from reinterpreting identifiers such as
+        # 5000.10/5000.1/00007, numeric station names and zero-padded hour labels.
+        # Only numeric fields may receive locale/decimal formatting.
+        for panel in self.panels:
+            if panel['type'] == 'stat':
+                continue
+            with self.subTest(panel=panel['id']):
+                config = panel['fieldConfig']
+                self.assertEqual(config['defaults'].get('unit'), 'string')
+                self.assertNotIn('decimals', config['defaults'])
+                numeric = []
+                for override in config['overrides']:
+                    properties = {p['id']: p['value'] for p in override['properties']}
+                    if properties.get('unit') != 'string' and 'unit' in properties:
+                        self.assertEqual(override['matcher'],
+                                         {'id': 'byType', 'options': 'number'})
+                    if override['matcher'] == {'id': 'byType', 'options': 'number'}:
+                        numeric.append(properties)
+                self.assertEqual(len(numeric), 1)
+                self.assertEqual(numeric[0].get('unit'), 'locale')
+                self.assertEqual(numeric[0].get('decimals'), 0)
 
-    def test_one_count_rule_everywhere(self):
-        for panel, target in self.targets:
-            with self.subTest(panel=panel["id"]):
-                sql = target.get("rawSQL", "")
-                self.assertEqual(sql.count(COUNT_RULE), 1)
-                self.assertNotRegex(sql.replace(COUNT_RULE, ""), r"trip_validity\s*(=|<>|IN)|tz_status")
-
-    def test_time_axis_is_the_local_start(self):
-        for panel, target in self.targets:
-            if panel["type"] == "timeseries":
-                with self.subTest(panel=panel["id"]):
-                    self.assertTrue(target.get("rawSQL", "").startswith(
-                        f"SELECT {TIME_COLUMN[panel['id']]} AS time, count(*) AS trips FROM "))
-
-    def test_approximate_counts_are_labelled(self):
-        for panel, target in self.targets:
-            with self.subTest(panel=panel["id"]):
-                self.assertEqual("approx_" in target.get("rawSQL", ""), "estimate" in panel["title"])
-
-    def test_time_filter_is_on_the_local_start_hour(self):
-        """Every panel follows the time range, or says in its title that it does not."""
-        for panel, target in self.targets:
-            with self.subTest(panel=panel["id"]):
-                sql = target.get("rawSQL", "")
-                if WHOLE_TABLE in panel["title"]:
-                    self.assertNotIn("WHERE", sql)
-                    in_range = f"count_if({COUNT_RULE} AND $__timeFilter({START_HOUR})) AS counted_in_range"
-                    self.assertEqual(in_range in sql, panel["id"] == 6)
-                else:
-                    self.assertIn(f"WHERE {COUNT_RULE} AND $__timeFilter({START_HOUR})", sql)
+    def test_datasource_schema_is_gold_live_preserved(self):
+        text = (GRAFANA / 'datasources.yml').read_text()
+        trino = text[text.index('uid: citibike-trino'):]
+        self.assertRegex(trino, r'schema: gold\b')
+        self.assertIn('uid: citibike-postgres', text)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

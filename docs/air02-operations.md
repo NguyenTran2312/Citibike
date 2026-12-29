@@ -1,5 +1,7 @@
 # AIR-02 Batch orchestration
 
+Current candidate adds guarded `dbt_gold_and_quality` (nine tasks). See [Gold extension](gold-dashboard-orchestration.md) for its consumer/admission contract and pending verification gates. The dated eight-task acceptance below is historical and does not certify the extension.
+
 Status on 2026-12-22: the Owner has accepted Gates A, B, R and C. Gates B, R and C were accepted with exceptions, listed under [Known limits](#known-limits). This document does not authorize merging or enabling the DAG on the shared stack. AIR-01 source/evidence and Owner-closed D11/D12 remain unchanged.
 
 | Gate | What ran | Runtime source |
@@ -23,7 +25,7 @@ Gate R: all eight tasks succeeded on the first try in each run. Bronze and Silve
 
 ## Entry points and execution scope
 
-`infra/airflow/dags/batch_pipeline.py` defines `citibike_batch_pipeline`: validate parameters, check infrastructure, download, Bronze, Silver, publication gate, Trino, summary. It is paused on creation, manual (`schedule=None`, `catchup=False`), with one active run/task and the `citibike_batch` pool. Create that pool with exactly one slot in the owned deployment before scheduling. The pool supplements launcher exclusion; it cannot exclude an external writer by itself.
+`infra/airflow/dags/batch_pipeline.py` defines `citibike_batch_pipeline`: validate parameters, check infrastructure, download, Bronze, Silver, publication gate, Trino, guarded dbt Gold/DQ, summary. It is paused on creation, manual (`schedule=None`, `catchup=False`), with one active run/task and the `citibike_batch` pool. Create that pool with exactly one slot in the owned deployment before scheduling. The pool supplements launcher exclusion; it cannot exclude an external writer by itself.
 
 The sole DagRun parameter is an exact `month` string from `2026-01` through `2026-10`. No paths, commands, SQL, source URLs, resource budgets, fault switches or launcher timeouts come from DagRun configuration. Backfill validation is read-only:
 
@@ -62,7 +64,7 @@ Each task execution clears only its own XCom, creates a new UUID and binds resul
 python3 /opt/airflow/launcher/air02_tasks.py status --run-id <exact-run-id>
 ```
 
-Summary uses ALL_DONE, depends directly on all seven producers and fails if any is unsuccessful or stale. Nonzero launcher outcomes cannot become success or skip. COMPLETE may contain zero rows; Trino verifies fixed schemas, main refs, snapshot summary marks and pinned reads rather than requiring nonempty data.
+Summary uses ALL_DONE, depends directly on all eight producers and fails if any is unsuccessful or stale. Nonzero launcher outcomes cannot become success or skip. COMPLETE may contain zero rows; Trino verifies fixed schemas, main refs, snapshot summary marks and pinned reads rather than requiring nonempty data.
 
 ## Resource admission
 
@@ -136,7 +138,7 @@ Gate A requires actual pinned-engine compatibility, applicable targeted lifecycl
 
 Gate R requires two full real NYC months M1<M2 in scope and M1 replay, exact distributed before/after business-multiset comparison and current COMPLETE lineage. The comparison helper drops only the three documented processing timestamps, binds AFTER to current heads/COMPLETE, and verifies actual Iceberg ancestry. A fixture or header/partial archive is not real-data acceptance. Gate C requires all applicable unit/Batch/Streaming suites, lint/syntax/Compose checks, independent review and evidence tied to exact final bytes. FAIL/BLOCKED/INCONCLUSIVE/skips are non-PASS.
 
-No dbt Gold, maintenance, reconciliation, business-transform rewrite or architectural expansion is included. No shared-stack DAG activation, commit, push or merge is authorized by this documentation.
+The historical accepted eight-task scope did not include dbt Gold. The current candidate adds only the guarded Gold/DQ step described above; maintenance, full-scale reconciliation and business-transform rewrites remain outside this extension. No shared-stack DAG activation, commit, push or merge is authorized by this documentation.
 
 ## Gate A evidence verification and cancellation metadata
 
