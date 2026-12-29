@@ -1,7 +1,11 @@
+{{ config(materialized='table_by_month') }}
+
 -- Grain: 1 dòng = station_id x trip_date x trip_hour x direction (docs/contracts.md 1.6).
 -- Ngày và giờ là giờ địa phương New York, lấy nguyên từ Silver, không quy đổi múi giờ.
 -- Mỗi hướng chỉ xét trạng thái DST của chính đầu đó: AMBIGUOUS và NONEXISTENT không được đếm.
 -- station_id là ID của Trip History, giữ nguyên chuỗi; NULL là một nhóm riêng.
+-- Dựng lại toàn bộ, mỗi truy vấn một tháng theo trip_date (macros/table_by_month.sql) để không vượt
+-- giới hạn bộ nhớ của Trino.
 
 with trip_ends as (
 

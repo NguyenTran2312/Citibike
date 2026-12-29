@@ -279,6 +279,75 @@ class StationMappingTest(unittest.TestCase):
         code, statuses = self.dbt("test", "--select", *names)
         self.assertEqual((code, statuses), (1, dict.fromkeys(names, "fail")), self.output)
 
+    def add_trip(self, ride, start, end):
+        self.sql(f"INSERT INTO {CATALOG}.{self.silver}.trips VALUES ('{ride}', '5000.1', '7000.01', "
+                 f"TIMESTAMP '{start}', TIMESTAMP '{end}', 'OK', 'OK', DATE '{start[:10]}', "
+                 f"{int(start[11:13])}, 'OK')")
+
+    def metrics(self):
+        return sorted((tuple(row) for row in self.sql(
+            "SELECT station_id, CAST(trip_date AS varchar), trip_hour, direction, trip_count "
+            f"FROM {CATALOG}.{self.gold}.station_hourly_metrics")), key=str)
+
+    def gold_tables(self):
+        return {row[0] for row in self.sql(f"SHOW TABLES FROM {CATALOG}.{self.gold}")}
+
+    def test_station_hourly_metrics_monthly_rebuild(self):
+        build = ("run", "--select", "station_hourly_metrics")
+        trips = f"{CATALOG}.{self.silver}.trips"
+        # Each end belongs to the month of its own date, also across a month or year end.
+        self.add_trip("N1", "2025-12-31 23:55:00", "2026-01-01 00:05:00")
+        self.add_trip("N2", "2026-03-31 23:50:00", "2026-04-01 00:10:00")
+        expected = sorted([
+            ("5000.1", "2025-12-31", 23, "START", 1), ("7000.01", "2026-01-01", 0, "END", 1),
+            ("5000.1", "2026-03-10", 8, "START", 1), ("7000.01", "2026-03-10", 8, "END", 1),
+            ("5000.10", "2026-03-10", 8, "START", 1), ("8000.01", "2026-03-10", 9, "END", 1),
+            (None, "2026-03-10", 8, "START", 2), ("9999.99", "2026-03-10", 8, "END", 1),
+            ("8000.01", "2026-03-10", 8, "END", 1),
+            ("5000.1", "2026-03-31", 23, "START", 1), ("7000.01", "2026-04-01", 0, "END", 1),
+            ("5000.1", "2026-11-01", 0, "START", 1),
+        ], key=str)
+        code, _ = self.dbt(*build)
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(self.metrics(), expected)
+        for month in ("2025-12", "2026-01", "2026-03", "2026-04", "2026-11"):
+            self.assertIn(f"/5: {month}", self.output)
+
+        code, _ = self.dbt(*build)
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(self.metrics(), expected, "a rerun must replace counts, not add to them")
+
+        # November fails after the earlier months are written: readers keep the old table.
+        self.sql(f"DELETE FROM {trips} WHERE ride_id = 'N1'")
+        self.sql(f"ALTER TABLE {trips} RENAME TO {trips}_real")
+        self.sql(f"CREATE VIEW {trips} AS SELECT ride_id, start_station_id, end_station_id, "
+                 "started_at_local, ended_at_local, started_tz_status, ended_tz_status, start_date, "
+                 "IF(start_date >= DATE '2026-11-01', 1 / (start_hour - start_hour), start_hour) "
+                 f"AS start_hour, trip_validity FROM {trips}_real")
+        try:
+            code, _ = self.dbt(*build)
+        finally:
+            self.sql(f"DROP VIEW {trips}")
+            self.sql(f"ALTER TABLE {trips}_real RENAME TO {trips}")
+        self.assertEqual(code, 1, self.output)
+        self.assertIn("/3: 2026-11", self.output)
+        self.assertEqual(self.metrics(), expected, "a failed build must not publish some months")
+
+        # The next good build drops the leftovers and the months that Silver no longer has.
+        code, _ = self.dbt(*build)
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(self.metrics(), [r for r in expected if r[1] not in ("2025-12-31", "2026-01-01")])
+        self.assertEqual(self.gold_tables(), {"station_hourly_metrics"})
+
+    def test_station_hourly_metrics_with_empty_silver(self):
+        self.sql(f"DELETE FROM {CATALOG}.{self.silver}.trips")
+        code, _ = self.dbt("run", "--select", "station_hourly_metrics")
+        self.assertEqual(code, 0, self.output)
+        self.assertEqual(self.metrics(), [])
+        code, statuses = self.dbt("test", "--select", "station_hourly_metrics_grain_unique",
+                                  "station_hourly_metrics_reconciles_silver_trips")
+        self.assertEqual((code, set(statuses.values())), (0, {"pass"}), self.output)
+
 
     def test_partial_poll_refusal_completion_removal_and_return(self):
         stations = {f"g{i}": f"s{i}" for i in range(100)}
