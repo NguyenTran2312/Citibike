@@ -14,9 +14,10 @@
   {{ column }} >= date '{{ month_start }}' and {{ column }} < date '{{ month_start }}' + interval '1' month
 {%- endmacro %}
 
-{# Full rebuild of a model with a trip_date column, one local month per query.
-   Trino pushes the trip_date filter below the GROUP BY, so memory follows the
-   largest month instead of the whole history. Every month goes to the
+{# Full rebuild of a model with trip_date and direction columns, one local month
+   and one direction per query. Trino pushes both filters below the GROUP BY and
+   drops the other direction's scan, so memory follows the largest month of one
+   direction instead of the whole history. Every query writes to the
    intermediate table; the published table is replaced only after the last one,
    so readers never see a partial build and a rerun never adds to old counts.
    Silver must not change during the build (one writer at a time). #}
@@ -38,12 +39,14 @@
   {%- endcall %}
   {% for month in months %}
     {% do log('station metrics month ' ~ loop.index ~ '/' ~ (months | length) ~ ': ' ~ month[:7], info=True) %}
-    {% call statement('main') -%}
-      insert into {{ intermediate_relation }}
-      select * from (
-        {{ sql }}
-      ) where {{ in_month('trip_date', month) }}
-    {%- endcall %}
+    {% for direction in ['START', 'END'] %}
+      {% call statement('main') -%}
+        insert into {{ intermediate_relation }}
+        select * from (
+          {{ sql }}
+        ) where {{ in_month('trip_date', month) }} and direction = '{{ direction }}'
+      {%- endcall %}
+    {% endfor %}
   {% endfor %}
 
   {% if existing_relation is not none %}
