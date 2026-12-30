@@ -28,8 +28,8 @@ Grafana timezone is `America/New_York`. Epoch picker boundaries are converted to
 New York local timestamps in Trino; local **hourly bucket starts** are selected
 in `[from,to)`. Choose full local hours for exact count reconciliation. A range
 00:30–01:00 excludes bucket 00; this is not minute-level filtering of Silver.
-Default range is Jan 1 00:00 inclusive through Nov 1 00:00 exclusive, New York
-(`2026-01-01T05:00:00Z` to `2026-11-01T04:00:00Z`). Endpoint event date, not archive
+Default range is Jan 1 00:00 inclusive through Dec 1 00:00 exclusive, New York
+(`2026-01-01T05:00:00Z` to `2026-12-01T05:00:00Z`). Endpoint event date, not archive
 month, determines inclusion. Empty hours/weekdays display zero.
 
 Trino plugin 1.5.2 reads `rawSQL`, numeric table format `1`, and query variable
@@ -47,7 +47,7 @@ validate_parameters → check_infrastructure → download_trip_history → spark
 Summary additionally depends directly on all eight producers (`ALL_DONE`) and
 fails if any producer is failed, skipped, cleared or stale. The DAG stays manual,
 paused on creation, one active run/task, using the single-slot `citibike_batch` pool.
-DagRun config remains only `{ "month": "2026-01" }` through `2026-10`.
+DagRun config remains only `{ "month": "2026-01" }` through `2026-12`.
 
 The new task invokes fixed alias `gold-build` through the existing launcher and
 single-writer lock. It requires resource admission and the exact AIR-02 DAG/task.

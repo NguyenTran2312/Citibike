@@ -53,20 +53,20 @@ def envelope(task="spark_bronze", result=None, deps=None):
 
 class PrimitiveContracts(unittest.TestCase):
     def test_scope_and_backfill_order(self):
-        self.assertEqual(c.validate_run_conf({"month": "2026-10"}, "dag", "run"),
-                         {"month": "2026-10", "dag_id": "dag", "run_id": "run"})
+        self.assertEqual(c.validate_run_conf({"month": "2026-12"}, "dag", "run"),
+                         {"month": "2026-12", "dag_id": "dag", "run_id": "run"})
         self.assertEqual(c.validate_backfill_months(["2026-01", "2026-02", "2026-01"]),
                          ("2026-01", "2026-02", "2026-01"))
 
     def test_conf_fails_closed(self):
-        for value in (None, {}, {"month": None}, {"month": True}, {"month": "2026-11"},
+        for value in (None, {}, {"month": None}, {"month": True}, {"month": "2027-01"},
                       {"month": "２０２６-01"}, {"month": "2026-01\n"},
                       {"month": "2026-01", "job": "shell"}):
             with self.subTest(value=value), self.assertRaises(c.ContractError):
                 c.validate_run_conf(value, "dag", "run")
 
     def test_backfill_whole_list(self):
-        for value in (None, [], "", "2026-01", ["2026-01", ""], ["2026-01", "2026-11"]):
+        for value in (None, [], "", "2026-01", ["2026-01", ""], ["2026-01", "2027-01"]):
             with self.subTest(value=value), self.assertRaises(c.ContractError):
                 c.validate_backfill_months(value)
 
@@ -143,7 +143,7 @@ class TransportContracts(unittest.TestCase):
     def test_writer_predicates(self):
         for field, value in (("launcher_exit", True), ("launcher_exit", 99), ("exit_code", False),
                              ("classification", "FAILED"), ("job", "bronze"), ("project", ""),
-                             ("month", "2026-11")):
+                             ("month", "2027-01")):
             with self.subTest(field=field), self.assertRaises(c.ContractError):
                 c.parse_child_result("spark_bronze", "CITIBIKE_RESULT " + json.dumps(writer(**{field: value})))
 
@@ -373,7 +373,7 @@ class StrictPayloadContracts(unittest.TestCase):
         value = envelope("pipeline_summary", result)
         ti = dict(identity("pipeline_summary"), state="success")
         self.assertEqual(c.validate_execution_envelope(value, ti, identity("pipeline_summary"), {}), value)
-        for change in (dict(tasks={}), dict(month="2026-11"),
+        for change in (dict(tasks={}), dict(month="2027-01"),
                        dict(tasks=dict(result["tasks"], spark_silver="failed"))):
             changed = envelope("pipeline_summary", dict(result, **change))
             with self.assertRaises(c.ContractError):

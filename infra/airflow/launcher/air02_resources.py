@@ -134,7 +134,7 @@ def _integer(value, field):
 
 def _months(values):
     _need(isinstance(values, list) and bool(values), "dataset_months is missing")
-    _need(all(isinstance(v, str) and re.fullmatch(r"2026-(?:0[1-9]|10)", v)
+    _need(all(isinstance(v, str) and re.fullmatch(r"2026-(?:0[1-9]|1[0-2])", v)
               for v in values), "dataset_months exceeds the AIR02 month domain")
     _need(len(values) == len(set(values)), "duplicate dataset month")
     return set(values)
@@ -158,7 +158,7 @@ def validate_report(report, expected_identity, stage, month, now=None):
                        if key != "required_dataset_months"}
     _need(bool(actual_expected) and report.get("identity") == actual_expected,
           "resource identity changed")
-    _need(isinstance(month, str) and re.fullmatch(r"2026-(?:0[1-9]|10)", month),
+    _need(isinstance(month, str) and re.fullmatch(r"2026-(?:0[1-9]|1[0-2])", month),
           "month exceeds the AIR02 month domain")
     _need(report.get("month") == month, "resource month mismatch")
     dataset = _months(report.get("dataset_months"))

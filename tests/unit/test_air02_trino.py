@@ -258,8 +258,8 @@ class GateTests(unittest.TestCase):
 
     def test_bootstrap_absent_vs_unknown_and_domain(self):
         cases = [("TABLE_NOT_FOUND", "ABSENT_ALLOWED"), ("CATALOG_NOT_FOUND", None),
-                 ([], "IN_SCOPE"), ([["2026-01"], ["2026-10"]], "IN_SCOPE"),
-                 ([[None]], None), ([["2026-11"]], None), ([["2026-1"]], None)]
+                 ([], "IN_SCOPE"), ([["2026-01"], ["2026-12"]], "IN_SCOPE"),
+                 ([[None]], None), ([["2027-01"]], None), ([["2026-1"]], None)]
         for domain, expected in cases:
             with self.subTest(domain=domain):
                 def respond(method, path, sql, server):

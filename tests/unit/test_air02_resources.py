@@ -54,8 +54,21 @@ class ResourceAdmissionTests(unittest.TestCase):
         for quota in [None, 599, True, -1]:
             report=self.report();report["domains"]["shared"].update(quota_unlimited=False,quota_free_bytes=quota)
             with self.subTest(quota=quota), self.assertRaises(resources.ResourceError):self.admit(report)
-        report=self.report();report["dataset_months"]=["2026-11"]
+        report=self.report();report["dataset_months"]=["2027-01"]
         with self.assertRaises(resources.ResourceError):self.admit(report)
+    def test_admits_every_month_the_dag_offers(self):
+        contracts_spec = importlib.util.spec_from_file_location("air02_contracts", PATH.with_name("air02_contracts.py"))
+        contracts = importlib.util.module_from_spec(contracts_spec)
+        contracts_spec.loader.exec_module(contracts)
+        self.assertEqual(contracts.MONTHS[-1], "2026-12")
+        report = self.report()
+        report["dataset_months"] = list(contracts.MONTHS)
+        for month in contracts.MONTHS:
+            report["month"] = month
+            with self.subTest(month=month):
+                self.assertEqual(resources.validate_report(
+                    report, {"project": "owned-itest"}, "spark_bronze", month,
+                    now="2026-12-20T00:04:59Z")["verdict"], "PASS")
     def test_missing_realms_and_nonintegral_demands_rejected(self):
         for mutate in [lambda r:r["mappings"].pop("docker"),
                        lambda r:r["stage_demands"]["spark_bronze"]["shared"].update(bytes=True),
@@ -1065,7 +1078,7 @@ class GoldCollectorWorkflowTests(unittest.TestCase):
     def test_out_of_scope_dataset_remains_refused(self):
         for platform in ("linux", "desktop"):
             with self.subTest(platform=platform), self.assertRaisesRegex(self.resource_error, "month domain"):
-                self._collect(platform, lambda v: v["dataset_months"].append("2026-11"))
+                self._collect(platform, lambda v: v["dataset_months"].append("2027-01"))
 
     def test_live_silver_union_cannot_be_replaced_by_declared_scope(self):
         for platform in ("linux", "desktop"):

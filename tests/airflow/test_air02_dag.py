@@ -100,13 +100,13 @@ class StaticDagTests(unittest.TestCase):
     def test_required_month_param_exact_scope(self):
         param = self.dag.params.get_param("month")
         self.assertEqual(param.schema["type"], "string")
-        self.assertEqual(param.schema["enum"], ["2026-%02d" % month for month in range(1, 11)])
+        self.assertEqual(param.schema["enum"], ["2026-%02d" % month for month in range(1, 13)])
         with self.assertRaises(ParamValidationError):
             copy.deepcopy(param).resolve()
         for month in self.contracts.MONTHS:
             with self.subTest(month=month):
                 self.assertEqual(copy.deepcopy(param).resolve(month), month)
-        for value in (None, False, 202601, [], "2025-12", "2026-11", "2026-12",
+        for value in (None, False, 202601, [], "2025-12", "2026-00", "2026-13",
                       "2027-01", "2026-1", "2026-01\n", "\uff12\uff10\uff12\uff16-\uff10\uff11"):
             with self.subTest(value=value), self.assertRaises(ParamValidationError):
                 copy.deepcopy(param).resolve(value)
@@ -121,7 +121,7 @@ class StaticDagTests(unittest.TestCase):
 
     def test_validation_rejects_run_conf_before_runtime_side_effects(self):
         validate = self.dag.get_task("validate_parameters").python_callable
-        invalid = ({}, {"month": "2026-11"}, {"month": None},
+        invalid = ({}, {"month": "2027-01"}, {"month": None},
                    {"month": "2026-01", "sql": "SELECT 1"},
                    {"month": "2026-01", "endpoint": "http://untrusted"},
                    {"month": "2026-01", "allow_out_of_scope": True})

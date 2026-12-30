@@ -11,7 +11,7 @@ import re
 import uuid
 
 MAX_BYTES = 16384
-MONTHS = tuple("2026-%02d" % month for month in range(1, 11))
+MONTHS = tuple("2026-%02d" % month for month in range(1, 13))
 BRONZE_TABLE = "lakehouse.bronze.citibike_trips"
 IDENTITY_FIELDS = ("dag_id", "run_id", "task_id", "map_index", "try_number",
                    "ti_start_date", "execution_id")
@@ -59,7 +59,7 @@ def _zero(value, label):
 
 
 def _month(value):
-    _require(type(value) is str and value in MONTHS, "month must be in 2026-01..2026-10")
+    _require(type(value) is str and value in MONTHS, "month must be in 2026-01..2026-12")
     return value
 
 
