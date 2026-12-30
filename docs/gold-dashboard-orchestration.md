@@ -6,18 +6,22 @@ Implementation does not authorize deployment, data migration, commit, push or me
 
 ## Historical dashboard
 
-`citibike-historical` now reads `iceberg.gold.station_hourly_metrics`. The seven
+`citibike-historical` now reads `iceberg.gold.station_hourly_metrics`. The eight
 panels cover eligible START, eligible END, hour of day (00–23), weekday (Mon–Sun),
-Top 10 START, Top 10 END and station demand. The datasource default schema is Gold.
+Top 10 START, Top 10 END, peak hours at the Top 10 stations and station demand. The datasource default schema is Gold.
 Live dashboard and PostgreSQL datasource are unchanged.
 
 Counts retain D1: `OK`/`UNCERTAIN` trips, with the corresponding endpoint's DST
 status `OK`. START/END populations can differ. Do not add them as a trip total.
-NULL station remains in totals/trends/demand; Top 10 excludes NULL. Demand keeps
+NULL station remains in totals/trends/demand; Top 10 and peak hours exclude NULL. Demand keeps
 START and END separate. No approximate distinct or history join is used.
 
+The peak-hour table has one row per station and one column per hour. Cells are the
+share of that station's own endpoints, not counts, so stations of different size
+compare directly; the colour scale is fixed at 0–20% for every cell.
+
 Date and station filters apply to every panel. Direction affects only the two
-trend panels; fixed START/END panels say which direction they count. The station
+trend panels and the peak-hour table; fixed START/END panels say which direction they count. The station
 selector uses prefixed raw IDs (`id:<Trip ID>`; `null:` for NULL), labels include
 the ID, and All is a separate value. This preserves raw string identity, including
 unmatched IDs, apostrophes and duplicate current names. Optional labels join only

@@ -13,11 +13,11 @@ class HistoricalDashboardTests(unittest.TestCase):
         cls.dashboard = json.loads((GRAFANA / 'dashboards/citibike-historical.json').read_text())
         cls.panels = cls.dashboard['panels']
 
-    def test_required_seven_panels_and_stable_uid(self):
+    def test_required_panels_and_stable_uid(self):
         self.assertEqual(self.dashboard['uid'], 'citibike-historical')
-        self.assertEqual([p['id'] for p in self.panels], list(range(1, 8)))
+        self.assertEqual([p['id'] for p in self.panels], list(range(1, 9)))
         self.assertEqual([p['type'] for p in self.panels],
-                         ['stat', 'stat', 'barchart', 'barchart', 'table', 'table', 'table'])
+                         ['stat', 'stat', 'barchart', 'barchart', 'table', 'table', 'table', 'table'])
 
     def test_plugin_boundary_gold_and_filters_everywhere(self):
         for panel in self.panels:
@@ -33,7 +33,7 @@ class HistoricalDashboardTests(unittest.TestCase):
                 self.assertNotIn('approx_', sql.lower())
                 for token in ('${__from}', '${__to}', '${station:sqlstring}'):
                     self.assertIn(token, sql)
-                self.assertEqual('${direction:sqlstring}' in sql, panel['id'] in (3, 4))
+                self.assertEqual('${direction:sqlstring}' in sql, panel['id'] in (3, 4, 8))
                 self.assertIn('America/New_York', sql)
 
     def test_local_timezone_exclusive_range_documented(self):
@@ -83,6 +83,22 @@ class HistoricalDashboardTests(unittest.TestCase):
                                  'hour_of_day' if panel['id'] == 3 else 'weekday')
                 self.assertFalse(options['legend'].get('showLegend', True))
                 self.assertIn(options['legend']['displayMode'], ('list', 'table'))
+
+    def test_station_peak_hours_share_one_colour_scale(self):
+        panel = self.panels[7]
+        sql = panel['targets'][0]['rawSQL']
+        for hour in range(24):
+            self.assertIn(f'(WHERE h.trip_hour = {hour})', sql)
+            self.assertIn(f'AS "{hour:02d}"', sql)
+        scale = [{p['id']: p['value'] for p in o['properties']}
+                 for o in panel['fieldConfig']['overrides'] if o['matcher']['id'] == 'byRegexp']
+        # Fixed limits keep one colour meaning across hours and stations.
+        self.assertEqual([(s['min'], s['max']) for s in scale], [(0, 20)])
+
+    def test_panels_do_not_overlap(self):
+        cells = [(x, y) for p in self.panels for g in [p['gridPos']]
+                 for x in range(g['x'], g['x'] + g['w']) for y in range(g['y'], g['y'] + g['h'])]
+        self.assertEqual(len(cells), len(set(cells)))
 
     def test_string_dimensions_keep_exact_display_and_counts_are_numeric(self):
         # String unit prevents Grafana from reinterpreting identifiers such as
