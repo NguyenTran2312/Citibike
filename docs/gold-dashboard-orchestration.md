@@ -81,18 +81,28 @@ snapshot are also sequential, not a multi-table transaction. A failed Gold build
 can leave some new Gold tables visible. No Gold COMPLETE marker or atomic view
 switch is added by this extension.
 
-`station_hourly_metrics` is a full rebuild that runs one query per local month
-(`models/dbt/macros/table_by_month.sql`), because one GROUP BY over many months
-exceeds Trino's 512 MB per-node limit. Months follow `trip_date`, the endpoint's own
-date, not the archive month. All months go to `station_hourly_metrics__dbt_tmp`,
-which replaces the published table only after the last one. A failure keeps the old
-table, and the next build drops the leftover. Its grain test also runs per month.
+`station_hourly_metrics` is a full rebuild that runs one query per local month and
+direction (`models/dbt/macros/table_by_month.sql`), because one GROUP BY over many
+months, or over both directions of a busy month, exceeds Trino's 512 MB per-node
+limit. The model also sets `task_concurrency`, `max_drivers_per_task` and
+`initial_splits_per_node` for its own queries: every query scans all Silver files,
+and each parallel reader holds a large Parquet row group in memory. Months follow
+`trip_date`, the endpoint's own date, not the archive month. All months go to
+`station_hourly_metrics__dbt_tmp`, which replaces the published table only after the
+last one. A failure keeps the old table, and the next build drops the leftover. Its
+grain test also runs per month.
 
 Measured 2026-12-29 with synthetic trips at the real Jan–Oct monthly counts
 (40.2 million): the one-query build failed on the limit. The monthly build passed
 34/34 dbt nodes in 93 s; its largest insert used 358 MB. The largest query of the
 whole build was the `station_id_bridge_current_keeps_all_ids` test at 395 MB. This
 is Gold memory evidence only, not Spark, disk or real Jan–Oct acceptance.
+
+Measured 2026-12-30 with real January–November trips (43,961,075 Silver rows in 8
+files of about 425 MB): the query with both directions failed on the limit at
+2026-03. One direction per query built the table in 120 s with a largest query of
+238 MB, wrote 18,177,283 rows, reconciled with Silver, and matched the previous
+January–February result exactly.
 
 Use one Silver/Gold writer at a time. Downstream runs only after current Silver
 COMPLETE **and** successful `dbt_gold_and_quality` **and** current-lineage
