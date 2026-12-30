@@ -51,12 +51,19 @@ def verify(connection):
     assert result[6]==[['B','Shared label',13],['A','Shared label',2]],result[6]
     assert [None,'(unknown station)',7,17] in result[7],result[7]
     assert len(result[7])==4,result[7]
+    # Peak hours: each station's share by hour; the NULL station is excluded and shared names keep the ID.
+    peak={row[0]:(row[1],[round(v,2) for v in row[2:]]) for row in result[8]}
+    assert [row[0] for row in result[8]]==['Shared label [A]',"O'Brien",'Shared label [B]'],result[8]
+    assert peak['Shared label [A]'][0]=='03:00' and peak['Shared label [A]'][1][:4]==[6.67,42.22,0.0,51.11],peak
+    assert peak["O'Brien"]==('23:00',[0.0]*23+[100.0]),peak
+    assert all(len(v[1])==24 and abs(sum(v[1])-100)<0.1 for v in peak.values()),peak
     selected=panels("'id:A','id:B'",'END')
     assert selected[1]==[[50]] and selected[2]==[[15]],selected
+    assert [row[:2] for row in selected[8]]==[['Shared label [B]','00:00'],['Shared label [A]','00:00']],selected[8]
     assert selected[3][0]==['00',15] and sum(r[1] for r in selected[3])==15,selected[3]
     assert selected[4][3:5]==[['Thu',2],['Fri',13]],selected[4]
     unknown=panels("'null:'")
-    assert unknown[1]==[[7]] and unknown[2]==[[17]] and unknown[5]==[] and unknown[6]==[],unknown
+    assert unknown[1]==[[7]] and unknown[2]==[[17]] and unknown[5]==[] and unknown[6]==[] and unknown[8]==[],unknown
     assert panels("'id:O''Brien'")[1]==[[11]]
     # NY midnight is 05:00Z in January; [00,01) contains only the 00 bucket.
     edge=panels(start=1767243600000,end=1767247200000)
@@ -72,7 +79,7 @@ def verify(connection):
     assert ['Shared label [A]','id:A'] in variables and ['Shared label [B]','id:B'] in variables
     assert ['(unknown station)','null:'] in variables
     return {'verdict':'PASS','panels':result,'station_options':variables,
-            'checks':'seven actual SQL queries; NULL, identity, apostrophe, START/END, exclusive/hour/DST edges, non-NY session'}
+            'checks':'eight actual SQL queries; NULL, identity, apostrophe, START/END, exclusive/hour/DST edges, non-NY session'}
 
 
 if __name__=='__main__':
