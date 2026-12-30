@@ -224,7 +224,7 @@ class MetadataTests(MetadataFixture):
             self.tis[task].try_number -= 1
 
     def test_invalid_conf_is_rejected_before_taskinstance_access(self):
-        for conf in ({}, {"month": "2026-11"}, {"month": "2026-01", "sql": "SELECT 1"}):
+        for conf in ({}, {"month": "2027-01"}, {"month": "2026-01", "sql": "SELECT 1"}):
             run = SimpleNamespace(conf=conf, dag_id=tasks.DAG_ID, run_id=RUN)
             with self.subTest(conf=conf), self.assertRaises(c.ContractError):
                 tasks.validate_parameters(dag_run=run)
@@ -337,7 +337,7 @@ class BashExecutionTests(MetadataFixture):
 class CliTests(unittest.TestCase):
     def test_backfill_validates_whole_list_and_never_triggers(self):
         for text, expected in (("2026-01,2026-02,2026-01", 0),
-                               ("2026-01,2026-11", 1), ("2026-01,", 1)):
+                               ("2026-01,2027-01", 1), ("2026-01,", 1)):
             with self.subTest(text=text), redirect_stdout(io.StringIO()) as captured:
                 code = tasks.main(["backfill-plan", "--months", text])
             self.assertEqual(code, expected)

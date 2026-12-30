@@ -20,7 +20,7 @@ SILVER = "lakehouse.silver.trips"
 AUDIT = "lakehouse.silver.trips_conflict_audit"
 TABLES = (BRONZE, SILVER, AUDIT)
 DROP_ONLY = {BRONZE: "ingested_at", SILVER: "silver_processed_at", AUDIT: "detected_at"}
-MONTHS = tuple("2026-%02d" % value for value in range(1, 11))
+MONTHS = tuple("2026-%02d" % value for value in range(1, 13))
 PREFIX = "AIR02_REAL_CHECK "
 
 

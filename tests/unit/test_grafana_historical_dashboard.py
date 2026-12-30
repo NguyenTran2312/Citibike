@@ -38,7 +38,7 @@ class HistoricalDashboardTests(unittest.TestCase):
 
     def test_local_timezone_exclusive_range_documented(self):
         self.assertEqual(self.dashboard['timezone'], 'America/New_York')
-        self.assertEqual(self.dashboard['time'], {'from': '2026-01-01T05:00:00Z', 'to': '2026-11-01T04:00:00Z'})
+        self.assertEqual(self.dashboard['time'], {'from': '2026-01-01T05:00:00Z', 'to': '2026-12-01T05:00:00Z'})
         for term in ('[from,to)', 'bucket', 'START', 'END'):
             self.assertIn(term, self.dashboard['description'])
 

@@ -23,8 +23,8 @@ RECEIPT_PREFIX = "AIR02_BRONZE_RECEIPT "
 
 
 def _month(value):
-    if not isinstance(value, str) or not re.fullmatch(r"2026-(?:0[1-9]|10)", value):
-        raise ValueError("AIR02 month must be 2026-01 through 2026-10")
+    if not isinstance(value, str) or not re.fullmatch(r"2026-(?:0[1-9]|1[0-2])", value):
+        raise ValueError("AIR02 month must be 2026-01 through 2026-12")
     return value
 
 

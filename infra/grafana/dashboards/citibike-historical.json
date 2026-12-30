@@ -8,7 +8,7 @@
   "timezone": "America/New_York",
   "time": {
     "from": "2026-01-01T05:00:00Z",
-    "to": "2026-11-01T04:00:00Z"
+    "to": "2026-12-01T05:00:00Z"
   },
   "refresh": "",
   "panels": [

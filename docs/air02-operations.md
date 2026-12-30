@@ -20,14 +20,14 @@ Gate R: all eight tasks succeeded on the first try in each run. Bronze and Silve
 - **Operator-assisted.** Someone, or a harness, must refresh the resource report during the run. There is no unattended operation and no SLA.
 - **Disk budget.** See [Resource admission](#resource-admission). Redo it before loading more months than the measured two.
 - **Conflicts on real data.** The two real months contain no conflicting `ride_id`. Conflict handling is tested on fixtures only, and Silver collects all conflict records in a 1 GiB driver.
-- **Unit tests only.** Refusing Bronze data that already holds months outside `2026-01` to `2026-10`, and refusing a snapshot that is missing from Iceberg metadata, have not been shown on a live stack.
+- **Unit tests only.** Refusing Bronze data that already holds months outside `2026-01` to `2026-12`, and refusing a snapshot that is missing from Iceberg metadata, have not been shown on a live stack.
 - **Accepted exceptions (not coverage).** Inside a DagRun, the gate task was not shown refusing PARTIAL, EMPTY or UNMARKED, and no whole run published an empty COMPLETE. An expired report was exercised before Silver, not before Bronze. Docker, MinIO and Spark storage were never physically filled. The recovery drill was not repeated in Gate R; it relies on earlier fixture evidence.
 
 ## Entry points and execution scope
 
 `infra/airflow/dags/batch_pipeline.py` defines `citibike_batch_pipeline`: validate parameters, check infrastructure, download, Bronze, Silver, publication gate, Trino, guarded dbt Gold/DQ, summary. It is paused on creation, manual (`schedule=None`, `catchup=False`), with one active run/task and the `citibike_batch` pool. Create that pool with exactly one slot in the owned deployment before scheduling. The pool supplements launcher exclusion; it cannot exclude an external writer by itself.
 
-The sole DagRun parameter is an exact `month` string from `2026-01` through `2026-10`. No paths, commands, SQL, source URLs, resource budgets, fault switches or launcher timeouts come from DagRun configuration. Backfill validation is read-only:
+The sole DagRun parameter is an exact `month` string from `2026-01` through `2026-12`. A month whose archive Citi Bike has not published yet fails in the download task. No paths, commands, SQL, source URLs, resource budgets, fault switches or launcher timeouts come from DagRun configuration. Backfill validation is read-only:
 
 ```bash
 python3 /opt/airflow/launcher/air02_tasks.py backfill-plan --months 2026-03,2026-10,2026-03

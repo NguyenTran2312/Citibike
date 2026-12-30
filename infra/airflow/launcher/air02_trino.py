@@ -239,7 +239,7 @@ def check_infrastructure(deadline, *, client=None):
             raise
         domain = {"verdict": "ABSENT_ALLOWED"}
     else:
-        allowed = {"2026-%02d" % month for month in range(1, 11)}
+        allowed = {"2026-%02d" % month for month in range(1, 13)}
         if any(len(row) != 1 or not isinstance(row[0], str) or row[0] not in allowed for row in rows):
             raise TrinoError("Bronze source_month outside AIR-02 domain")
         domain = {"verdict": "IN_SCOPE", "partition_count": len(rows)}

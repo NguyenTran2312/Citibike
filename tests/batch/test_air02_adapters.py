@@ -206,6 +206,13 @@ class Air02AdapterTest(SilverCase):
         self.assertEqual(code, 1)
         self.assertNotIn("AIR02_BRONZE_RECEIPT ", output)
 
+    def test_month_scope(self):
+        for number in range(1, 13):
+            self.assertEqual(adapter._month("2026-%02d" % number), "2026-%02d" % number)
+        for value in (None, "2025-12", "2026-00", "2026-13", "2027-01", "2026-1", "2026-11\n"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                adapter._month(value)
+
     def test_silver_main_ignores_inherited_bronze_month_range(self):
         self.stage("2026-03", MARCH)
         receipt = self.receipt()
