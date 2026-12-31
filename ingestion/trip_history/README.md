@@ -1,161 +1,209 @@
-# Trip History: download, raw staging and Bronze (BAT-01..06)
+# Trip History: tải về, raw staging và Bronze (BAT-01..06)
 
-`downloader.py` stages NYC Citi Bike monthly archives into MinIO; `manifest.py`
-verifies each archive and builds its manifest; `batch/jobs/trips_bronze.py`
-loads a verified month into `lakehouse.bronze.citibike_trips`. See
-`batch/README.md` for the Bronze table and `docs/contracts.md` 2.2 for the
-storage contract.
+`downloader.py` đưa các archive Citi Bike NYC theo tháng vào MinIO; `manifest.py`
+kiểm tra từng archive và tạo manifest; `legacy.py` chuyển đổi các file
+2013–2019; `batch/jobs/trips_bronze.py` load tháng đã kiểm tra vào `lakehouse.bronze.citibike_trips`. Xem
+`batch/README.md` về bảng Bronze và `docs/contracts.md` mục 2.2 về
+contract lưu trữ.
 
-## Quickstart
+## Chạy nhanh
 
 ```bash
 docker compose up -d minio minio-init iceberg-rest catalog-init spark-master spark-worker
-docker compose --profile tools run --rm trip-downloader            # TRIP_START_MONTH..TRIP_END_MONTH, default 2026-01..2026-10
+docker compose --profile tools run --rm trip-downloader            # TRIP_START_MONTH..TRIP_END_MONTH, mặc định 2026-01..2026-10
 docker compose --profile tools run --rm \
   -e TRIP_START_MONTH=2026-01 -e TRIP_END_MONTH=2026-01 spark-batch
 ```
 
-Both commands exit 1 if any requested month failed, after processing the
-others. The unit tests need only `infra/python/requirements.txt`; the Spark
-tests run in the `apache/spark:3.5.6` image (see `tests/README.md`). A local
-PySpark, if used, must be 3.5.6 like the Compose runtime.
+Cả hai lệnh vẫn xử lý hết các tháng còn lại, rồi exit 1 nếu có tháng nào được
+yêu cầu bị lỗi. Unit test chỉ cần `infra/python/requirements.txt`; test Spark
+chạy trong image `apache/spark:3.5.6` (xem `tests/README.md`). Nếu dùng PySpark
+cài trên máy, phiên bản phải là 3.5.6 như runtime của Compose.
 
-## Where outputs are stored
+## Nơi lưu output
 
-| Layer | Location | Notes |
+| Tầng | Vị trí | Ghi chú |
 |---|---|---|
-| Raw archive | `s3://raw/trip_history/nyc/year=YYYY/month=MM/<YYYYMM>-citibike-tripdata.zip` | Uploaded only after full verification |
-| Manifest | `s3://raw/trip_history/nyc/year=YYYY/month=MM/manifest.json` | Written last; the only readiness signal |
-| Staged CSVs | `s3://raw/trip_history/staging/YYYY-MM/<generation>/<file>.csv` | `<generation>` = first 16 hex of the archive SHA-256; exact ZIP member bytes |
-| Bronze | `lakehouse.bronze.citibike_trips` (Trino `iceberg.bronze.citibike_trips`), files under `s3://warehouse/bronze/citibike_trips/` | Partition `source_month` |
+| Archive raw | `s3://raw/trip_history/nyc/year=YYYY/month=MM/<YYYYMM>-citibike-tripdata.zip` | Chỉ upload sau khi đã kiểm tra đầy đủ |
+| Manifest | `s3://raw/trip_history/nyc/year=YYYY/month=MM/manifest.json` | Ghi cuối cùng; là tín hiệu sẵn sàng duy nhất |
+| CSV staging | `s3://raw/trip_history/staging/YYYY-MM/<generation>/<file>.csv` | `<generation>` = 16 ký tự hex đầu của SHA-256 archive; đúng từng byte của member trong ZIP (2013–2019: đã chuyển đổi, xem bên dưới) |
+| Bronze | `lakehouse.bronze.citibike_trips` (Trino `iceberg.bronze.citibike_trips`), file nằm dưới `s3://warehouse/bronze/citibike_trips/` | Partition `source_month` |
 
-## Supported input
+## Input được hỗ trợ
 
-- Archive: the exact NYC name `<YYYYMM>-citibike-tripdata.zip` (or `.csv.zip`).
-  `JC-*` (Jersey City) archives are never used; a month without an NYC archive
-  is a failure, not a warning.
-- Trip CSVs: ZIP members ending in `.csv`, at any depth, except anything under a
-  `__MACOSX/` component and hidden/AppleDouble files (`.*`, `._*`). Other members
-  are not staged but are still CRC-checked. Staged under their file name, which
-  must match `[A-Za-z0-9][A-Za-z0-9._-]*\.csv` and be unique in the archive
-  (case-insensitive); two members with the same file name reject the archive.
-- CSV dialect: RFC 4180, UTF-8 without BOM, `,` separator, `"` quoting, quotes
-  escaped by doubling; quoted fields may contain commas and newlines. Blank
-  lines are ignored. The header must be exactly the 13 source fields, in order
-  (`docs/contracts.md` 1.1). Every record must have 13 fields.
-- At least one trip record per month.
+- Archive: đúng tên NYC `<YYYYMM>-citibike-tripdata.zip` (hoặc `.csv.zip`).
+  Không bao giờ dùng archive `JC-*` (Jersey City); tháng không có archive NYC
+  là lỗi, không phải cảnh báo.
+- Archive theo năm: 2020–2023 được phát hành dạng `<YYYY>-citibike-tripdata.zip`,
+  bên trong có một `<YYYYMM>-citibike-tripdata.zip` cho mỗi tháng. Khi tháng không
+  có archive riêng, file năm được tải một lần cho mỗi lần chạy, rồi ZIP của tháng
+  được lấy ra, kiểm tra, lưu và staging như mọi tháng khác. Trong manifest,
+  `archive_name`, `size_bytes` và `sha256` mô tả ZIP của tháng;
+  `source_url`, `source_etag` và `source_size` mô tả archive năm.
+- 2013–2019 là archive theo năm chứa các CSV có 15 cột cũ; xem mục
+  "2013–2019" bên dưới.
+- CSV chuyến đi: các member của ZIP có đuôi `.csv`, ở mọi độ sâu, trừ những gì nằm
+  dưới thành phần `__MACOSX/` và file ẩn/AppleDouble (`.*`, `._*`). Các member khác
+  không được staging nhưng vẫn được kiểm tra CRC. CSV được staging theo tên file; tên
+  phải khớp `[A-Za-z0-9][A-Za-z0-9._-]*\.csv` và không trùng trong archive
+  (không phân biệt hoa thường); hai member trùng tên file làm archive bị từ chối.
+- Dạng CSV: RFC 4180, UTF-8 không BOM, phân tách bằng `,`, ngoặc kép `"`, dấu ngoặc
+  kép được escape bằng cách viết đôi; field trong ngoặc kép có thể chứa dấu phẩy và
+  xuống dòng. Dòng trống được bỏ qua. Header phải đúng 13 field nguồn, đúng thứ tự
+  (`docs/contracts.md` mục 1.1). Mỗi bản ghi phải có 13 field.
+- Mỗi tháng có ít nhất một bản ghi chuyến đi.
 
-Anything else is rejected before upload with `ArchiveValidationError`
-(deterministic, not retried). The manifest's `row_count` is the number of
-logical CSV records (`csv.reader`), not physical lines; `multiline_records`
-counts records with a newline inside a quoted field. Bronze parses with the
-same dialect and requires the same per-file counts.
+Mọi trường hợp khác bị từ chối trước khi upload với `ArchiveValidationError`
+(lỗi cố định, không retry). `row_count` trong manifest là số bản ghi CSV
+logic (`csv.reader`), không phải số dòng vật lý; `multiline_records`
+đếm các bản ghi có xuống dòng bên trong field có ngoặc kép. Bronze đọc theo
+cùng dạng CSV và yêu cầu số bản ghi của từng file phải khớp.
+
+## 2013–2019
+
+Các file này không có `ride_id` và `rideable_type`. `legacy.py` ghi lại mỗi CSV
+với 13 field của contract để staging, mỗi bản ghi gốc thành một bản ghi, nên
+Bronze và Silver đọc các tháng này như mọi tháng khác. ZIP raw của tháng được tạo
+từ archive năm và giữ nguyên các CSV gốc, gồm cả những cột không được staging
+(`tripduration`, `bikeid`, `birth year`, `gender`).
+
+| Field staging | Lấy từ |
+|---|---|
+| `ride_id` | **Được sinh ra, không phải ID của Citi Bike:** `legacy-` + 32 ký tự hex đầu của SHA-256 trên đủ 15 giá trị gốc (sau bước làm sạch bên dưới), nối bằng `0x1F` |
+| `rideable_type` | Để trống (`NULL` ở Bronze): nguồn không có |
+| `started_at`, `ended_at` | `starttime`, `stoptime`; `9/1/2014 0:05` được viết lại thành `2014-09-01 00:05:00` để Silver parse được. Giá trị khác giữ nguyên |
+| Tên, ID, tọa độ trạm | Giữ nguyên giá trị; ID viết dạng `3162.0` thành `3162` |
+| `member_casual` | `usertype`: `Subscriber` → `member`, `Customer` → `casual`; giá trị khác giữ nguyên |
+
+`NULL` và `\N` thành rỗng. ID được sinh giống nhau ở mọi lần chạy. Bản ghi lặp
+giống hệt có cùng ID, nên Silver chỉ giữ một. Chỉ cần khác một giá trị, ví dụ
+số xe, là ra ID khác. Để tìm các chuyến này, dùng
+`ride_id LIKE 'legacy-%'`.
+
+2013 và 2018 chứa mỗi tháng hai lần: một file đầy đủ
+(`<YYYYMM>-citibike-tripdata.csv`) và các phần đánh số có cùng các chuyến đó.
+Khi có file đầy đủ thì chỉ dùng file đó.
+
+Một số tháng của 2015 chỉ ghi giờ đến phút, nên giây là `00`.
+
+SHA-256 của archive không bao gồm bước chuyển đổi: sau khi sửa `legacy.py`,
+hãy xóa manifest của các tháng bị ảnh hưởng để chúng được staging lại.
 
 ## Manifest (version 2)
 
 `month`, `source_url`, `archive_name`, `raw_key`, `size_bytes`, `sha256`,
-`raw_object_etag`, `source_etag`/`source_size`/`source_last_modified` (from the
-bucket listing), `zip_members` (all members), `generation`, `staging_prefix`,
-`total_records`, `csv_dialect`, `status`, `error_message`, `downloaded_at`, and
-per CSV: `member_name` (path in the ZIP), `source_file`, `staged_key`,
+`raw_object_etag`, `source_etag`/`source_size`/`source_last_modified` (từ danh sách
+của bucket), `zip_members` (mọi member), `generation`, `staging_prefix`,
+`total_records`, `csv_dialect`, `status`, `error_message`, `downloaded_at`, và
+với mỗi CSV: `member_name` (đường dẫn trong ZIP), `source_file`, `staged_key`,
 `size_bytes`, `sha256`, `zip_crc32`, `headers`, `row_count`,
-`multiline_records`, `object_etag`.
+`multiline_records`, `object_etag`, `source_headers` (header gốc của
+CSV 2013–2019 đã chuyển đổi, còn lại là `null`; khi đó `size_bytes`, `sha256` và
+`headers` mô tả file đã chuyển đổi, `zip_crc32` mô tả file gốc).
 
-`status` is `ready` (every listed object uploaded and checked) or `staging`
-(readiness withdrawn: objects the manifest lists are about to be, or are being,
-overwritten; `error_message` says why). Bronze accepts only `ready` version-2
-manifests. A PR #41 manifest (no version, status
-`staged`) is rebuilt by the next downloader run.
+`status` là `ready` (mọi object trong danh sách đã upload và kiểm tra) hoặc `staging`
+(đã rút trạng thái sẵn sàng: các object trong manifest sắp bị hoặc đang bị
+ghi đè; `error_message` nêu lý do). Bronze chỉ nhận manifest version 2 có trạng thái
+`ready`. Manifest của PR #41 (không có version, status
+`staged`) được lần chạy downloader kế tiếp tạo lại.
 
-## Publication protocol, reuse and refresh
+## Quy trình publish, dùng lại và refresh
 
-For each month the downloader:
+Với mỗi tháng, downloader:
 
-1. **Reuses** a ready manifest when the bucket listing still shows the same
-   ETag and size for the archive and every stored object (raw ZIP and each
-   staged CSV) has the size and upload ETag recorded in the manifest. Nothing
-   is downloaded or written.
-2. Otherwise **downloads** to a temporary directory (retries below), checks the
-   body against `Content-Length`, verifies the ZIP structure and every member's
-   CRC, extracts the trip CSVs and validates them. Nothing is uploaded until
-   this has passed, so a failed download or invalid archive leaves the stored
-   month exactly as it was.
-3. If the new archive is **byte-identical** to the ready month (same SHA-256)
-   and the stored objects verify, only the source metadata in the manifest is
-   updated.
-4. Otherwise publishes in this order, checking each stored size:
-   1. uploads the CSVs under the archive's generation prefix. A changed archive
-      gets a new generation, so the current ready month stays ready and its
-      listed objects untouched while this happens;
-   2. **withdraws readiness**: rewrites the current ready manifest with status
-      `staging`, immediately before any object it lists is overwritten. For a
-      changed archive that object is the raw ZIP, whose key is fixed; for a
-      same-generation repair (a staged object was deleted or replaced) it is
-      done before the CSVs are rewritten. If this write fails, nothing is
-      overwritten and the old month stays ready;
-   3. uploads the raw ZIP to its fixed key;
-   4. **writes the new ready manifest last**.
-5. Deletes staged objects of the month that the new manifest does not list
-   (previous generations, removed or renamed members, the PR #41 flat layout).
+1. **Dùng lại** manifest `ready` khi danh sách của bucket vẫn cho cùng
+   ETag và size của archive, và mọi object đã lưu (ZIP raw và từng
+   CSV staging) có size và ETag lúc upload đúng như manifest ghi. Không
+   tải hay ghi gì.
+2. Nếu không, **tải** về thư mục tạm (retry xem bên dưới), so nội dung với
+   `Content-Length` và size trong danh sách của bucket, kiểm tra cấu trúc ZIP và CRC
+   của mọi member, giải nén các CSV chuyến đi và kiểm tra chúng. Chưa upload gì cho
+   tới khi bước này đạt, nên lần tải lỗi hoặc archive không hợp lệ không làm thay đổi
+   tháng đã lưu.
+3. Nếu archive mới **giống hệt từng byte** với tháng `ready` (cùng SHA-256)
+   và các object đã lưu đều đạt kiểm tra, chỉ cập nhật metadata nguồn trong
+   manifest.
+4. Nếu không, publish theo thứ tự sau, kiểm tra size của từng object đã lưu:
+   1. upload các CSV dưới prefix theo generation của archive. Archive thay đổi
+      thì có generation mới, nên trong lúc này tháng `ready` hiện tại vẫn `ready` và
+      các object của nó không bị đụng tới;
+   2. **rút trạng thái sẵn sàng**: ghi lại manifest `ready` hiện tại với status
+      `staging`, ngay trước khi ghi đè bất kỳ object nào trong danh sách của nó. Với
+      archive thay đổi, object đó là ZIP raw, vì key của nó cố định; khi sửa
+      cùng generation (một object staging bị xóa hoặc bị thay), bước này được
+      làm trước khi ghi lại các CSV. Nếu lần ghi này lỗi thì không có gì bị
+      ghi đè và tháng cũ vẫn `ready`;
+   3. upload ZIP raw vào key cố định của nó;
+   4. **ghi manifest `ready` mới sau cùng**.
+5. Xóa các object staging của tháng mà manifest mới không liệt kê
+   (generation cũ, member bị xóa hoặc đổi tên, layout phẳng của PR #41).
 
-Interrupted runs: before step 4.2 the previous ready manifest (if any) is
-unchanged and every object it lists is intact. From step 4.2 until 4.4 succeeds
-the month is `staging`: Bronze refuses it and keeps the Bronze rows already
-committed for it. A ready manifest therefore never lists a raw ZIP or CSV whose
-bytes differ from it, for interruptions at any of these steps (single writer).
-Rerunning the downloader downloads the archive again and completes the month
-(a withdrawn manifest is never reused). Bronze can load the month again once
-the new manifest is ready.
+Khi bị ngắt giữa chừng: trước bước 4.2, manifest `ready` cũ (nếu có) không
+đổi và mọi object trong danh sách của nó còn nguyên. Từ bước 4.2 đến khi 4.4 thành công,
+tháng ở trạng thái `staging`: Bronze từ chối tháng đó và giữ các dòng Bronze đã
+commit. Vì vậy, dù bị ngắt ở bất kỳ bước nào trên đây, manifest `ready` không bao giờ
+liệt kê ZIP raw hay CSV có byte khác với nó (với điều kiện chỉ có một writer).
+Chạy lại downloader sẽ tải lại archive và hoàn tất tháng đó
+(manifest đã bị rút không bao giờ được dùng lại). Bronze load lại được tháng khi
+manifest mới ở trạng thái `ready`.
 
-**No raw history.** The raw ZIP key is fixed: once step 4.3 has run, the
-previous archive version is gone (only its metadata remains in the withdrawn
-manifest). Old staged generations are deleted in step 5. Keeping old raw
-versions would need versioned raw keys and is not part of this milestone.
+**Không giữ lịch sử raw.** Key của ZIP raw là cố định: sau bước 4.3,
+phiên bản archive trước không còn (chỉ còn metadata của nó trong manifest
+đã bị rút). Các generation staging cũ bị xóa ở bước 5. Muốn giữ các
+phiên bản raw cũ thì cần key raw có version; việc này không thuộc milestone này.
 
-Options (flag or environment):
+Tùy chọn (flag hoặc biến môi trường):
 
-| Option | Effect |
+| Tùy chọn | Tác dụng |
 |---|---|
-| `--refresh` / `TRIP_REFRESH=1` | Download every month again and compare SHA-256 with the ready manifest; restage only if it differs |
-| `--verify-content` / `TRIP_VERIFY_CONTENT=1` | Read every stored object back and compare SHA-256 instead of trusting size + ETag (detects corruption that did not go through the S3 API) |
-| `TRIP_HTTP_ATTEMPTS` (4), `TRIP_HTTP_BACKOFF_SECONDS` (5), `TRIP_HTTP_TIMEOUT_SECONDS` (300) | Retry policy below |
-| `TRIP_LIST_URL`, `TRIP_BASE_URL` | Source bucket listing and archive base URL (tests point them at a fixture server) |
+| `--refresh` / `TRIP_REFRESH=1` | Tải lại mọi tháng và so SHA-256 với manifest `ready`; chỉ staging lại nếu khác |
+| `--verify-content` / `TRIP_VERIFY_CONTENT=1` | Đọc lại mọi object đã lưu và so SHA-256 thay vì tin vào size + ETag (phát hiện hỏng dữ liệu không đi qua S3 API) |
+| `TRIP_HTTP_ATTEMPTS` (4), `TRIP_HTTP_BACKOFF_SECONDS` (5), `TRIP_HTTP_TIMEOUT_SECONDS` (300) | Chính sách retry bên dưới |
+| `TRIP_LIST_URL`, `TRIP_BASE_URL` | URL danh sách của bucket nguồn và URL gốc của archive (test trỏ chúng tới server fixture) |
 
-## Retries and failure behavior
+## Retry và cách xử lý lỗi
 
-- HTTP 408/425/429/500/502/503/504, connection errors, timeouts, truncated
-  bodies and `Content-Length` mismatches are retried up to `TRIP_HTTP_ATTEMPTS`
-  times in total per request, with exponential backoff
-  (`TRIP_HTTP_BACKOFF_SECONDS` × 2ⁿ, capped at 60 s). This applies to the
-  bucket listing (which follows `IsTruncated` pages) and to each archive.
-- HTTP 404 and other client errors, invalid ZIPs, CRC failures and CSV/schema
-  errors fail on the first attempt.
-- MinIO calls use botocore standard-mode retries (5 attempts).
-- A failed month is reported and the run continues with the next month; the
-  process exits 1 if any month failed or the listing could not be read.
-- Bronze exits 1 if any month failed; a failed month keeps its previous Bronze
-  rows (see `batch/README.md`).
+- HTTP 408/425/429/500/502/503/504, lỗi kết nối và TLS, timeout, nội dung
+  bị cụt và size không khớp (`Content-Length` hoặc danh sách của bucket) được thử tối đa
+  `TRIP_HTTP_ATTEMPTS` lần tính tổng cho mỗi request, với exponential backoff
+  (`TRIP_HTTP_BACKOFF_SECONDS` × 2ⁿ, tối đa 60 s). Áp dụng cho
+  danh sách của bucket (đọc tiếp các trang `IsTruncated`) và cho từng archive.
+- Lần tải archive bị đứt sẽ tải tiếp từ chỗ đã dừng (`Range` với
+  `If-Range` theo ETag; file đã thay đổi thì tải lại từ đầu). Lần đó chỉ bị tính vào
+  số lần thử nếu tải thêm được dưới 1 MiB dữ liệu mới. Không giữ lại gì giữa các lần chạy.
+- HTTP 404 và các lỗi client khác, ZIP không hợp lệ, lỗi CRC và lỗi CSV/schema
+  báo lỗi ngay lần đầu.
+- Các lệnh gọi MinIO dùng retry chế độ standard của botocore (5 lần).
+- Tháng lỗi được báo và job chạy tiếp tháng sau;
+  process exit 1 nếu có tháng nào lỗi hoặc không đọc được danh sách.
+- Bronze exit 1 nếu có tháng nào lỗi; tháng lỗi giữ nguyên các dòng Bronze
+  trước đó (xem `batch/README.md`).
 
-## Assumptions
+## Giả định
 
-- **Single writer.** One downloader per month at a time, and Bronze is not run
-  for a month while the downloader is restaging it. Nothing enforces this; two
-  concurrent downloaders, or Bronze reading while an old generation is being
-  deleted (step 5), can fail and must then be rerun.
-- Default reuse trusts the S3 API: an object replaced through S3 gets a new
-  ETag and is detected; bytes changed on the MinIO disk without a new ETag are
-  only detected with `--verify-content`. `--refresh` alone does not change that:
-  it re-downloads the source, but when the source is unchanged it checks the
-  stored objects with the same size + ETag policy unless `--verify-content` is
-  also given.
-- Bronze validates **structure**, not content identity: manifest state, object
-  existence and size, header, dialect and per-file record count. It does not
-  hash objects or compare ETags, so a same-size, same-header, same-count value
-  change made directly to a staged CSV is loaded. Content verification is the
-  downloader's job: run it (with `--verify-content` if on-disk corruption is a
-  concern) before Bronze. Generations are written once by the downloader and are
-  not edited.
-- The upstream archive is identified by listing ETag and size; an upstream
-  change that keeps both is only seen with `--refresh`.
-- The temporary directory needs room for one month's ZIP and extracted CSVs
-  (`choose_temp_root` requires 10 GB free).
+- **Một writer.** Mỗi tháng chỉ có một downloader tại một thời điểm, và không chạy Bronze
+  cho một tháng khi downloader đang staging lại tháng đó. Không có gì bắt buộc điều này; hai
+  downloader chạy song song, hoặc Bronze đọc trong lúc generation cũ đang bị
+  xóa (bước 5), có thể lỗi và khi đó phải chạy lại.
+- Mặc định, việc dùng lại tin vào S3 API: object bị thay qua S3 có ETag
+  mới và được phát hiện; byte bị đổi trên đĩa của MinIO mà ETag không đổi thì
+  chỉ `--verify-content` phát hiện được. Riêng `--refresh` không thay đổi điều đó:
+  nó tải lại nguồn, nhưng khi nguồn không đổi thì vẫn kiểm tra
+  các object đã lưu theo size + ETag, trừ khi có thêm
+  `--verify-content`.
+- Bronze kiểm tra **cấu trúc**, không kiểm tra nội dung có đúng nguyên bản: trạng thái
+  manifest, object có tồn tại và đúng size, header, dạng CSV và số bản ghi từng file. Bronze
+  không hash object hay so ETag, nên nếu ai đó sửa trực tiếp giá trị trong CSV staging mà
+  size, header và số bản ghi không đổi thì dữ liệu đó vẫn được load. Kiểm tra nội dung là
+  việc của downloader: chạy nó (kèm `--verify-content` nếu lo dữ liệu trên đĩa bị
+  hỏng) trước Bronze. Mỗi generation được downloader ghi một lần và không
+  bị sửa.
+- Archive nguồn được nhận diện bằng ETag và size trong danh sách; thay đổi ở nguồn
+  mà giữ nguyên cả hai thì chỉ `--refresh` thấy được.
+- Thư mục tạm cần đủ chỗ cho ZIP và các CSV đã giải nén của một tháng
+  (`choose_temp_root` yêu cầu 10 GB trống). Thư mục này chỉ được chọn khi có tháng
+  phải tải; tháng được dùng lại không cần chỗ tạm, và khi không đủ
+  chỗ thì chỉ những tháng cần tải bị lỗi.
+- Tháng ở đây là tháng của archive, không phải của từng chuyến: một archive cũng chứa
+  vài chuyến bắt đầu ngoài tháng đó (266 trên 1,816,391 ở 2026-01). Dùng
+  `started_at`, không dùng `source_month`, để lấy tháng bắt đầu.

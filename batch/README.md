@@ -5,108 +5,108 @@
 | Bronze trips (BAT-04/05) | `batch/jobs/trips_bronze.py` | `spark-batch` |
 | Silver trips (BAT-07..12) | `batch/jobs/trips_silver.py` | `spark-batch-silver` |
 
-Staging, manifest and download behavior: `ingestion/trip_history/README.md`.
+Staging, manifest và cách tải dữ liệu: `ingestion/trip_history/README.md`.
 
 ## `bronze.citibike_trips`
 
 Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`,
-files under `s3://warehouse/bronze/citibike_trips/`. Iceberg format v2,
-partitioned by identity `source_month`. One row per logical CSV record of the
-staged month; no dedup (that is Silver, BAT-08).
+file nằm dưới `s3://warehouse/bronze/citibike_trips/`. Iceberg format v2,
+partition identity theo `source_month`. Mỗi bản ghi CSV logic của tháng đã
+staging là một dòng; không dedup (việc đó của Silver, BAT-08).
 
-| Column | Type | Content |
+| Cột | Kiểu | Nội dung |
 |---|---|---|
-| 13 source fields (`ride_id` … `member_casual`, `docs/contracts.md` 1.1) | `string` | Source text verbatim: timestamps are not parsed, IDs keep leading zeros, quoted commas/quotes/newlines are kept. An empty source value is `NULL` |
-| `source_month` | `string` | `YYYY-MM` of the manifest |
-| `source_file` | `string` | Staged CSV file name (`csv_members[].source_file`); the ZIP path is `member_name` in the manifest |
-| `ingested_at` | `string` | ISO-8601 UTC start of the Bronze run |
+| 13 field nguồn (`ride_id` … `member_casual`, `docs/contracts.md` mục 1.1) | `string` | Giữ nguyên văn bản nguồn: không parse timestamp, giữ số 0 đầu của ID, giữ dấu phẩy/ngoặc kép/xuống dòng trong ngoặc kép, trừ việc Spark đọc CRLF trong field có ngoặc kép thành LF. Các tháng 2013–2019 được chuyển đổi trước khi staging và có `ride_id` được sinh ra (`ingestion/trip_history/README.md`). Giá trị nguồn rỗng là `NULL` |
+| `source_month` | `string` | `YYYY-MM` của manifest (tháng của archive; chuyến đi có thể bắt đầu ngoài tháng đó) |
+| `source_file` | `string` | Tên file CSV staging (`csv_members[].source_file`); đường dẫn trong ZIP là `member_name` trong manifest |
+| `ingested_at` | `string` | Thời điểm bắt đầu lần chạy Bronze, ISO-8601 UTC |
 
-Each replacement commit's snapshot summary records `citibike.source-month`,
-`citibike.archive-sha256` and `citibike.staging-generation`, which link the
-month's rows to the archive and staged objects they came from.
+Snapshot summary của mỗi commit thay tháng ghi `citibike.source-month`,
+`citibike.archive-sha256` và `citibike.staging-generation`, để nối các dòng
+của tháng với archive và các object staging đã tạo ra chúng.
 
-## Run
+## Cách chạy
 
 ```bash
 docker compose --profile tools run --rm \
   -e TRIP_START_MONTH=2026-01 -e TRIP_END_MONTH=2026-10 spark-batch
 ```
 
-Options: `--start-month`, `--end-month`, `--catalog`, `--table`, `--raw-root`
-(default `s3a://$RAW_BUCKET`).
+Tùy chọn: `--start-month`, `--end-month`, `--catalog`, `--table`, `--raw-root`
+(mặc định `s3a://$RAW_BUCKET`).
 
-## Behavior per month
+## Xử lý từng tháng
 
-1. Reads `trip_history/nyc/year=YYYY/month=MM/manifest.json`; requires
-   `manifest_version` 2, `status` `ready`, the supported CSV dialect, the
-   13-field header for every member and at least one record. Otherwise the
-   month fails.
-2. Checks that each staged CSV the manifest lists exists with its recorded size.
-3. Reads exactly those files (no wildcard; leftovers in the prefix are never
-   read) with the explicit 13-field string schema, `header`, `enforceSchema=false`
-   (each file's header is compared with the schema by name), `multiLine`,
-   `quote`/`escape` `"`, `FAILFAST`, CSV column pruning disabled.
-4. Counts records per file and requires the manifest's `row_count` for each.
-5. Checks the table has the 16 string columns and a single identity
-   `source_month` partition spec, then replaces the month with **one** Iceberg
-   commit: `writeTo(...).overwrite(source_month = '<ym>')`; every new row has
+1. Đọc `trip_history/nyc/year=YYYY/month=MM/manifest.json`; yêu cầu
+   `manifest_version` 2, `status` `ready`, dạng CSV được hỗ trợ, header
+   13 field ở mọi member và ít nhất một bản ghi. Nếu không, tháng đó
+   bị lỗi.
+2. Kiểm tra mỗi CSV staging trong manifest có tồn tại và đúng size đã ghi.
+3. Đọc đúng các file đó (không dùng wildcard; file thừa trong prefix không bao giờ
+   được đọc) với schema 13 field kiểu string khai báo rõ, `header`, `enforceSchema=false`
+   (header của từng file được so với schema theo tên), `multiLine`,
+   `quote`/`escape` `"`, `FAILFAST`, tắt CSV column pruning.
+4. Đếm số bản ghi của từng file và yêu cầu bằng `row_count` trong manifest.
+5. Kiểm tra bảng có 16 cột string và một partition spec identity
+   `source_month` duy nhất, rồi thay cả tháng bằng **một** commit
+   Iceberg: `writeTo(...).overwrite(source_month = '<ym>')`; mọi dòng mới có
    `source_month = '<ym>'`.
-6. Checks the committed row count.
+6. Kiểm tra số dòng đã commit.
 
-Failures are reported by where they happened relative to the commit
-(`[<ym>] ...` log line, and the prefix of the failure text):
+Lỗi được báo theo vị trí xảy ra so với commit
+(dòng log `[<ym>] ...` và phần đầu của nội dung lỗi):
 
-| Stage | When | What the log says about the month |
+| Giai đoạn | Khi nào | Log nói gì về tháng đó |
 |---|---|---|
-| `before-write` | Steps 1–4 or table setup failed (missing or not-ready manifest, missing/changed staged object, header or record error, count mismatch) | Nothing written; previous Bronze rows unchanged |
-| `write-not-committed` | The overwrite raised and the table's current snapshot is the same as before it | Previous Bronze rows unchanged |
-| `write-commit-unknown` | The overwrite raised and the current snapshot changed, or could not be read | Commit status unknown; inspect the snapshot history (Trino `iceberg.bronze."citibike_trips$snapshots"`) |
-| `after-commit` | The overwrite returned, then the row-count check failed | Committed: the month holds the new rows; inspect the snapshot history |
+| `before-write` | Bước 1–4 hoặc bước chuẩn bị bảng bị lỗi (manifest thiếu hoặc chưa `ready`, object staging thiếu/bị đổi, lỗi header hoặc bản ghi, số bản ghi không khớp) | Chưa ghi gì; các dòng Bronze trước đó không đổi |
+| `write-not-committed` | Overwrite báo lỗi và snapshot hiện tại của bảng vẫn như trước đó | Các dòng Bronze trước đó không đổi |
+| `write-commit-unknown` | Overwrite báo lỗi và snapshot hiện tại đã đổi, hoặc không đọc được | Không rõ đã commit hay chưa; xem lịch sử snapshot (Trino `iceberg.bronze."citibike_trips$snapshots"`) |
+| `after-commit` | Overwrite đã xong, sau đó bước kiểm tra số dòng bị lỗi | Đã commit: tháng chứa các dòng mới; xem lịch sử snapshot |
 
-Iceberg commits atomically, so readers see the old or the new month, never a
-partial one; the stages only say which of the two is current. Other months'
-data files are never rewritten. Each month is independent; the job exits 1 if
-any failed. Rerunning a month with an
-unchanged manifest replaces it with identical source rows (only `ingested_at`
-changes), so reruns do not duplicate.
+Iceberg commit theo kiểu atomic, nên bên đọc thấy tháng cũ hoặc tháng mới, không bao giờ
+thấy một nửa; các giai đoạn trên chỉ cho biết bản nào đang hiện hành. File dữ liệu của
+tháng khác không bao giờ bị ghi lại. Các tháng độc lập với nhau; job exit 1 nếu
+có tháng nào lỗi. Chạy lại một tháng có
+manifest không đổi sẽ thay bằng đúng các dòng nguồn đó (chỉ `ingested_at`
+thay đổi), nên chạy lại không tạo dòng trùng.
 
-Assumptions: one writer per table (the snapshot comparison above relies on
-it); the downloader does not restage a month while Bronze reads it (see
-`ingestion/trip_history/README.md`). While the downloader replaces a month's
-raw ZIP the manifest is `staging` and Bronze refuses the month, keeping its
-committed rows. Bronze checks structure (manifest state, object size, header,
-dialect, record counts), not object hashes; content verification is done by
-the downloader. Snapshots are not expired by this job.
+Giả định: mỗi bảng chỉ có một writer (phép so snapshot ở trên dựa vào
+điều này); downloader không staging lại một tháng khi Bronze đang đọc nó (xem
+`ingestion/trip_history/README.md`). Trong lúc downloader thay ZIP raw của
+một tháng, manifest là `staging` và Bronze từ chối tháng đó, giữ các dòng
+đã commit. Bronze kiểm tra cấu trúc (trạng thái manifest, size của object, header,
+dạng CSV, số bản ghi), không kiểm tra hash của object; việc kiểm tra nội dung do
+downloader làm. Job này không expire snapshot.
 
-## Silver handoff: source record position (F11, BAT-09)
+## Bàn giao cho Silver: vị trí bản ghi trong nguồn (F11, BAT-09)
 
-The BAT-09 conflict audit (`docs/contracts.md` 1.1) has `row_number` = position
-of the record in its source file. Bronze does **not** store it: Spark's CSV
-reader has no record index, and neither `monotonically_increasing_id()` nor
-Iceberg's file position (`_pos`) is the position in the CSV.
+Audit conflict của BAT-09 (`docs/contracts.md` mục 1.1) có `row_number` = vị trí
+của bản ghi trong file nguồn. Bronze **không** lưu giá trị này: CSV reader của Spark
+không có chỉ số bản ghi, và cả `monotonically_increasing_id()` lẫn
+vị trí trong file của Iceberg (`_pos`) đều không phải là vị trí trong CSV.
 
-What Bronze provides to locate a record: `source_month` + `source_file`, the
-snapshot property `citibike.archive-sha256`, and the month's manifest, which
-names the immutable staged object (`staged_key`, `sha256`) and the raw ZIP.
+Bronze cung cấp những thứ sau để tìm một bản ghi: `source_month` + `source_file`,
+thuộc tính snapshot `citibike.archive-sha256`, và manifest của tháng, trong đó
+có object staging bất biến (`staged_key`, `sha256`) và ZIP raw.
 
-The implemented approach is **A**, accepted by Khang as decision D2. The
-Project Owner explicitly supplied this confirmation on 2026-12-10; see
-`docs/pr45-acceptance-notes.md` for the seven accepted decisions and their source.
+Cách đã hiện thực là **A**, được Khang chấp nhận ở quyết định D2.
+Project Owner đã trực tiếp cung cấp xác nhận này ngày 2026-12-10; xem
+`docs/pr45-acceptance-notes.md` để biết bảy quyết định đã chấp nhận và nguồn của chúng.
 
-- **A (implemented, no Bronze change).** For each conflicting
-  `(source_month, source_file)`, read the ready manifest's staged CSV with
-  Bronze's Spark `source_schema()` and `CSV_READ_OPTIONS`, not Python
-  `csv.reader`. Number logical records from 1 after the header, ignoring blank
-  lines, as described in "Row number (phương án A)" below. The job requires one
-  ordered multiLine partition and checks the manifest record count. Before
-  publication, the month's latest load in the pinned Bronze snapshot ancestry
-  must match the ready manifest's staging generation and archive SHA-256; each
-  staged object must also match its size and SHA-256. Unverifiable provenance
-  requires reloading the affected Bronze month before rerunning Silver. See
-  "Nguồn của từng tháng (provenance)" below for the complete checks.
-- **B (historical alternative, not implemented).** Adding `source_row_number`
-  to Bronze would change its 16-column contract. It is not used by this PR;
-  any future change would need a separate contract decision.
+- **A (đã hiện thực, không đổi Bronze).** Với mỗi `(source_month, source_file)`
+  có conflict, đọc CSV staging của manifest `ready` bằng
+  `source_schema()` và `CSV_READ_OPTIONS` của Bronze trên Spark, không dùng
+  `csv.reader` của Python. Đánh số bản ghi logic từ 1 sau header, bỏ dòng
+  trống, như mô tả ở mục "Row number (phương án A)" bên dưới. Job yêu cầu đúng một
+  partition multiLine có thứ tự và kiểm tra số bản ghi của manifest. Trước khi
+  publish, lần load mới nhất của tháng trong ancestry của snapshot Bronze đã cố định
+  phải khớp staging generation và SHA-256 archive của manifest `ready`; mỗi
+  object staging cũng phải khớp size và SHA-256. Nếu không kiểm chứng được provenance,
+  phải load lại tháng Bronze bị ảnh hưởng trước khi chạy lại Silver. Xem mục
+  "Nguồn của từng tháng (provenance)" bên dưới để biết đầy đủ các kiểm tra.
+- **B (phương án cũ, không hiện thực).** Thêm `source_row_number`
+  vào Bronze sẽ làm thay đổi contract 16 cột. PR này không dùng cách đó;
+  thay đổi về sau cần một quyết định contract riêng.
 
 ## Silver trips (BAT-07 .. BAT-11)
 
@@ -219,14 +219,14 @@ Cơ chế hiện có đủ cho hợp đồng này: trạng thái đọc snapshot
 - `silver.trips` được ghi lại toàn bộ mỗi lần chạy (chưa incremental theo tháng).
 - Trip bất thường được giữ và gắn `trip_validity` theo contract; BAT-12 kiểm chứng các cờ, DST boundaries, duration semantics và reconciliation (xem mục dưới).
 
-### Owner acceptance (2026-12-10)
+### Xác nhận của owner (2026-12-10)
 
-The Project Owner explicitly supplied acceptance of D1–D5 (Khang), I1
-(Kien: integration resolution for commits `2bf7f61` and `6492895`), and D6
-(Nguyen and Kien: two-step publication and the sequential consumer contract).
-See `docs/pr45-acceptance-notes.md` for the decision record. The legacy dev
-table decision remains pending; commit/push authorization is not merge
-authorization. Other pending contracts and out-of-scope work remain unchanged.
+Project Owner đã trực tiếp cung cấp xác nhận chấp nhận D1–D5 (Khang), I1
+(Kien: cách tích hợp các commit `2bf7f61` và `6492895`) và D6
+(Nguyen và Kien: publish hai bước và consumer contract chạy tuần tự).
+Xem `docs/pr45-acceptance-notes.md` để biết hồ sơ quyết định. Quyết định về
+bảng dev cũ vẫn đang chờ; được phép commit/push không có nghĩa là được phép
+merge. Các contract đang chờ khác và phần ngoài phạm vi không thay đổi.
 
 ## BAT-12 — Data Quality acceptance
 

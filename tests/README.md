@@ -43,7 +43,7 @@ docker compose exec -T -w /opt/project spark-master bash -c \
 ```bash
 # Downloader, manifest, ZIP, retry, staging (FakeS3 + HTTP server cục bộ), Python 3.11
 docker run --rm -v "$PWD":/app:ro -w /app -e PYTHONPATH=/app citibike/python:local \
-  python -m unittest tests.unit.test_trip_downloader tests.unit.test_trip_manifest tests.unit.test_trip_staging -v
+  python -m unittest tests.unit.test_trip_downloader tests.unit.test_trip_manifest tests.unit.test_trip_staging tests.unit.test_trip_yearly tests.unit.test_trip_legacy -v
 
 # Bronze + Silver trên Spark 3.5.6 + Iceberg 1.9.2, toàn bộ tests/batch trong MỘT process như CI
 # (jar lấy bằng spark.jars.packages, hoặc BATCH_TEST_JARS=<đường dẫn jar iceberg-spark-runtime>).

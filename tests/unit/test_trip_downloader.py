@@ -5,6 +5,7 @@ Run: PYTHONPATH=. python -m unittest tests.unit.test_trip_downloader -v
 """
 import http.server
 import os
+import ssl
 import tempfile
 import threading
 import time
@@ -16,15 +17,44 @@ from unittest import mock
 from ingestion.trip_history import downloader as d
 
 BODY = b"PK-fixture-bytes" * 1000
+BIG = b"".join(b"%015d\n" % i for i in range(512 * 1024))  # 8 MiB, no repeated block
+MIB = 1024 * 1024
 
 
 class Handler(http.server.BaseHTTPRequestHandler):
     calls = []
     flaky_left = {}
+    ranges = []  # (Range, If-Range) of each request to /breaks
+    breaks = {}  # how /breaks behaves, set by the test
+
+    def serve_breaking(self):
+        """Serve BIG but close the connection after `per_call` bytes; answers If-Range like S3."""
+        cfg = Handler.breaks
+        call = len(Handler.ranges)
+        wanted, condition = self.headers.get("Range"), self.headers.get("If-Range")
+        Handler.ranges.append((wanted, condition))
+        if call in cfg.get("fail_calls", ()):
+            return self.send_error(503)
+        etag = cfg["etags"][min(call, len(cfg["etags"]) - 1)]
+        start = int(wanted[len("bytes="):-1]) if wanted and condition == etag else 0
+        if start >= len(BIG):
+            return self.send_error(416)
+        self.send_response(206 if start else 200)
+        if start:
+            self.send_header("Content-Range", f"bytes {start + cfg.get('shift', 0)}-{len(BIG) - 1}/{len(BIG)}")
+        if etag:
+            self.send_header("ETag", etag)
+        self.send_header("Content-Length", str(len(BIG) - start))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(BIG[start:start + cfg["per_call"]])
+        self.close_connection = True
 
     def do_GET(self):
         Handler.calls.append(self.path)
         path = self.path.split("?")[0]
+        if path == "/breaks":
+            return self.serve_breaking()
         if path == "/404":
             return self.send_error(404)
         if path == "/503":
@@ -82,6 +112,8 @@ class HttpTestCase(unittest.TestCase):
     def setUp(self):
         Handler.calls.clear()
         Handler.flaky_left.clear()
+        Handler.ranges.clear()
+        Handler.breaks = {}
         self.tmp = tempfile.TemporaryDirectory()
         self.dest = Path(self.tmp.name) / "a.zip"
         self.sleeps = []
@@ -144,6 +176,74 @@ class DownloadTest(HttpTestCase):
         self.assertEqual(self.dest.read_bytes(), b"previous verified archive")
         self.assert_no_partial_files()
 
+    def test_body_that_differs_from_the_listed_size_is_rejected(self):
+        self.dest.write_bytes(b"previous verified archive")
+        with self.assertRaises(d.TransientDownloadError) as ctx:
+            self.fetch("/ok", attempts=2, expected_size=len(BODY) + 1)
+        self.assertIn("bucket listing", str(ctx.exception))
+        self.assertEqual(Handler.calls, ["/ok"] * 2)
+        self.assertEqual(self.dest.read_bytes(), b"previous verified archive")
+        self.assert_no_partial_files()
+
+    def test_fetch_archive_checks_the_listed_size(self):
+        retry = {"attempts": 1, "sleep": self.sleeps.append}
+        self.assertEqual(d.fetch_archive(self.url + "/ok", self.dest, len(BODY), **retry), len(BODY))
+        self.assertEqual(d.fetch_archive(self.url + "/ok", self.dest, None, **retry), len(BODY))
+        with self.assertRaises(d.TransientDownloadError):
+            d.fetch_archive(self.url + "/ok", self.dest, len(BODY) - 1, **retry)
+
+    def fetch_big(self, attempts=2, expected_size=len(BIG), **breaks):
+        Handler.breaks = {"etags": ['"v1"'], "per_call": 3 * MIB, **breaks}
+        return d.fetch_archive(self.url + "/breaks", self.dest, expected_size,
+                               attempts=attempts, backoff_seconds=1, sleep=self.sleeps.append)
+
+    def test_a_download_that_breaks_off_continues_where_it_stopped(self):
+        self.assertEqual(self.fetch_big(attempts=1), len(BIG))
+        self.assertEqual(self.dest.read_bytes(), BIG)
+        self.assertEqual(Handler.ranges, [(None, None), (f"bytes={3 * MIB}-", '"v1"'), (f"bytes={6 * MIB}-", '"v1"')])
+        self.assertEqual(self.sleeps, [])  # each attempt made progress, so none was used up
+        self.assert_no_partial_files()
+
+    def test_attempts_without_enough_progress_are_bounded(self):
+        with self.assertRaises(d.TransientDownloadError):
+            self.fetch_big(attempts=3, per_call=1000)
+        self.assertEqual(len(Handler.ranges), 3)
+        self.assertEqual(self.sleeps, [1, 2])
+        self.assertFalse(self.dest.exists())
+        self.assert_no_partial_files()
+
+    def test_a_file_that_changed_is_downloaded_from_the_start(self):
+        self.assertEqual(self.fetch_big(attempts=4, per_call=5 * MIB, etags=['"v1"', '"v2"']), len(BIG))
+        self.assertEqual(self.dest.read_bytes(), BIG)
+        self.assertEqual(Handler.ranges[1:], [(f"bytes={5 * MIB}-", '"v1"'), (f"bytes={5 * MIB}-", '"v2"')])
+
+    def test_without_a_strong_etag_every_attempt_starts_over(self):
+        for etag in ("", 'W/"v1"'):
+            Handler.ranges.clear()
+            with self.assertRaises(d.TransientDownloadError):
+                self.fetch_big(etags=[etag])
+            self.assertEqual(Handler.ranges, [(None, None)] * 2)
+            self.assert_no_partial_files()
+
+    def test_a_failed_request_keeps_what_was_downloaded(self):
+        self.assertEqual(self.fetch_big(per_call=5 * MIB, fail_calls=(1,)), len(BIG))
+        self.assertEqual(self.dest.read_bytes(), BIG)
+        self.assertEqual([r for r, _ in Handler.ranges], [None, f"bytes={5 * MIB}-", f"bytes={5 * MIB}-"])
+
+    def test_a_wrong_range_is_never_appended(self):
+        with self.assertRaises(d.TransientDownloadError) as ctx:
+            self.fetch_big(attempts=1, shift=1)
+        self.assertIn("asked for bytes", str(ctx.exception))
+        self.assertFalse(self.dest.exists())
+        self.assert_no_partial_files()
+
+    def test_a_resumed_file_must_have_the_listed_size(self):
+        with self.assertRaises(d.TransientDownloadError) as ctx:
+            self.fetch_big(attempts=1, expected_size=len(BIG) + 1)
+        self.assertIn("bucket listing", str(ctx.exception))
+        self.assertFalse(self.dest.exists())
+        self.assert_no_partial_files()
+
     def test_backoff_is_capped(self):
         calls = []
 
@@ -156,6 +256,9 @@ class DownloadTest(HttpTestCase):
                            sleep=self.sleeps.append)
         self.assertEqual(len(calls), 10)
         self.assertEqual(max(self.sleeps), d.HTTP_MAX_BACKOFF_SECONDS)
+
+    def test_tls_failure_during_the_body_is_transient(self):
+        self.assertTrue(d.is_transient(ssl.SSLError(1, "decryption failed or bad record mac")))
 
     def test_deterministic_errors_are_not_retried(self):
         calls = []
@@ -221,6 +324,47 @@ class MainExitStatusTest(unittest.TestCase):
         code, pm = self.run_main({}, lambda *a, **k: "reused")
         self.assertEqual(code, 0)
         self.assertEqual(pm.call_count, 3)
+
+    def run_with_full_disk(self, process):
+        env = {"TRIP_START_MONTH": "2026-01", "TRIP_END_MONTH": "2026-03"}
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(d, "get_s3_client", return_value=object()), \
+                mock.patch.object(d, "list_remote_tripdata", return_value={}), \
+                mock.patch.object(d, "choose_temp_root", side_effect=RuntimeError("disk full")) as choose, \
+                mock.patch.object(d, "process_month", side_effect=process):
+            return d.main([]), choose
+
+    def test_reused_months_need_no_temporary_space(self):
+        code, choose = self.run_with_full_disk(lambda *a, **k: "reused")
+        self.assertEqual(code, 0)
+        choose.assert_not_called()
+
+    def test_full_disk_fails_only_the_months_that_download(self):
+        seen = []
+
+        def process(s3, bucket, ym, available, work_root, **kwargs):
+            seen.append(ym)
+            if ym == "2026-02":
+                work_root()
+            return "reused"
+
+        code, choose = self.run_with_full_disk(process)
+        self.assertEqual(code, 1)
+        self.assertEqual(seen, ["2026-01", "2026-02", "2026-03"])
+        choose.assert_called_once()
+
+    def test_temporary_directory_is_shared_and_removed(self):
+        roots = []
+
+        def process(s3, bucket, ym, available, work_root, **kwargs):
+            roots.append(work_root())
+            self.assertTrue(roots[-1].is_dir())
+            return "staged"
+
+        code, _ = self.run_main({}, process)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(set(roots)), 1)
+        self.assertFalse(roots[0].exists())
 
     def test_listing_failure_exits_nonzero(self):
         with mock.patch.object(d, "get_s3_client", return_value=object()), \

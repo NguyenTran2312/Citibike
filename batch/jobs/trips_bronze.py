@@ -373,6 +373,9 @@ def create_spark_session(app_name: str = "citibike-trips-bronze") -> SparkSessio
         SparkSession.builder.appName(app_name)
         .config("spark.local.dir", local_tmp)
         .config("spark.sql.iceberg.check-ordering", "false")
+        # collect() hands rows to Python over a local socket; the default 15s is too short
+        # on a machine that is swapping, and fails a finished job (CANNOT_OPEN_SOCKET).
+        .config("spark.python.authenticate.socketTimeout", "10m")
         .getOrCreate()
     )
 
