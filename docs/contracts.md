@@ -186,7 +186,7 @@ Triển khai: `batch/jobs/trips_silver.py`, ghi lại toàn bộ mỗi lần ch�
 
 Message `station_information` không có `schema_version`.
 
-**Polling:** Mỗi **24 giờ**, và một lần mỗi khi poller khởi động.
+**Polling:** Mỗi **24 giờ**, và một lần mỗi khi poller khởi động. Lần polling lỗi được thử lại sau tối đa 5 phút.
 
 **Iceberg tables:** `lakehouse.bronze.gbfs_station_information`, `lakehouse.silver.gbfs_station_information` (mục 1.8).
 
