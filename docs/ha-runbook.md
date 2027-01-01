@@ -63,10 +63,10 @@ docker compose --profile pipeline exec gbfs-poller sh -c "find /app/data/gbfs -n
 
 ## 4. Sau khi máy hoặc Docker Desktop khởi động lại (WSL)
 
-Docker Desktop chạy container trước khi gắn xong thư mục từ WSL. `airflow-scheduler` khi đó không chạy (`failed to fulfil mount request`) và không được thử lại; `spark-master` và `spark-worker` chạy với thư mục rỗng mà không báo lỗi. Streaming vẫn chạy đúng, nhưng bước kiểm tra tài nguyên của AIR-02 cần `spark-defaults.conf` trong worker. Khi không có job nào chạy:
+Docker Desktop chạy container trước khi gắn xong thư mục từ WSL. `airflow-scheduler` khi đó không chạy (`failed to fulfil mount request`) và không được thử lại; `spark-master`, `spark-worker`, `grafana` và `airflow-webserver` chạy với thư mục rỗng mà không báo lỗi. Grafana vẫn giữ dashboard cũ nhưng không nhận file dashboard mới. Streaming vẫn chạy đúng, nhưng bước kiểm tra tài nguyên của AIR-02 cần `spark-defaults.conf` trong worker. Khi không có job nào chạy:
 
 ```bash
-docker restart citibike-spark-master-1 citibike-spark-worker-1 citibike-airflow-scheduler-1
+docker restart citibike-spark-master-1 citibike-spark-worker-1 citibike-airflow-scheduler-1 citibike-grafana-1
 ```
 
 Kiểm tra: `docker exec citibike-spark-worker-1 ls /opt/spark/conf` phải in ra `spark-defaults.conf`. Không cần restart `airflow-webserver`: nó đọc DAG từ database. Nếu đã restart và log lặp lại `Already running on PID ... (or pid file ... is stale)`, tệp PID của lần chạy trước còn trong container: `docker exec citibike-airflow-webserver-1 rm /opt/airflow/airflow-webserver.pid`, rồi `docker restart citibike-airflow-webserver-1`.
