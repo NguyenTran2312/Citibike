@@ -25,7 +25,7 @@
 | # | Trường nguồn | Kiểu dữ liệu tại đầu vào | Nullable |
 |---:|---|---|---|
 | 1 | Ride ID | `string` | Chưa quy định trong ghi chú |
-| 2 | Rideable type | `string` | Chưa quy định |
+| 2 | Rideable type | `string` | Có với 2013–2019 (L2 bên dưới); các năm khác chưa quy định |
 | 3 | Started at | `string` | Chưa quy định |
 | 4 | Ended at | `string` | Chưa quy định |
 | 5 | Start station name | `string` | Có |
@@ -39,6 +39,20 @@
 | 13 | Member or casual ride | `string` | Có |
 
 > Các kiểu dữ liệu trên phản ánh **schema đầu vào** trong ghi chú. Quy tắc chuyển kiểu ở Silver (ví dụ tọa độ) chưa được chốt tại đây.
+
+#### File 2013–2019 (không có `ride_id` và `rideable_type`)
+
+File gốc của các năm này có 15 cột cũ. `ingestion/trip_history/legacy.py` chuyển mỗi bản ghi sang 13 trường trên trước khi staging; ZIP raw của tháng vẫn giữ CSV gốc. Cách chuyển từng cột: `ingestion/trip_history/README.md`, mục "2013–2019".
+
+**Trạng thái L1–L3:** Khang chốt ngày 2026-12-30, **có hiệu lực từ 2026-12-31** cho phần Batch (tải, staging, Bronze) của dữ liệu trước 2026, vì chưa có ai khác làm phần này. Kien (L1–L3) và Nguyen (L3) chưa xác nhận; có góp ý thì sửa quy tắc sau.
+
+| ID | Quy tắc |
+|---|---|
+| L1 | `ride_id` được sinh: `legacy-` + 32 ký tự hex đầu của SHA-256 trên đủ 15 giá trị gốc (sau khi chuẩn hóa), nối bằng `0x1F`. **Không phải ID của Citi Bike.** Chạy lại cho cùng ID; bản ghi lặp giống hệt cả 15 giá trị có cùng ID và được dedup thông thường. Lọc các chuyến này bằng `ride_id LIKE 'legacy-%'` |
+| L2 | `rideable_type` là `NULL` vì nguồn không có; không suy đoán loại xe |
+| L3 | Stack dùng chung `citibike` chỉ nạp Trip History của năm 2026: phạm vi dự án là 2026-01 đến 2026-10 (`docs/scope.md`), DAG nhận tới 2026-12. Mọi năm trước 2026 (2013–2025) chạy ở Docker project riêng. Lý do: `check_infrastructure` của DAG báo lỗi khi Bronze có tháng ngoài 2026, và station ID 2013–2019 không khớp mapping hiện tại |
+
+Đổi L1 sau khi đã nạp dữ liệu thì phải xóa manifest của các tháng đó, rồi chạy lại staging, Bronze và Silver.
 
 #### Quy tắc dedup và xử lý xung đột `ride_id`
 
@@ -96,8 +110,8 @@
 
 | Cột | Mục đích |
 |---|---|
-| `ride_id` | Định danh chuyến xe |
-| `rideable_type` | Loại xe |
+| `ride_id` | Định danh chuyến xe; 2013–2019 là ID được sinh `legacy-…` (mục 1.1, L1) |
+| `rideable_type` | Loại xe; `NULL` với 2013–2019 (mục 1.1, L2) |
 | `started_at_local`, `ended_at_local` | Thời gian địa phương New York: Spark `TIMESTAMP_NTZ`, Iceberg `timestamp` (không kèm múi giờ) |
 | `started_tz_status`, `ended_tz_status` | `OK`, `AMBIGUOUS`, `NONEXISTENT`, hoặc NULL nếu không parse được (mục 1.2) |
 | `started_at_utc`, `ended_at_utc` | Thời điểm tuyệt đối (Spark `TIMESTAMP`, Iceberg `timestamptz`), chỉ có khi trạng thái là `OK` |
@@ -282,7 +296,7 @@ Spark `lakehouse.bronze.citibike_trips`, Trino `iceberg.bronze.citibike_trips`; 
 
 | Cột | Kiểu | Nội dung |
 |---|---|---|
-| 13 field nguồn (mục 1.1) | `string` | Giữ nguyên văn bản nguồn (timestamp, số 0 đầu của ID, dấu phẩy/ngoặc kép/xuống dòng trong field). Giá trị rỗng → `NULL` |
+| 13 field nguồn (mục 1.1) | `string` | Giữ nguyên văn bản nguồn (timestamp, số 0 đầu của ID, dấu phẩy/ngoặc kép/xuống dòng trong field). Giá trị rỗng → `NULL`. Riêng 2013–2019: nội dung CSV đã chuyển sang 13 trường (mục 1.1, L1–L2), không phải văn bản gốc |
 | `source_month` | `string` | `YYYY-MM` của manifest |
 | `source_file` | `string` | Tên file CSV đã staging (`csv_members[].source_file`) |
 | `ingested_at` | `string` | Thời điểm UTC (ISO-8601) bắt đầu lần chạy Bronze |
@@ -364,14 +378,14 @@ Nguồn Trip History
 | Nguồn | `source_url`, `archive_name`, `source_etag`, `source_size`, `source_last_modified` (từ listing bucket) |
 | Archive | `raw_key`, `size_bytes`, `sha256`, `raw_object_etag`, `zip_members` (mọi member) |
 | Staging | `generation`, `staging_prefix`, `total_records`, `csv_dialect` |
-| Mỗi CSV (`csv_members[]`) | `member_name` (đường dẫn trong ZIP), `source_file`, `staged_key`, `size_bytes`, `sha256`, `zip_crc32`, `headers`, `row_count` (số record CSV logic, không phải số dòng vật lý), `multiline_records`, `object_etag` |
+| Mỗi CSV (`csv_members[]`) | `member_name` (đường dẫn trong ZIP), `source_file`, `staged_key`, `size_bytes`, `sha256`, `zip_crc32`, `headers`, `row_count` (số record CSV logic, không phải số dòng vật lý), `multiline_records`, `object_etag`, `source_headers` (header gốc của CSV 2013–2019 đã chuyển, còn lại `null`; khi đó `size_bytes`, `sha256`, `headers` mô tả file đã chuyển, `zip_crc32` mô tả file gốc) |
 | Trạng thái | `manifest_version` = 2, `status` = `ready` \| `staging`, `error_message`, `downloaded_at` |
 
 - `ready`: mọi object trong manifest đã upload và kiểm tra size; **manifest được ghi sau cùng** và là tín hiệu duy nhất cho Bronze. `staging`: đã rút trạng thái ready vì object mà manifest liệt kê sắp bị/đang bị ghi đè; Bronze từ chối tháng đó và giữ nguyên dữ liệu Bronze đã commit.
 - Thứ tự publish khi archive đổi: upload CSV vào generation mới (manifest cũ vẫn `ready`) → ghi lại manifest cũ với `status = staging` → ghi đè raw ZIP (key cố định) → ghi manifest `ready` mới. Ghi `staging` lỗi thì không ghi đè raw ZIP. Sửa cùng generation cũng rút `ready` trước khi ghi lại object. Vì vậy manifest `ready` không bao giờ trỏ tới raw ZIP/CSV có nội dung khác, với giả định một writer; chạy lại downloader sẽ hoàn tất tháng.
 - **Không lưu lịch sử raw:** raw ZIP có key cố định, phiên bản cũ mất khi bị ghi đè; generation CSV cũ bị xóa sau khi manifest mới `ready`.
-- Chỉ nhận archive NYC `<YYYYMM>-citibike-tripdata.zip`; không bao giờ thay bằng `JC-*`. Tháng thiếu archive là lỗi (exit 1), không phải cảnh báo.
-- Input hỗ trợ: CSV RFC 4180, UTF-8 không BOM, field có thể chứa dấu phẩy/xuống dòng trong ngoặc kép; header đúng 13 field theo đúng thứ tự (mục 1.1); mỗi record 13 field; bỏ qua `__MACOSX/` và file ẩn/AppleDouble; tên file CSV trùng nhau trong một ZIP → từ chối archive.
+- Chỉ nhận archive NYC `<YYYYMM>-citibike-tripdata.zip`, hoặc file năm `<YYYY>-citibike-tripdata.zip` khi tháng không có archive riêng (2013–2023); không bao giờ thay bằng `JC-*`. Tháng thiếu archive là lỗi (exit 1), không phải cảnh báo.
+- Input hỗ trợ: CSV RFC 4180, UTF-8 không BOM, field có thể chứa dấu phẩy/xuống dòng trong ngoặc kép; header đúng 13 field theo đúng thứ tự (mục 1.1); mỗi record 13 field (2013–2019: 15 cột cũ, được chuyển sang 13 field trước khi kiểm tra); bỏ qua `__MACOSX/` và file ẩn/AppleDouble; tên file CSV trùng nhau trong một ZIP → từ chối archive.
 
 **Yêu cầu vận hành:**
 
@@ -583,6 +597,8 @@ CI ban đầu gồm đúng **ba nhóm kiểm tra**:
 | Chính sách xử lý `ended_at < started_at` | **Đã chấp nhận D3:** giữ dòng, gắn `trip_validity` theo hiện thực; không xóa | Khang + Kien |
 | Nơi lưu/định dạng audit file và xử lý `ride_id` conflict vào Silver | **Đã chấp nhận D1:** bảng Iceberg audit, conflict không vào Silver | Khang + Kien |
 | `row_number` cho audit conflict (BAT-09): **phương án A** (đọc lại CSV staging), định nghĩa là số bản ghi logic sau header, bỏ dòng trống. Phương án B không dùng. | **Đã chấp nhận D2:** logical record sau header theo Bronze Spark reader | Khang + Kien |
+| File 2013–2019: `ride_id` được sinh `legacy-<hash>` (L1) và `rideable_type = NULL` (L2), mục 1.1 | **Khang chốt, có hiệu lực từ 2026-12-31; Kien chưa xác nhận** | Khang + Kien |
+| Stack `citibike` chỉ nạp năm 2026; năm cũ hơn ở Docker project riêng (L3, mục 1.1) | **Khang chốt, có hiệu lực từ 2026-12-31; Kien + Nguyen chưa xác nhận** | Khang + Kien + Nguyen |
 | Schema và tên cột Silver hiện tại (mục 1.3) | **Đã chấp nhận D5** | Khang |
 | Tích hợp giữ lịch sử nhưng thay nội dung hai commit `2bf7f61` và `6492895` bằng remediation đã verification | **Đã chấp nhận I1** | Kien |
 | Mapping giữa Trip History station ID và GBFS station ID | **PR #63 D2–D4 ACCEPTED** theo Project Owner 2026-12-28; F1/backend verification còn là gate nghiệm thu | Kien + Khang/Quan |

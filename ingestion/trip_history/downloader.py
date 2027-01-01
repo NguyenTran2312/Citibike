@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import socket
+import ssl
 import string
 import sys
 import tempfile
@@ -24,11 +25,13 @@ import boto3
 from botocore.client import Config
 from botocore.exceptions import ClientError
 
+from ingestion.trip_history import legacy
 from ingestion.trip_history.manifest import (
     MANIFEST_VERSION,
     STATUS_READY,
     STATUS_STAGING,
     TripManifest,
+    extract_month_archive,
     inspect_and_extract_zip,
 )
 
@@ -101,11 +104,18 @@ BUCKET_LIST_URL = os.getenv("TRIP_LIST_URL", "https://s3.amazonaws.com/tripdata/
 DEFAULT_BASE_URL = os.getenv("TRIP_BASE_URL", "https://s3.amazonaws.com/tripdata").rstrip("/")
 USER_AGENT = "citibike-downloader/1.0"
 
+# Years up to 2023 are published as one ZIP per year. From 2020 it holds one ZIP
+# per month with the 13 contract fields; 2013 to 2019 hold CSVs with other columns and
+# no ride_id, which legacy.py converts.
+FIRST_YEAR_WITH_CONTRACT_COLUMNS = 2020
+
 # Bounded retries for transient network/service failures (BAT-05).
 HTTP_ATTEMPTS = int(os.getenv("TRIP_HTTP_ATTEMPTS", "4"))
 HTTP_BACKOFF_SECONDS = float(os.getenv("TRIP_HTTP_BACKOFF_SECONDS", "5"))
 HTTP_MAX_BACKOFF_SECONDS = 60.0
 HTTP_TIMEOUT_SECONDS = float(os.getenv("TRIP_HTTP_TIMEOUT_SECONDS", "300"))
+DOWNLOAD_CHUNK_BYTES = 256 * 1024
+RESUME_PROGRESS_BYTES = 1024 * 1024  # new data that makes a broken-off attempt free
 TRANSIENT_HTTP_CODES = frozenset({408, 425, 429, 500, 502, 503, 504})
 
 
@@ -127,6 +137,7 @@ def is_transient(exc: BaseException) -> bool:
             urllib.error.URLError,  # connection refused/reset, DNS, wrapped timeouts
             socket.timeout,
             TimeoutError,
+            ssl.SSLError,  # connection corrupted during the body
             ConnectionError,
             http.client.IncompleteRead,
             http.client.RemoteDisconnected,
@@ -258,14 +269,28 @@ def list_remote_tripdata_keys(list_url: str = BUCKET_LIST_URL) -> list[str]:
     return sorted(list_remote_tripdata(list_url))
 
 
+def is_legacy_month(ym: str) -> bool:
+    return int(ym[:4]) < FIRST_YEAR_WITH_CONTRACT_COLUMNS
+
+
+def yearly_archive_name(ym: str) -> str:
+    return f"{ym[:4]}-citibike-tripdata.zip"
+
+
 def resolve_archive_for_month(ym: str, available: Dict[str, RemoteObject]) -> tuple[str, RemoteObject]:
-    """The NYC archive for one month. Jersey City (JC-*) archives are never used."""
+    """The NYC archive for one month: its own ZIP, or else the year's ZIP that contains it.
+
+    Jersey City (JC-*) archives are never used.
+    """
     compact = ym.replace("-", "")
     # Exact NYC names only, in order of preference; never a JC- archive.
     for cand in (f"{compact}-citibike-tripdata.zip", f"{compact}-citibike-tripdata.csv.zip"):
         if cand in available:
             encoded = urllib.parse.quote(cand, safe="")
             return f"{DEFAULT_BASE_URL}/{encoded}", available[cand]
+    yearly = yearly_archive_name(ym)
+    if yearly in available:
+        return f"{DEFAULT_BASE_URL}/{yearly}", available[yearly]
     raise MonthUnavailableError(f"No NYC archive {compact}-citibike-tripdata.zip in the tripdata bucket for {ym}")
 
 
@@ -277,39 +302,127 @@ def resolve_archive_url_for_month(ym: str, available_keys) -> tuple[str, str]:
     return url, obj.key
 
 
-def download_to_file(url: str, dest_path: Path, timeout: float = HTTP_TIMEOUT_SECONDS) -> int:
-    """One HTTP GET into dest_path via a .part file. Returns the byte count.
+def part_file(dest_path: Path) -> Path:
+    return dest_path.with_suffix(dest_path.suffix + ".part")
 
-    A body shorter or longer than a supplied Content-Length is a transient
-    failure; dest_path is only replaced by a complete transfer.
+
+def download_to_file(
+    url: str,
+    dest_path: Path,
+    timeout: float = HTTP_TIMEOUT_SECONDS,
+    expected_size: Optional[int] = None,
+    resume: Optional[Dict[str, str]] = None,
+) -> int:
+    """One HTTP GET into dest_path via a .part file. Returns the file's size.
+
+    A body whose length differs from a supplied Content-Length, or from
+    expected_size (the size in the bucket listing), is a transient failure;
+    dest_path is only replaced by a complete transfer.
+
+    resume is state shared by the attempts of one download. With it, a body that breaks
+    off keeps its .part file, and the next attempt asks only for the rest, on condition
+    that the ETag is unchanged (If-Range). The caller removes a .part file left behind.
     """
-    part_path = dest_path.with_suffix(dest_path.suffix + ".part")
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    part_path = part_file(dest_path)
+    headers = {"User-Agent": USER_AGENT}
+    offset = 0
+    if resume and resume.get("etag") and part_path.exists():
+        offset = part_path.stat().st_size
+    if offset:
+        headers.update({"Range": f"bytes={offset}-", "If-Range": resume["etag"]})
+    keep_part = bool(offset)  # a request that fails before its body leaves the earlier part
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp, part_path.open("wb") as out:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as resp:
+            if offset and resp.status != 206:
+                offset = 0  # the file changed, or the server ignores ranges: this is the whole body
+            elif offset and not (resp.headers.get("Content-Range") or "").startswith(f"bytes {offset}-"):
+                keep_part = False
+                raise TransientDownloadError(
+                    f"{url}: asked for bytes from {offset}, got {resp.headers.get('Content-Range')!r}"
+                )
+            if resume is not None:
+                etag = resp.headers.get("ETag") or ""
+                resume["etag"] = etag if etag.startswith('"') else ""  # If-Range needs a strong ETag
             expected = resp.headers.get("Content-Length")
             received = 0
-            while True:
-                chunk = resp.read(1024 * 1024)
-                if not chunk:
-                    break
-                out.write(chunk)
-                received += len(chunk)
+            with part_path.open("ab" if offset else "wb") as out:
+                keep_part = bool(resume and resume["etag"])
+                while True:
+                    chunk = resp.read(DOWNLOAD_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    out.write(chunk)
+                    received += len(chunk)
         if expected is not None and expected.strip().isdigit() and received != int(expected):
+            keep_part = keep_part and received < int(expected)
             raise TransientDownloadError(
                 f"{url}: received {received} bytes, Content-Length was {expected}"
             )
+        total = offset + received
+        if expected_size is not None and total != expected_size:
+            keep_part = False  # complete, but not the listed file
+            raise TransientDownloadError(
+                f"{url}: received {total} bytes, the bucket listing says {expected_size}"
+            )
         part_path.replace(dest_path)
-        return received
-    except BaseException:
-        if part_path.exists():
-            part_path.unlink()
+        return total
+    except BaseException as exc:
+        beyond_end = isinstance(exc, urllib.error.HTTPError) and exc.code == 416 and offset
+        if beyond_end or not (keep_part and is_transient(exc)):
+            part_path.unlink(missing_ok=True)
+        if beyond_end:  # nothing left to ask for, but the transfer never completed: start over
+            raise TransientDownloadError(f"{url}: no bytes from {offset}") from exc
         raise
 
 
-def fetch_archive(url: str, dest_path: Path, **retry_kwargs) -> int:
-    """download_to_file with bounded retries for transient failures."""
-    return with_retries(lambda: download_to_file(url, dest_path), f"download {url}", **retry_kwargs)
+def fetch_archive(url: str, dest_path: Path, expected_size: Optional[int] = None, **retry_kwargs) -> int:
+    """download_to_file with bounded retries for transient failures.
+
+    An attempt that breaks off continues where it stopped. It counts against the
+    attempts only if it brought less than RESUME_PROGRESS_BYTES of new data, so a
+    large archive can finish over a poor connection and the number of requests
+    stays bounded by its size.
+    """
+    part_path = part_file(dest_path)
+    resume: Dict[str, str] = {}
+    furthest = 0
+
+    def attempt() -> int:
+        nonlocal furthest
+        while True:
+            try:
+                return download_to_file(url, dest_path, expected_size=expected_size, resume=resume)
+            except Exception as exc:
+                size = part_path.stat().st_size if part_path.exists() else 0
+                if not is_transient(exc) or size < furthest + RESUME_PROGRESS_BYTES:
+                    raise
+                furthest = size
+                print(f"download {url}: broke off at {size} bytes ({exc!r}); continuing from there")
+
+    part_path.unlink(missing_ok=True)
+    try:
+        return with_retries(attempt, f"download {url}", **retry_kwargs)
+    finally:
+        part_path.unlink(missing_ok=True)
+
+
+def fetch_month_from_year(
+    ym: str, url: str, remote: RemoteObject, local_zip: Path, cache_dir: Path, fetch: Callable[..., int]
+) -> None:
+    """Write the month's ZIP to local_zip, downloading its yearly archive once per run.
+
+    cache_dir keeps only the latest yearly archive, to bound the disk space used.
+    Before 2020 the year holds CSVs, not monthly ZIPs: the month's ZIP is built from them.
+    """
+    cached = cache_dir / remote.key
+    if not cached.exists():
+        shutil.rmtree(cache_dir, ignore_errors=True)
+        cache_dir.mkdir(parents=True)
+        fetch(url, cached, remote.size)
+    if is_legacy_month(ym):
+        legacy.build_month_archive(cached, ym, local_zip)
+    else:
+        extract_month_archive(cached, local_zip.name, local_zip)
 
 
 def head_object(s3, bucket: str, key: str) -> Optional[dict]:
@@ -440,12 +553,15 @@ def process_month(
     bucket: str,
     ym: str,
     available: Dict[str, RemoteObject],
-    work_root: Path,
-    fetch: Callable[[str, Path], int] = fetch_archive,
+    work_root: Callable[[], Path],
+    fetch: Callable[[str, Path, Optional[int]], int] = fetch_archive,
     refresh: bool = False,
     verify_content: bool = False,
 ) -> str:
     """Stage one month. Returns 'reused', 'verified' or 'staged'; raises on failure.
+
+    work_root returns the temporary directory; it is called only if the month
+    has to be downloaded, so a reused month needs no temporary space.
 
     Publication protocol (single writer per month):
       1. A ready manifest whose upstream identity is unchanged and whose stored
@@ -474,7 +590,8 @@ def process_month(
     month_staging = f"trip_history/staging/{ym}"
 
     source_url, remote = resolve_archive_for_month(ym, available)
-    archive_name = remote.key
+    from_year = remote.key == yearly_archive_name(ym)
+    archive_name = f"{year}{month}-citibike-tripdata.zip" if from_year else remote.key
     zip_key = f"{raw_prefix}/{archive_name}"
 
     existing = load_existing_manifest(s3, bucket, manifest_key)
@@ -494,7 +611,8 @@ def process_month(
         print(f"[{ym}] Existing manifest is not a ready v{MANIFEST_VERSION} manifest "
               f"(version={existing.manifest_version}, status={existing.status}); rebuilding.")
 
-    month_tmp = work_root / ym
+    work = work_root()
+    month_tmp = work / ym
     if month_tmp.exists():
         shutil.rmtree(month_tmp)
     month_tmp.mkdir(parents=True, exist_ok=True)
@@ -502,7 +620,11 @@ def process_month(
 
     try:
         print(f"[{ym}] Downloading {source_url} ...")
-        fetch(source_url, local_zip)
+        if from_year:
+            fetch_month_from_year(ym, source_url, remote, local_zip, work / "yearly", fetch)
+            print(f"[{ym}] Took {archive_name} out of {remote.key}.")
+        else:
+            fetch(source_url, local_zip, remote.size)
         manifest, extracted = inspect_and_extract_zip(
             zip_path=local_zip,
             extract_dir=month_tmp / "extracted",
@@ -510,6 +632,7 @@ def process_month(
             month=ym,
             raw_key=zip_key,
             staging_prefix=month_staging,
+            convert=legacy.convert_csv if from_year and is_legacy_month(ym) else None,
         )
         manifest.source_etag = remote.etag
         manifest.source_size = remote.size
@@ -590,23 +713,30 @@ def main(argv=None) -> int:
         print(f"FAILED: cannot list the tripdata bucket: {exc!r}")
         return 1
 
-    base_dir = choose_temp_root(min_free_bytes=10 * 1024**3)
+    tmp_base: Optional[Path] = None
 
-    print(f"Using temporary directory: {base_dir}")
-    tmp_base = Path(tempfile.mkdtemp(prefix="citibike_trips_", dir=base_dir))
+    def work_root() -> Path:
+        """The run's temporary directory, chosen when the first month needs a download."""
+        nonlocal tmp_base
+        if tmp_base is None:
+            base_dir = choose_temp_root(min_free_bytes=10 * 1024**3)
+            print(f"Using temporary directory: {base_dir}")
+            tmp_base = Path(tempfile.mkdtemp(prefix="citibike_trips_", dir=base_dir))
+        return tmp_base
 
     failures: Dict[str, str] = {}
     try:
         for ym in months:
             try:
-                outcome = process_month(s3, raw_bucket, ym, available, tmp_base,
+                outcome = process_month(s3, raw_bucket, ym, available, work_root,
                                         refresh=args.refresh, verify_content=args.verify_content)
                 print(f"[{ym}] {outcome}")
             except Exception as exc:
                 failures[ym] = f"{type(exc).__name__}: {exc}"
                 print(f"[{ym}] FAILED: {failures[ym]}")
     finally:
-        shutil.rmtree(tmp_base, ignore_errors=True)
+        if tmp_base is not None:
+            shutil.rmtree(tmp_base, ignore_errors=True)
 
     if failures:
         print(f"FAILED {len(failures)}/{len(months)} months: {', '.join(sorted(failures))}")

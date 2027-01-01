@@ -1,0 +1,4 @@
+# Containers read these files; CRLF from a Windows checkout breaks them.
+infra/trino/** text eol=lf
+infra/spark/connectors.sha256 text eol=lf
+*.sh text eol=lf

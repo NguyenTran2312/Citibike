@@ -46,8 +46,9 @@ class StagingTestCase(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def fetch(self, url, dest):
+    def fetch(self, url, dest, expected_size):
         self.assertEqual(url, URL)
+        self.assertEqual(expected_size, len(self.upstream))  # the listed size
         self.fetches += 1
         dest.write_bytes(self.upstream)
         return len(self.upstream)
@@ -58,7 +59,7 @@ class StagingTestCase(unittest.TestCase):
 
     def run_month(self, **kwargs):
         kwargs.setdefault("fetch", self.fetch)
-        return d.process_month(self.s3, "raw", YM, self.listing(), self.work, **kwargs)
+        return d.process_month(self.s3, "raw", YM, self.listing(), lambda: self.work, **kwargs)
 
     def manifest(self):
         return m.TripManifest.from_json(self.s3.data(MANIFEST_KEY).decode())
@@ -112,7 +113,7 @@ class PublicationTest(StagingTestCase):
 
     def test_missing_nyc_month_is_an_error_not_jc(self):
         with self.assertRaises(d.MonthUnavailableError):
-            d.process_month(self.s3, "raw", "2026-02", self.listing(), self.work, fetch=self.fetch)
+            d.process_month(self.s3, "raw", "2026-02", self.listing(), lambda: self.work, fetch=self.fetch)
         self.assertEqual(self.fetches, 0)
 
 
@@ -127,6 +128,14 @@ class ReuseTest(StagingTestCase):
         self.assertEqual(self.run_month(), "reused")
         self.assertEqual(self.fetches, 0)
         self.assertEqual(self.s3.puts, [])
+
+    def test_unchanged_rerun_needs_no_work_directory(self):
+        self.run_month()
+
+        def no_work_root():
+            raise AssertionError("a reused month must not ask for temporary space")
+
+        self.assertEqual(d.process_month(self.s3, "raw", YM, self.listing(), no_work_root, fetch=self.fetch), "reused")
 
     def test_corrupt_staged_csv_is_detected_and_repaired(self):
         key = self.manifest().csv_members[0].staged_key
@@ -207,7 +216,7 @@ class ReuseTest(StagingTestCase):
         before = dict(self.s3.objects)
         self.etag = "v2"
 
-        def failing_fetch(url, dest):
+        def failing_fetch(url, dest, expected_size):
             raise d.TransientDownloadError("short body")
 
         with self.assertRaises(d.TransientDownloadError):
