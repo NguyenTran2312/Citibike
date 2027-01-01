@@ -143,6 +143,8 @@ Message lỗi không được có trường ngoài schema đã định nghĩa.
 - Chu kỳ tính cả thời gian gọi API và xử lý; nếu một lần polling
   chạy quá chu kỳ, lần tiếp theo chờ tối thiểu 1 giây,
   không chạy dồn các lần đã lỡ.
+- Lần polling lỗi được thử lại sau tối đa 5 phút, thành công thì về chu kỳ
+  bình thường. Chu kỳ ngắn hơn 5 phút (`station_status`) không đổi.
 - Mỗi lần polling có `poll_id` dạng `<feed_name>-<uuid4>`,
   hai feed không dùng chung `poll_id`.
   `poll_id` có trong message của cả hai feed và trong đường dẫn raw.

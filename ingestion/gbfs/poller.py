@@ -38,6 +38,10 @@ MODELS = {
 }
 
 
+# Chờ tối đa chừng này sau một lần polling lỗi: station_information có chu kỳ
+# 24 giờ, mất mạng ngắn không được làm thiếu danh sách trạm cả ngày.
+FAILED_POLL_RETRY_SECONDS = 300
+
 # Được set khi nhận SIGTERM/Ctrl+C. fetch_json dùng nó để ngừng retry.
 shutdown_requested = threading.Event()
 
@@ -411,18 +415,24 @@ def run_feed_loop(feed_name, source_url, interval, stop_event):
 
     while not stop_event.is_set():
         started_at = time.monotonic()
+        cycle = interval
 
         try:
             poll_feed(feed_name, source_url)
         except Exception:
             # Lỗi được log; không tự biến lỗi mạng thành invalid.
-            logger.exception("Polling thất bại feed=%s", feed_name)
+            cycle = min(interval, FAILED_POLL_RETRY_SECONDS)
+            logger.exception(
+                "Polling thất bại feed=%s, thử lại sau tối đa %ss",
+                feed_name,
+                cycle,
+            )
 
         elapsed = time.monotonic() - started_at
 
         # Tính cả thời gian gọi API vào chu kỳ.
         # Nếu xử lý quá lâu, không chạy dồn các lần đã lỡ.
-        wait_seconds = max(1.0, interval - elapsed)
+        wait_seconds = max(1.0, cycle - elapsed)
 
         if stop_event.wait(wait_seconds):
             break

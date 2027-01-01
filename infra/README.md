@@ -81,8 +81,11 @@ docker compose --profile pipeline up -d spark-streaming
 
 ```bash
 docker compose --profile tools run --rm dbt debug --profiles-dir /app/profiles
-docker compose --profile tools run --rm dbt build --profiles-dir /app/profiles
+docker compose --profile tools run --rm --no-deps -w /app --entrypoint python dbt \
+  -m models.station_mapping build --profiles-dir /app/profiles
 ```
+
+Lệnh `build` dựng toàn bộ bảng Gold. Điều kiện: Trino đang chạy, đã có `silver.trips` và `silver.gbfs_station_information` (ít nhất một lần polling đã qua `spark-streaming`), và file raw của lần polling đó còn trên MinIO. Chạy thẳng `dbt build` bị từ chối với `MAPPING_REFUSED`; lý do ở [docs/station_mapping_policy.md](../docs/station_mapping_policy.md).
 
 Lần đầu chạy, image Python (`citibike/python:local`) được build từ [python/requirements.txt](python/requirements.txt); jar Iceberg/Kafka/S3A của Spark được tải từ Maven Central và kiểm SHA-256 ngay lúc build image ([spark/Dockerfile](spark/Dockerfile), thêm khoảng 450 MB), nằm ở `/root/.m2/repository`. `spark-submit` vẫn chạy Ivy như trước (`spark.jars.packages`, cache trong volume `spark-ivy`) nhưng lấy jar từ đó, nên job khởi động được khi không có Internet, kể cả khi `spark-ivy` trống. Trường hợp chậm duy nhất: `spark-ivy` trống và DNS bị treo (không trả lời) thì Ivy vẫn thử tìm 13 POM cha trên mạng, mất vài phút rồi chạy tiếp.
 
