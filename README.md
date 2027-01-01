@@ -112,7 +112,7 @@ Không chạy các lệnh ở mục này cùng lúc với nhau hoặc với DAG 
    ```
 
 5. Chạy các lệnh ở [mục 4](#4-theo-dõi). Dashboard Live có dữ liệu sau khoảng 2 phút; bảng lịch sử trạm trong Iceberg sau khoảng 12 phút.
-6. Mở sẵn hai dashboard và đăng nhập Grafana bằng `GRAFANA_USER`/`GRAFANA_PASSWORD` trong `.env`. Historical với 11 tháng dữ liệu mất 10–20 giây để tải.
+6. Mở sẵn hai dashboard và đăng nhập Grafana bằng `GRAFANA_USER`/`GRAFANA_PASSWORD` trong `.env`. Mở Historical trước một lần: lần đầu sau khi Trino khởi động mất khoảng 45 giây, các lần sau 10–20 giây (11 tháng dữ liệu).
 
 ### Trình bày
 
@@ -136,6 +136,8 @@ Tắt luồng streaming để không tốn đĩa (khoảng 2,5 GB mỗi ngày ch
 ```bash
 docker compose --profile pipeline stop gbfs-poller
 ```
+
+Chờ khoảng 6 phút để Spark đọc hết dữ liệu còn trong Kafka, rồi dừng phần còn lại. Nếu dừng ngay và hơn 7 ngày sau mới bật lại, `spark-streaming` có thể dừng với lỗi mất offset.
 
 ```bash
 docker compose --profile pipeline stop spark-streaming latest-state-consumer station-information-consumer
